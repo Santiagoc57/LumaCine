@@ -90,7 +90,7 @@ public class WidgetSettingsActivity extends Activity {
         box.addView(done);
     }
 
-    static final java.util.Set<String> SECRET = new java.util.HashSet<>(java.util.Arrays.asList("tmdb", "openai", "omdb", "rapid", "session", "account", "req_token"));
+    static final java.util.Set<String> SECRET = new java.util.HashSet<>(java.util.Arrays.asList("tmdb", "openai", "omdb", "rapid", "tmdb4", "v4access", "v4req", "session", "account", "req_token"));
 
     TextView link(String t, Runnable go) {
         TextView v = Ui.text(this, t, 14, Ui.LIVE);

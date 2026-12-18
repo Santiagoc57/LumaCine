@@ -423,7 +423,13 @@ public class ListActivity extends Activity {
         e.setTextColor(Ui.FG);
         LinearLayout f = new LinearLayout(this);
         f.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
+        f.setOrientation(LinearLayout.VERTICAL);
         f.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.CheckBox too = new android.widget.CheckBox(this);
+        too.setText("Cambiarlo también en TMDB y Cinematics");
+        too.setTextColor(Ui.FG);
+        too.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
+        if (V4.on(this) && !Smart.is(id)) f.addView(too);
         Ui.dialog(this, "Nombre de la lista").setView(f).setPositiveButton("Guardar", (x, w) -> {
             String n = e.getText().toString().trim();
             if (n.isEmpty()) return;
@@ -435,6 +441,12 @@ public class ListActivity extends Activity {
             } else Store.put(this, "lname_" + id, n);
             Store.put(this, "home_built", "");
             name.setText(n);
+            if (too.isChecked()) new Thread(() -> {
+                String msg = "Nombre cambiado también en TMDB";
+                try { V4.rename(this, id, n); } catch (Exception ex) { msg = "En TMDB no se pudo: " + ex.getMessage(); }
+                String m = msg;
+                h.post(() -> android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show());
+            }).start();
         }).setNegativeButton("Cancelar", null).show();
     }
 
@@ -823,7 +835,7 @@ public class ListActivity extends Activity {
                 if (put) { in.add(k); added.add(k); } else { in.remove(k); added.remove(k); }
                 changed[0] = true;
                 tick(col, put);
-                info.setText((put ? "✓ Agregada: " : "Quitada: ") + t);
+                info.setText((put ? "✓ Agregada: " : "Quitada: ") + t + (put && Pick.tv(it) && !Smart.is(id) && !V4.on(this) ? " · solo en esta app (en Ajustes puedes conectar las series con TMDB)" : ""));
             });
         });
     }

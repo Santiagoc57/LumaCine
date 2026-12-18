@@ -16,6 +16,7 @@ public class SettingsActivity extends Activity {
     final Handler h = new Handler(Looper.getMainLooper());
     static final String[][] FIELDS = {
             {"tmdb", "Clave API de TMDB (v3)", "", "secret"},
+            {"tmdb4", "Token de lectura de TMDB (para mandar series a tus listas)", "", "secret"},
             {"omdb", "Clave de OMDb (IMDb, Rotten, Metascore)", "", "secret"},
             {"openai", "Clave de OpenAI (narración y búsqueda)", "", "secret"},
             {"rapid", "Clave de RapidAPI (nota de FilmAffinity)", "", "secret"},
@@ -26,7 +27,7 @@ public class SettingsActivity extends Activity {
     /** Values that were defaults before and are now discontinued: cleared so the new default applies. */
     static final java.util.List<String> OLD = java.util.Arrays.asList("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini-tts");
     final EditText[] edits = new EditText[FIELDS.length];
-    TextView status;
+    TextView status, status4;
     LinearLayout listsBox;
 
     int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
@@ -89,6 +90,30 @@ public class SettingsActivity extends Activity {
         status = text("", 13, 0xFFA1A1AA);
         status.setPadding(0, dp(14), 0, 0);
         col.addView(status);
+        TextView sh = text("\nSERIES EN TUS LISTAS", 11, 0xFFA1A1AA);
+        sh.setTypeface(android.graphics.Typeface.MONOSPACE);
+        sh.setLetterSpacing(0.16f);
+        col.addView(sh);
+        col.addView(text("Para que las series que agregas aquí salgan también en TMDB y Cinematics:\n1. Abre la página de tu clave y copia el «Token de acceso de lectura a la API» (el largo, empieza por eyJ).\n2. Pégalo arriba, en «Token de lectura de TMDB».\n3. Toca «Conectar series» y apruébalo en TMDB.", 12, 0xFF71717A));
+        LinearLayout r4 = new LinearLayout(this);
+        r4.setPadding(0, dp(10), 0, 0);
+        TextView page = pill("Abrir la página", false), con4 = pill("Conectar series", true);
+        r4.addView(page);
+        r4.addView(con4);
+        col.addView(r4);
+        status4 = text(V4.on(this) ? "✓ Series conectadas." : "Sin conectar: las series quedan solo en esta app.", 13, 0xFFA1A1AA);
+        status4.setPadding(0, dp(10), 0, 0);
+        col.addView(status4);
+        page.setOnClickListener(v -> { save(); startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.themoviedb.org/settings/api"))); });
+        con4.setOnClickListener(v -> {
+            save();
+            if (!Store.s(this, "tmdb4").startsWith("eyJ")) { status4.setText("Primero pega arriba el token de lectura (el largo, empieza por eyJ)."); return; }
+            status4.setText("Abriendo TMDB…");
+            new Thread(() -> {
+                try { String url = V4.begin(this); h.post(() -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))); }
+                catch (Exception e) { h.post(() -> status4.setText("No se pudo: " + e.getMessage())); }
+            }).start();
+        });
         TextView lh = text("\nTUS LISTAS DE TMDB", 11, 0xFFA1A1AA);
         lh.setTypeface(android.graphics.Typeface.MONOSPACE);
         lh.setLetterSpacing(0.16f);
@@ -192,6 +217,7 @@ public class SettingsActivity extends Activity {
         Uri u = i == null ? null : i.getData();
         if (u == null || !"lumacine".equals(u.getScheme())) return;
         i.setData(null);
+        if ("auth4".equals(u.getHost())) { finish4(); return; }
         if (!"true".equals(u.getQueryParameter("approved"))) { status.setText("TMDB no aprobó el acceso."); return; }
         status.setText("Conectando…");
         new Thread(() -> {
@@ -200,6 +226,28 @@ public class SettingsActivity extends Activity {
                 h.post(this::doSync);
             } catch (Exception e) { h.post(() -> status.setText("No se pudo conectar: " + e.getMessage())); }
         }).start();
+    }
+
+    volatile boolean busy4;
+
+    void finish4() {
+        if (busy4 || Store.s(this, "v4req").isEmpty()) return;
+        busy4 = true;
+        status4.setText("Conectando…");
+        new Thread(() -> {
+            try {
+                V4.finish(this);
+                int n = V4.push(this);
+                h.post(() -> status4.setText("✓ Series conectadas." + (n > 0 ? " Mandé a TMDB " + n + (n == 1 ? " serie" : " series") + " que tenías solo aquí." : "")));
+            } catch (Exception e) { h.post(() -> status4.setText("No se pudo conectar (¿lo aprobaste?): " + e.getMessage())); }
+            busy4 = false;
+        }).start();
+    }
+
+    /** Back from the browser without the automatic return: try anyway. */
+    @Override protected void onRestart() {
+        super.onRestart();
+        h.postDelayed(() -> { if (!isDestroyed() && !Store.s(this, "v4req").isEmpty()) finish4(); }, 1200);
     }
 
     void doSync() {

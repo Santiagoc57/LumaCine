@@ -20,6 +20,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="lumacine" android:host="auth"/>
+                <data android:scheme="lumacine" android:host="auth4"/>
             </intent-filter>
         </activity>
         <activity android:name=".SearchActivity" android:exported="false" android:theme="@style/SearchTheme" android:excludeFromRecents="true"

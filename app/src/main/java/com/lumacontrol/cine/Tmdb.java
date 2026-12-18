@@ -325,16 +325,18 @@ final class Tmdb {
                 new JSONObject().put("media_type", it.optString("type")).put("media_id", it.optInt("id")).put("watchlist", on).toString());
     }
 
-    /** TMDB lists only take films (a series' number would add some other film), so series are kept on the phone. */
+    /** The old API only takes films (a series' number would add some other film): series go by the new one, or stay on the phone if it's not connected. */
     static void addToList(Context c, String list, JSONObject it) throws Exception {
         if ("w".equals(list)) { watchlist(c, it, true); return; }
+        if (!Smart.is(list) && Pick.tv(it) && V4.on(c)) { V4.item(c, list, it, true); return; }
         if (Smart.is(list) || Pick.tv(it)) { Extras.set(c, list, it, true); return; }
         Net.post(url(c, "/list/" + list + "/add_item?session_id=" + Store.s(c, "session")), new JSONObject().put("media_id", it.optInt("id")).toString());
     }
 
     static void removeFromList(Context c, String list, JSONObject it) throws Exception {
         if ("w".equals(list)) { watchlist(c, it, false); return; }
-        if (Smart.is(list) || Pick.tv(it)) { Extras.set(c, list, it, false); return; }
+        if (Smart.is(list) || Extras.has(c, list, it)) { Extras.set(c, list, it, false); return; }
+        if (Pick.tv(it)) { V4.item(c, list, it, false); return; }
         Net.post(url(c, "/list/" + list + "/remove_item?session_id=" + Store.s(c, "session")), new JSONObject().put("media_id", it.optInt("id")).toString());
     }
 
