@@ -381,6 +381,14 @@ final class Tmdb {
     }
 
     /** What you rated (movies and series), newest first. */
+    /** Only the latest ones: quick, for the home row. */
+    static List<JSONObject> ratedRecent(Context c) {
+        String q = "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc";
+        List<JSONObject> out = pages(c, "rated_m", "/account/" + Store.s(c, "account") + "/rated/movies" + q, "movie", 1);
+        out.addAll(pages(c, "rated_t", "/account/" + Store.s(c, "account") + "/rated/tv" + q, "tv", 1));
+        return out;
+    }
+
     static List<JSONObject> rated(Context c) {
         String q = "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc";
         // every page, not only the first 20 of each
@@ -404,13 +412,22 @@ final class Tmdb {
     }
 
     /** Several pages of a listing, for the full grid. */
+    static final java.util.concurrent.ExecutorService PAGES = java.util.concurrent.Executors.newFixedThreadPool(6);
+
+    /** Page 1 first (it says how many there are), then the rest at the same time. */
     static List<JSONObject> pages(Context c, String name, String path, String type, int n) {
         List<JSONObject> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (int p = 1; p <= n; p++) {
-            List<JSONObject> l = section(c, name + "_p" + p, path + (path.contains("?") ? "&" : "?") + "page=" + p, type);
-            for (JSONObject x : l) if (seen.add(Store.key(x))) out.add(x);
-            if (l.size() < 15) break;
+        String sep = path.contains("?") ? "&" : "?";
+        List<JSONObject> first = section(c, name + "_p1", path + sep + "page=1", type);
+        for (JSONObject x : first) if (seen.add(Store.key(x))) out.add(x);
+        if (n <= 1 || first.size() < 15) return out;
+        int total = n;
+        try { total = Math.min(n, new JSONObject(Store.read(new java.io.File(c.getCacheDir(), "sec_" + name + "_p1.json"))).optInt("total_pages", n)); } catch (Exception ignored) { }
+        List<java.util.concurrent.Future<List<JSONObject>>> fs = new ArrayList<>();
+        for (int p = 2; p <= total; p++) { int pg = p; fs.add(PAGES.submit(() -> section(c, name + "_p" + pg, path + sep + "page=" + pg, type))); }
+        for (java.util.concurrent.Future<List<JSONObject>> f : fs) {
+            try { for (JSONObject x : f.get()) if (seen.add(Store.key(x))) out.add(x); } catch (Exception ignored) { }
         }
         return out;
     }
@@ -538,6 +555,16 @@ final class Tmdb {
             if (t != null && t.length() > 0) return item("tv", t.getJSONObject(0));
         } catch (Exception ignored) { }
         return null;
+    }
+
+    /** Same, looking first in the kind the AI said (movie or tv). */
+    static JSONObject byTitle(Context c, String title, String year, String type) {
+        if (!"tv".equals(type)) return byTitle(c, title, year);
+        try {
+            JSONArray a = get(c, "/search/tv?query=" + Net.enc(title) + (year.isEmpty() ? "" : "&first_air_date_year=" + year)).optJSONArray("results");
+            if (a != null && a.length() > 0) return item("tv", a.getJSONObject(0));
+        } catch (Exception ignored) { }
+        return byTitle(c, title, year);
     }
 
     static JSONObject byTitle(Context c, String title, String year) {

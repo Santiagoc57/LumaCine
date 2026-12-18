@@ -35,61 +35,126 @@ final class ShareCard {
         Canvas c = new Canvas(out);
         c.drawColor(0xFF0B0B0C);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        // backdrop over the whole card, soft and dark, so the colours of the film tint everything
         Bitmap bd = Img.load(a, it.optString("backdrop"), "w1280", 1280);
         if (bd != null) {
-            float sc = Math.max((float) W / bd.getWidth(), 760f / bd.getHeight());
-            int bw = (int) (bd.getWidth() * sc), bh = (int) (bd.getHeight() * sc);
-            c.drawBitmap(bd, null, new Rect((W - bw) / 2, 0, (W + bw) / 2, bh), p);
+            Bitmap small = Bitmap.createScaledBitmap(bd, 48, 27, true);
+            float sc = Math.max((float) W / small.getWidth(), (float) H / small.getHeight());
+            int bw = (int) (small.getWidth() * sc), bh = (int) (small.getHeight() * sc);
+            p.setAlpha(150);
+            c.drawBitmap(small, null, new Rect((W - bw) / 2, (H - bh) / 2, (W + bw) / 2, (H + bh) / 2), p);
+            p.setAlpha(255);
+            float s2 = Math.max((float) W / bd.getWidth(), 700f / bd.getHeight());
+            int w2 = (int) (bd.getWidth() * s2), h2 = (int) (bd.getHeight() * s2);
+            c.drawBitmap(bd, null, new Rect((W - w2) / 2, 0, (W + w2) / 2, h2), p);
         }
         Paint g = new Paint();
-        g.setShader(new LinearGradient(0, 300, 0, 800, 0x000B0B0C, 0xFF0B0B0C, Shader.TileMode.CLAMP));
-        c.drawRect(0, 300, W, 800, g);
+        g.setShader(new LinearGradient(0, 260, 0, 760, 0x000B0B0C, 0xF20B0B0C, Shader.TileMode.CLAMP));
+        c.drawRect(0, 260, W, 760, g);
+        g.setShader(null);
+        g.setColor(0xF20B0B0C);
+        c.drawRect(0, 759, W, H, g);
+        // poster with a shadow and a thin light border
         Bitmap po = Img.load(a, it.optString("poster"), "w500", 500);
+        RectF r = new RectF(64, 430, 64 + 330, 430 + 495);
+        Paint sh = new Paint(Paint.ANTI_ALIAS_FLAG);
+        sh.setColor(0xFF000000);
+        sh.setShadowLayer(40, 0, 18, 0xCC000000);
+        c.drawRoundRect(r, 26, 26, sh);
         if (po != null) {
-            RectF r = new RectF(70, 520, 70 + 340, 520 + 510);
             Path clip = new Path();
-            clip.addRoundRect(r, 24, 24, Path.Direction.CW);
+            clip.addRoundRect(r, 26, 26, Path.Direction.CW);
             c.save();
             c.clipPath(clip);
             c.drawBitmap(po, null, r, p);
             c.restore();
         }
+        Paint bo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bo.setStyle(Paint.Style.STROKE);
+        bo.setStrokeWidth(2);
+        bo.setColor(0x40FFFFFF);
+        c.drawRoundRect(r, 26, 26, bo);
+        // title block
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
         t.setColor(0xFFF5F5F4);
-        t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        t.setTextSize(64);
-        float x = 450, y = 780;
-        for (String line : wrap(it.optString("title"), t, W - x - 60, 3)) { c.drawText(line, x, y, t); y += 74; }
+        t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        t.setTextSize(68);
+        t.setShadowLayer(12, 0, 4, 0x99000000);
+        float x = 430, y = 720;
+        java.util.List<String> lines = wrap(it.optString("title"), t, W - x - 56, 3);
+        y -= (lines.size() - 1) * 76;
+        for (String line : lines) { c.drawText(line, x, y, t); y += 76; }
         JSONObject d = it.optJSONObject("details");
         t.setTypeface(Typeface.DEFAULT);
-        t.setTextSize(36);
-        t.setColor(0xFFA8A29E);
-        String meta = it.optString("year") + (d != null && d.optInt("runtime") > 0 ? " · " + d.optInt("runtime") + " min" : "");
-        c.drawText(meta, x, y + 10, t);
-        y += 80;
-        t.setTextSize(40);
-        t.setColor(0xFF22C55E);
-        if (it.optDouble("tmdbVote", 0) > 0) { c.drawText("TMDB " + String.format(java.util.Locale.US, "%.1f", it.optDouble("tmdbVote")), x, y, t); y += 56; }
-        String rl = Pick.rateLine(it);
-        if (!rl.isEmpty()) { t.setColor(0xFFF5F5F4); t.setTextSize(34); for (String line : wrap(rl, t, W - x - 60, 2)) { c.drawText(line, x, y, t); y += 46; } }
+        t.setTextSize(34);
+        t.setColor(0xFFD6D3D1);
+        String meta = it.optString("year");
+        if (d != null && d.optInt("runtime") > 0) meta += " · " + d.optInt("runtime") + " min";
+        if (d != null && d.optInt("seasons") > 0) meta += " · " + d.optInt("seasons") + (d.optInt("seasons") == 1 ? " temporada" : " temporadas");
+        StringBuilder gb = new StringBuilder();
+        org.json.JSONArray ga = it.optJSONArray("genres");
+        if (ga != null) for (int i = 0; i < ga.length() && i < 2; i++) { String gn = Pick.G.get(ga.optInt(i)); if (gn != null) gb.append(gb.length() > 0 ? ", " : "").append(gn); }
+        String gen = gb.toString();
+        if (!gen.isEmpty()) meta += " · " + gen;
+        for (String line : wrap(meta, t, W - x - 56, 2)) { c.drawText(line, x, y, t); y += 44; }
+        if (d != null && !d.optString("director").isEmpty()) { t.setColor(0xFFA8A29E); t.setTextSize(30); c.drawText(d.optString("director"), x, y, t); y += 40; }
+        t.clearShadowLayer();
+
+        // ratings: one pill per source, like in the app
+        String[] rs = Pick.rates(it);
+        java.util.List<String[]> pills = new java.util.ArrayList<>();
+        Double mine = it.has("mine") ? Double.valueOf(it.optDouble("mine")) : Ui.MINE.get(Store.key(it));
+        if (mine != null && mine > 0) pills.add(new String[]{"★", Ui.num(mine), "FF16A34A", "FFFFFFFF"});
+        if (it.optDouble("tmdbVote", 0) > 0) pills.add(new String[]{"TMDB", Ui.num(it.optDouble("tmdbVote")), "FF0D253F", "FF90CEA1"});
+        if (!rs[0].equals("—")) pills.add(new String[]{"IMDb", rs[0], "FFF5C518", "FF000000"});
+        if (!rs[1].equals("—")) pills.add(new String[]{"🍅", rs[1], "FFFA320A", "FFFFFFFF"});
+        if (!rs[2].equals("—")) pills.add(new String[]{"M", rs[2], "FF66CC33", "FF000000"});
+        if (!rs[3].equals("—")) pills.add(new String[]{"FA", rs[3], "FF1E40AF", "FFFFFFFF"});
+        float px = 64, py = 1000;
+        Paint lab = new Paint(Paint.ANTI_ALIAS_FLAG), val = new Paint(Paint.ANTI_ALIAS_FLAG), bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        lab.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        lab.setTextSize(30);
+        val.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        val.setTextSize(40);
+        val.setColor(0xFFF5F5F4);
+        for (String[] pl : pills) {
+            float lw = lab.measureText(pl[0]) + 28, vw = val.measureText(pl[1]) + 32, pw = lw + vw;
+            if (px + pw > W - 64) { px = 64; py += 92; }
+            RectF box = new RectF(px, py, px + pw, py + 72);
+            bg.setColor(0x26FFFFFF);
+            c.drawRoundRect(box, 36, 36, bg);
+            bg.setColor((int) Long.parseLong(pl[2], 16));
+            c.drawRoundRect(new RectF(px + 6, py + 6, px + lw, py + 66), 30, 30, bg);
+            lab.setColor((int) Long.parseLong(pl[3], 16));
+            c.drawText(pl[0], px + 6 + (lw - 6 - lab.measureText(pl[0])) / 2, py + 47, lab);
+            c.drawText(pl[1], px + lw + 16, py + 50, val);
+            px += pw + 18;
+        }
+        float by = py + 130;
         String mood = Store.mood(a, it);
-        float by = 1110;
         if (!mood.isEmpty()) {
-            t.setTextSize(48);
+            t.setTextSize(44);
             t.setColor(0xFFFACC15);
-            c.drawText(mood, 70, by, t);
-            by += 70;
+            c.drawText(mood, 64, by, t);
+            by += 64;
         }
-        if (d != null && !d.optString("overview").isEmpty() || !it.optString("overview").isEmpty()) {
-            t.setTextSize(32);
+        String ov = it.optString("overview");
+        if (ov.isEmpty() && d != null) ov = d.optString("overview");
+        if (!ov.isEmpty() && by < H - 140) {
+            t.setTextSize(31);
             t.setColor(0xFFD6D3D1);
-            String ov = it.optString("overview");
-            for (String line : wrap(ov, t, W - 140, mood.isEmpty() ? 4 : 2)) { c.drawText(line, 70, by, t); by += 44; }
+            int max = (int) Math.max(1, (H - 130 - by) / 44);
+            for (String line : wrap(ov, t, W - 128, Math.min(4, max))) { c.drawText(line, 64, by, t); by += 44; }
         }
+        // footer
+        Paint line = new Paint();
+        line.setColor(0x22FFFFFF);
+        c.drawRect(64, H - 96, W - 64, H - 94, line);
         t.setTextSize(28);
         t.setColor(0xFF22C55E);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         t.setLetterSpacing(0.3f);
-        c.drawText("LUMA CINE", 70, H - 50, t);
+        c.drawText("LUMA CINE", 64, H - 46, t);
         return out;
     }
 

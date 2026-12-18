@@ -100,12 +100,15 @@ public class MainActivity extends Activity {
             @Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
                 if (e1 == null || Math.abs(vx) < Math.abs(vy) * 1.5f || Math.abs(e2.getX() - e1.getX()) < dp(60)) return false;
                 stopVoice();
-                select(Pick.next(MainActivity.this));
+                neighbour(vx < 0 ? 1 : -1);
                 return true;
             }
         });
         ((View) backdrop.getParent()).setOnTouchListener((v, e) -> gd.onTouchEvent(e));
         bNarrate.setOnClickListener(v -> narrate());
+        around = Ui.ctx;
+        Ui.ctx = null;
+        findViewById(R.id.top_share).setVisibility(View.GONE);
         search.setText(Store.s(this, "query"));
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
@@ -115,7 +118,25 @@ public class MainActivity extends Activity {
         search.setOnEditorActionListener((v, id, e) -> { if (id == EditorInfo.IME_ACTION_SEARCH) aiSearch(search.getText().toString()); return true; });
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
+    /** Titles of the row/grid this one was opened from (swipe moves through them). */
+    List<JSONObject> around;
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (Ui.ctx != null) { around = Ui.ctx; Ui.ctx = null; } }
+
+    /** Next (dir 1) or previous (-1) title of the row you came from; nothing if there's none. */
+    void neighbour(int dir) {
+        if (around == null || cur == null) return;
+        int k = -1;
+        for (int i = 0; i < around.size(); i++) if (Store.key(around.get(i)).equals(Store.key(cur))) { k = i; break; }
+        if (k < 0) return;
+        for (int n = k + dir; n >= 0 && n < around.size(); n += dir) {
+            JSONObject x = around.get(n);
+            if ("person".equals(x.optString("type"))) continue;
+            JSONObject mine = Store.find(this, Store.key(x));
+            select(mine != null ? mine : x);
+            return;
+        }
+    }
 
     @Override protected void onResume() {
         super.onResume();

@@ -44,6 +44,17 @@ public class CineWidget extends AppWidgetProvider {
         }
     }
 
+    /** Widgets can't clip, so the poster itself gets round corners. */
+    static Bitmap rounded(Bitmap b) {
+        Bitmap out = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(out);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+        p.setShader(new android.graphics.BitmapShader(b, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP));
+        float r = b.getWidth() * 0.07f;
+        cv.drawRoundRect(new android.graphics.RectF(0, 0, b.getWidth(), b.getHeight()), r, r, p);
+        return out;
+    }
+
     static void refresh(Context c) {
         Context app = c.getApplicationContext();
         new Thread(() -> { try { render(app); } catch (Exception ignored) { } }).start();
@@ -181,7 +192,7 @@ public class CineWidget extends AppWidgetProvider {
             if (i < l.size()) {
                 JSONObject it = l.get(i);
                 Bitmap b = Img.get(c, it.optString("poster"), "w185", 185);
-                if (b != null) v.setImageViewBitmap(CELLS[i], b);
+                if (b != null) v.setImageViewBitmap(CELLS[i], rounded(b));
                 else v.setImageViewResource(CELLS[i], R.drawable.ic_film);
                 v.setViewVisibility(CELLS[i], View.VISIBLE);
                 v.setOnClickPendingIntent(CELLS[i], open(c, Store.key(it), false));

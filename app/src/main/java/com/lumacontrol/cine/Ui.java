@@ -148,6 +148,9 @@ final class Ui {
         });
     }
 
+    /** The row or grid the last opened title came from: swiping in the detail moves through it. */
+    static List<JSONObject> ctx;
+
     static void open(Activity a, JSONObject it) {
         Intent i = new Intent(a, MainActivity.class).putExtra("item", it.toString()).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         View from = lastTap;
@@ -165,8 +168,9 @@ final class Ui {
         row.setPadding(dp(a, 16), 0, dp(a, 6), 0);
         sv.addView(row);
         int w = dp(a, widthDp);
+        Consumer<JSONObject> withCtx = it -> { ctx = items; click.accept(it); };
         for (JSONObject it : items) {
-            LinearLayout col = tile(a, imgs, h, it, w, click);
+            LinearLayout col = tile(a, imgs, h, it, w, withCtx);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, -2);
             lp.rightMargin = dp(a, 10);
             row.addView(col, lp);
@@ -269,7 +273,7 @@ final class Ui {
     static Selection sel;
 
     /** Bottom navigation, Android-style (replaces the side menu). */
-    static final String[][] NAV = {{"Inicio", "home"}, {"Películas", "movie"}, {"Mis listas", "lists"}, {"Biblioteca", "lib"}};
+    static final String[][] NAV = {{"Inicio", "home"}, {"Películas", "movie"}, {"Mis listas", "lists"}, {"Perfil", "lib"}};
 
     static android.widget.FrameLayout withNav(Activity a, View content, String current) {
         android.widget.FrameLayout root = new android.widget.FrameLayout(a);
@@ -281,7 +285,7 @@ final class Ui {
         bar.setBackground(round(0xFF19191C, dp(a, 28)));
         bar.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
         bar.setElevation(dp(a, 8));
-        int[] icons = {R.drawable.ic_home, R.drawable.ic_film, R.drawable.ic_list, R.drawable.ic_library};
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_film, R.drawable.ic_list, R.drawable.ic_person};
         for (int i : navOrder(a)) {
             final String id = NAV[i][1];
             boolean on = id.equals(current);
@@ -375,13 +379,12 @@ final class Ui {
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
         ImageView back = new ImageView(a);
         back.setImageResource(R.drawable.ic_back);
-        back.setBackgroundResource(R.drawable.glass);
         int p = dp(a, 10);
         back.setPadding(p, p, p, p);
         back.setOnClickListener(v -> a.finish());
-        bar.addView(back, new LinearLayout.LayoutParams(dp(a, 42), dp(a, 42)));
+        bar.addView(back, new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));
         TextView t = bold(a, title, 22);
-        t.setPadding(dp(a, 14), 0, 0, 0);
+        t.setPadding(dp(a, 6), 0, 0, 0);
         bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         return bar;
     }

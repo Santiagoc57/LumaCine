@@ -47,7 +47,7 @@ public class LibraryActivity extends Activity {
         top.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 8), 0);
         LinearLayout who = new LinearLayout(this);
         who.setOrientation(LinearLayout.VERTICAL);
-        who.addView(Ui.bold(this, "Biblioteca", 26));
+        who.addView(Ui.bold(this, "Perfil", 26));
         who.addView(Ui.text(this, Store.s(this, "user"), 13, Ui.DIM));
         top.addView(who, new LinearLayout.LayoutParams(0, -2, 1));
         ImageView gear = new ImageView(this);
@@ -114,17 +114,56 @@ public class LibraryActivity extends Activity {
         n.setHint("Nombre (ej: Navidad, Harry Potter)");
         d.setHint("Descripción (opcional)");
         for (android.widget.EditText e : new android.widget.EditText[]{n, d}) { e.setTextColor(Ui.FG); e.setHintTextColor(Ui.DIM); f.addView(e); }
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Nueva lista")
+        boolean ai = !Store.s(this, "openai").isEmpty();
+        android.widget.CheckBox smart = box(f, "✨ Inteligente: que la IA la llene", false);
+        LinearLayout kinds = new LinearLayout(this);
+        android.widget.CheckBox mv = box(kinds, "Películas", true), tv = box(kinds, "Series", false);
+        kinds.setVisibility(View.GONE);
+        kinds.setPadding(Ui.dp(this, 28), 0, 0, 0);
+        f.addView(kinds);
+        TextView tip = Ui.text(this, "Escribe un tema (Segunda Guerra Mundial, viajes en el tiempo) o una persona (Leonardo DiCaprio): la IA busca todo lo que encaje.", 12, Ui.SOFT);
+        tip.setVisibility(View.GONE);
+        f.addView(tip);
+        android.widget.CheckBox cov = box(f, "✨ Crear portada con IA", ai);
+        if (!ai) { smart.setEnabled(false); cov.setEnabled(false); smart.setText("✨ Inteligente (pon tu clave de OpenAI en Opciones)"); }
+        smart.setOnCheckedChangeListener((x, on) -> {
+            kinds.setVisibility(on ? View.VISIBLE : View.GONE);
+            tip.setVisibility(on ? View.VISIBLE : View.GONE);
+            d.setVisibility(on ? View.GONE : View.VISIBLE);
+            n.setHint(on ? "Tema o persona" : "Nombre (ej: Navidad, Harry Potter)");
+        });
+        Ui.dialog(this, "Nueva lista")
                 .setView(f)
-                .setPositiveButton("Crear", (x, w) -> new Thread(() -> {
-                    try {
-                        String id = Tmdb.createList(this, n.getText().toString().trim(), d.getText().toString().trim());
-                        runOnUiThread(() -> { startActivity(ListActivity.of(this, n.getText().toString().trim(), "list", id, "")); recreate(); });
-                    } catch (Exception e) { runOnUiThread(() -> android.widget.Toast.makeText(this, "No se pudo crear: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show()); }
-                }).start())
+                .setPositiveButton("Crear", (x, w) -> {
+                    String name = n.getText().toString().trim();
+                    if (name.isEmpty()) return;
+                    android.widget.Toast.makeText(this, smart.isChecked() ? "Armando la lista…" : "Creando…", android.widget.Toast.LENGTH_SHORT).show();
+                    new Thread(() -> {
+                        try {
+                            Intent open;
+                            if (smart.isChecked()) {
+                                JSONObject s = Smart.create(this, name, mv.isChecked() || !tv.isChecked(), tv.isChecked());
+                                Smart.items(this, s, true);
+                                open = ListActivity.of(this, s.optString("name"), "smart", s.optString("id"), "");
+                            } else {
+                                String id = Tmdb.createList(this, name, d.getText().toString().trim());
+                                open = ListActivity.of(this, name, "list", id, "");
+                            }
+                            Intent o = open.putExtra("make_cover", cov.isChecked());
+                            runOnUiThread(() -> { startActivity(o); recreate(); });
+                        } catch (Exception e) { runOnUiThread(() -> android.widget.Toast.makeText(this, "No se pudo crear: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show()); }
+                    }).start();
+                })
                 .setNegativeButton("Cancelar", null)
                 .show();
+    }
+
+    android.widget.CheckBox box(LinearLayout f, String t, boolean on) {
+        android.widget.CheckBox c = new android.widget.CheckBox(this);
+        c.setText(t); c.setTextColor(Ui.FG); c.setChecked(on);
+        c.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
+        f.addView(c);
+        return c;
     }
 
     LinearLayout card() {

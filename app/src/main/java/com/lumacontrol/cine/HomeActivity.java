@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
 /** Home: tonight's pick on top, then rows — your pending list, what's in Colombian cinemas, new on streaming, what you rated, best docs and series. */
 public class HomeActivity extends Activity {
     final Handler h = new Handler(Looper.getMainLooper());
-    final ExecutorService work = Executors.newFixedThreadPool(3), imgs = Executors.newFixedThreadPool(4);
+    final ExecutorService work = Executors.newFixedThreadPool(5), imgs = Executors.newFixedThreadPool(5);
     LinearLayout box;
     long built;
     FrameLayout root;
@@ -88,7 +88,7 @@ public class HomeActivity extends Activity {
 
     void build() {
         box.removeAllViews();
-        work.submit(() -> Ui.loadMine(this));
+        new Thread(() -> Ui.loadMine(this)).start();
         topBar();
         if (!App.online(this)) {
             TextView off = Ui.text(this, "Sin conexión · te muestro lo último guardado", 13, 0xFFFACC15);
@@ -109,6 +109,13 @@ public class HomeActivity extends Activity {
             case "lists":
                 for (String lid : Store.s(this, "home_lists").split(",")) {
                     if (lid.isEmpty()) continue;
+                    if (Smart.is(lid)) {
+                        JSONObject sm = Smart.get(this, lid);
+                        if (sm == null) continue;
+                        String sn = sm.optString("name");
+                        row(sn, null, () -> Smart.items(this, sm, false), ListActivity.of(this, sn, "smart", lid, ""));
+                        continue;
+                    }
                     String n = Tmdb.listName(this, lid);
                     row(n, null, () -> Tmdb.listItems(this, lid, 1), ListActivity.of(this, n, "list", lid, ""));
                 }
@@ -125,7 +132,7 @@ public class HomeActivity extends Activity {
                     + LocalDate.now().minusDays(240) + "&primary_release_date.lte=" + today, "movie"); break;
             case "newtv": sec("Series nuevas en plataformas", "/discover/tv?watch_region=" + region + "&with_watch_monetization_types=flatrate&sort_by=popularity.desc&first_air_date.gte="
                     + LocalDate.now().minusDays(365), "tv"); break;
-            case "rated": row("Las que calificaste", null, () -> Tmdb.rated(this), ListActivity.of(this, "Las que calificaste", "rated", "", "")); break;
+            case "rated": row("Las que calificaste", null, () -> Tmdb.ratedRecent(this), ListActivity.of(this, "Las que calificaste", "rated", "", "")); break;
             case "docs": sec("Mejores documentales", "/discover/movie?with_genres=99&sort_by=vote_average.desc&vote_count.gte=400", "movie"); break;
             case "besttv": sec("Mejores series", "/tv/top_rated", "tv"); break;
             case "bestmv": sec("Mejores películas", "/movie/top_rated", "movie"); break;
@@ -406,13 +413,8 @@ public class HomeActivity extends Activity {
         TextView t = Ui.mono(this, name);
         t.setTextColor(Ui.SOFT);
         hd.addView(t);
-        ImageView ed = new ImageView(this);
-        ed.setImageResource(R.drawable.ic_edit);
-        int ep = Ui.dp(this, 6);
-        ed.setPadding(ep, ep, ep, ep);
-        ed.setContentDescription("Ordenar esta fila");
-        ed.setOnClickListener(v -> editRow(name));
-        hd.addView(ed, new LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28)));
+        // keep it pressed to sort or filter this row
+        hd.setOnLongClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); editRow(name); return true; });
         hd.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         if (more != null) {
             TextView all = Ui.text(this, "Ver todo ›", 13, Ui.LIVE);

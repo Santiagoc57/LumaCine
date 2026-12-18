@@ -77,16 +77,24 @@ public class ListActivity extends Activity {
         if (search) {
             EditText q = new EditText(this);
             qField = q;
-            fieldIcon(q, R.drawable.ic_film);
-            q.setCompoundDrawablePadding(Ui.dp(this, 8));
             q.setHint("Película, serie o persona…");
             q.setHintTextColor(Ui.DIM);
             q.setTextColor(Ui.FG);
             q.setTextSize(16);
             q.setSingleLine(true);
             q.setBackground(Ui.outline(this, 22));
-            q.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 18), 0);
-            bar.addView(q, new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1));
+            q.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 76), 0);
+            android.widget.FrameLayout qf = new android.widget.FrameLayout(this);
+            qf.addView(q, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            LinearLayout kinds = new LinearLayout(this);
+            kinds.setGravity(Gravity.CENTER_VERTICAL);
+            icFilm = kindIcon(kinds, R.drawable.ic_film, "Títulos", false);
+            icPerson = kindIcon(kinds, R.drawable.ic_person, "Personas", true);
+            android.widget.FrameLayout.LayoutParams kl = new android.widget.FrameLayout.LayoutParams(-2, -1, Gravity.END);
+            kl.rightMargin = Ui.dp(this, 10);
+            qf.addView(kinds, kl);
+            bar.addView(qf, new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1));
+            typeIcons();
             q.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
                 public void onTextChanged(CharSequence s, int a, int c, int d) { }
@@ -103,10 +111,11 @@ public class ListActivity extends Activity {
             t.setPadding(Ui.dp(this, 6), 0, 0, 0);
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         }
-        box.addView(bar);
-        if ("list".equals(src)) listHeader(box, getIntent().getStringExtra("path"));
+        boolean hero = "list".equals(src) || "smart".equals(src);
+        if (hero) listHeader(box, getIntent().getStringExtra("path"));
+        else box.addView(bar);
 
-        if (!"people".equals(src)) {
+        if (!"people".equals(src) && !search) {
             HorizontalScrollView hs = new HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
             sorts = new LinearLayout(this);
@@ -129,7 +138,7 @@ public class ListActivity extends Activity {
         grid.setColumnCount(3);
         box.addView(grid);
         if (!search) work.submit(() -> {
-            if (Ui.MINE.isEmpty()) Ui.loadMine(this);
+            if (Ui.MINE.isEmpty()) new Thread(() -> Ui.loadMine(this)).start();
             List<JSONObject> l = load(src);
             h.post(() -> { items = l; if ("mine".equals(src)) sort = 0; else sort = -1; render(); });
         });
@@ -151,13 +160,24 @@ public class ListActivity extends Activity {
                 return l;
             }
             case "rated": return Tmdb.rated(this);
+            case "smart": return Smart.items(this, Smart.get(this, path), false);
             case "list": {
+                // page 1, then 4 pages at a time
                 List<JSONObject> out = new ArrayList<>();
-                for (int pg = 1; pg <= 20; pg++) {
-                    List<JSONObject> l = Tmdb.listItems(this, path, pg);
-                    int before = out.size();
-                    for (JSONObject x : l) { boolean dup = false; for (JSONObject o : out) if (Store.key(o).equals(Store.key(x))) { dup = true; break; } if (!dup) out.add(x); }
-                    if (out.size() == before || l.size() < 20) break;
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                List<JSONObject> first = Tmdb.listItems(this, path, 1);
+                for (JSONObject x : first) if (seen.add(Store.key(x))) out.add(x);
+                boolean more = first.size() >= 20;
+                for (int pg = 2; more && pg <= 20; pg += 4) {
+                    List<java.util.concurrent.Future<List<JSONObject>>> fs = new ArrayList<>();
+                    for (int k = pg; k < pg + 4 && k <= 20; k++) { int kk = k; fs.add(Tmdb.PAGES.submit(() -> Tmdb.listItems(this, path, kk))); }
+                    for (java.util.concurrent.Future<List<JSONObject>> f : fs) {
+                        List<JSONObject> l;
+                        try { l = f.get(); } catch (Exception e) { l = new ArrayList<>(); }
+                        int before = out.size();
+                        for (JSONObject x : l) if (seen.add(Store.key(x))) out.add(x);
+                        if (l.size() < 20 || out.size() == before) more = false;
+                    }
                 }
                 return out;
             }
@@ -174,8 +194,17 @@ public class ListActivity extends Activity {
             if (out.size() > 12) out = new ArrayList<>(out.subList(0, 12));
             List<JSONObject> world = Tmdb.searchAll(this, q);
             for (JSONObject w : world) { boolean dup = false; for (JSONObject o : out) if (Store.key(o).equals(Store.key(w))) dup = true; if (!dup) out.add(w); }
+            // smart: if what you typed is a person's name (and not a title), show people
+            String qn = Pick.norm(q);
+            boolean titleHit = false, personHit = false, anyTitle = false;
+            for (JSONObject x : out) {
+                String n = Pick.norm(x.optString("title"));
+                if ("person".equals(x.optString("type"))) { if (n.equals(qn) || (qn.length() >= 4 && n.startsWith(qn))) personHit = true; }
+                else { anyTitle = true; if (n.equals(qn) || n.startsWith(qn + " ")) titleHit = true; }
+            }
+            boolean people = (personHit && !titleHit) || (!anyTitle && !out.isEmpty());
             List<JSONObject> f = out;
-            h.post(() -> { if (my != gen) return; items = f; sort = -1; render(); if (f.isEmpty()) count.setText("Sin resultados"); });
+            h.post(() -> { if (my != gen) return; items = f; sort = -1; peopleTab = people; typeIcons(); render(); if (f.isEmpty()) count.setText("Sin resultados"); });
         });
     }
 
@@ -189,7 +218,6 @@ public class ListActivity extends Activity {
         if (search) {
             segItem(seg, "Títulos", !peopleTab, () -> { peopleTab = false; render(); });
             segItem(seg, "Personas", peopleTab, () -> { peopleTab = true; render(); });
-            if (qField != null) fieldIcon(qField, peopleTab ? R.drawable.ic_person : R.drawable.ic_film);
         } else {
             boolean tab = getIntent().getStringExtra("nav") != null;
             int[] opts = tab ? new int[]{0, 3, 4} : new int[]{0, 1, 2};
@@ -229,12 +257,24 @@ public class ListActivity extends Activity {
         return i;
     }
 
-    /** Small grey icon at the right end of the search field: film for titles, person for people. */
-    void fieldIcon(EditText q, int res) {
-        android.graphics.drawable.Drawable d = getDrawable(res).mutate();
-        d.setTint(Ui.DIM);
-        d.setBounds(0, 0, Ui.dp(this, 16), Ui.dp(this, 16));
-        q.setCompoundDrawablesRelative(null, null, d, null);
+    ImageView icFilm, icPerson;
+
+    /** Film and person icons inside the search field: the lit one is what you're seeing. */
+    ImageView kindIcon(LinearLayout box, int res, String desc, boolean people) {
+        ImageView i = new ImageView(this);
+        i.setImageResource(res);
+        i.setContentDescription(desc);
+        int p = Ui.dp(this, 7);
+        i.setPadding(p, p, p, p);
+        i.setOnClickListener(v -> { peopleTab = people; typeIcons(); render(); });
+        box.addView(i, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+        return i;
+    }
+
+    void typeIcons() {
+        if (icFilm == null) return;
+        icFilm.setColorFilter(peopleTab ? 0xFF52525B : Ui.LIVE);
+        icPerson.setColorFilter(peopleTab ? Ui.LIVE : 0xFF52525B);
     }
 
     // ---------- buscar con foto ----------
@@ -390,15 +430,24 @@ public class ListActivity extends Activity {
         txt.addView(desc);
         android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         f.addView(txt, tl);
-        android.graphics.drawable.GradientDrawable clip = Ui.round(Ui.CARD, Ui.dp(this, 18));
-        f.setBackground(clip);
-        f.setClipToOutline(true);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 200));
-        lp.topMargin = Ui.dp(this, 10);
+        // full width, edge to edge, with the back arrow on top (like the detail)
+        f.setBackgroundColor(Ui.CARD);
+        ImageView back = new ImageView(this);
+        back.setImageResource(R.drawable.ic_back);
+        back.setBackgroundResource(R.drawable.glass);
+        int bp = Ui.dp(this, 7);
+        back.setPadding(bp, bp, bp, bp);
+        back.setOnClickListener(v -> finish());
+        android.widget.FrameLayout.LayoutParams bl = new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30));
+        bl.leftMargin = Ui.dp(this, 16); bl.topMargin = Ui.dp(this, 16);
+        f.addView(back, bl);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, getResources().getDisplayMetrics().widthPixels * 2 / 3);
+        lp.leftMargin = -Ui.dp(this, 12); lp.rightMargin = -Ui.dp(this, 12); lp.topMargin = -Ui.dp(this, 8);
         box.addView(f, lp);
+        boolean smart = Smart.is(id);
         java.util.Set<String> onHome = new java.util.HashSet<>(java.util.Arrays.asList(Store.s(this, "home_lists").split(",")));
         TextView pin = Ui.text(this, onHome.contains(id) ? "✓ En el inicio" : "＋ Mostrar en el inicio", 13, Ui.LIVE);
-        pin.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), 0, 0);
+        pin.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), 0, 0);
         pin.setOnClickListener(v -> {
             java.util.Set<String> cur = new java.util.LinkedHashSet<>(java.util.Arrays.asList(Store.s(this, "home_lists").split(",")));
             cur.remove("");
@@ -410,18 +459,50 @@ public class ListActivity extends Activity {
         LinearLayout acts = new LinearLayout(this);
         acts.addView(pin);
         TextView cover = Ui.text(this, "✨ Portada con IA", 13, Ui.LIVE);
-        cover.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), 0, 0);
+        cover.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), 0, 0);
+        TextView note = Ui.text(this, "", 12, Ui.SOFT);
+        note.setVisibility(View.GONE);
         cover.setOnClickListener(v -> {
             cover.setText("Creando portada…");
-            work.submit(() -> {
+            note.setVisibility(View.GONE);
+            android.animation.ObjectAnimator an = Ui.pulse(img);
+            // its own thread: the list keeps loading meanwhile
+            new Thread(() -> {
                 try {
                     android.graphics.Bitmap bm = Narrator.cover(this, niceName(getIntent().getStringExtra("title")), id);
-                    h.post(() -> { img.setImageBitmap(bm); cover.setText("✨ Otra portada"); });
-                } catch (Exception e) { h.post(() -> cover.setText("No se pudo: " + e.getMessage())); }
-            });
+                    h.post(() -> { an.cancel(); img.setAlpha(1f); img.setImageBitmap(bm); cover.setText("✨ Otra portada"); });
+                } catch (Exception e) { h.post(() -> { an.cancel(); img.setAlpha(1f); cover.setText("✨ Portada con IA"); note.setText("No se pudo crear la portada: " + e.getMessage()); note.setVisibility(View.VISIBLE); }); }
+            }).start();
         });
         acts.addView(cover);
+        if (smart) {
+            TextView upd = Ui.text(this, "↻ Actualizar", 13, Ui.LIVE);
+            upd.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), 0, 0);
+            upd.setOnClickListener(v -> {
+                count.setText(Smart.get(this, id) != null && "person".equals(Smart.get(this, id).optString("kind")) ? "Buscando todo lo de esta persona…" : "La IA está armando la lista…");
+                work.submit(() -> { List<JSONObject> l = Smart.items(this, Smart.get(this, id), true); h.post(() -> { items = l; render(); }); });
+            });
+            acts.addView(upd);
+            TextView del = Ui.text(this, "Borrar", 13, Ui.DIM);
+            del.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), 0, 0);
+            del.setOnClickListener(v -> Ui.dialog(this, "¿Borrar esta lista inteligente?").setPositiveButton("Borrar", (x, w) -> { Smart.delete(this, id); finish(); }).setNegativeButton("Cancelar", null).show());
+            acts.addView(del);
+        }
         box.addView(acts);
+        box.addView(note);
+        if (getIntent().getBooleanExtra("make_cover", false)) { getIntent().removeExtra("make_cover"); h.post(cover::performClick); }
+        if (smart) {
+            work.submit(() -> {
+                java.io.File ai = new java.io.File(getFilesDir(), "cover_" + id + ".png");
+                android.graphics.Bitmap b = ai.exists() ? android.graphics.BitmapFactory.decodeFile(ai.getPath()) : null;
+                if (b == null) for (JSONObject x : Smart.items(this, Smart.get(this, id), false)) if (!x.optString("backdrop").isEmpty()) { b = Img.get(this, x.optString("backdrop"), "w1280", 1080); break; }
+                android.graphics.Bitmap fb = b;
+                JSONObject sm = Smart.get(this, id);
+                String d = sm == null ? "" : "person".equals(sm.optString("kind")) ? "✨ Lista inteligente: todo lo de esta persona, se actualiza sola." : "✨ Lista inteligente armada por la IA: " + sm.optString("query");
+                h.post(() -> { if (fb != null && cover.getText().toString().startsWith("✨")) img.setImageBitmap(fb); desc.setText(d); });
+            });
+            return;
+        }
         work.submit(() -> {
             JSONObject info = Tmdb.listInfo(this, id);
             String bd = info.optString("backdrop_path");
@@ -534,7 +615,7 @@ public class ListActivity extends Activity {
         grid.setColumnCount(cols);
         int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24) - Ui.dp(this, 10) * (cols - 1)) / cols;
         for (int i = 0; i < Math.min(300, l.size()); i++) {
-            LinearLayout t = Ui.tile(this, imgs, h, l.get(i), w, it -> Ui.go(this, it));
+            LinearLayout t = Ui.tile(this, imgs, h, l.get(i), w, it -> { Ui.ctx = l; Ui.go(this, it); });
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = w;
             lp.setMargins(i % cols == 0 ? 0 : Ui.dp(this, 10), 0, 0, Ui.dp(this, 14));

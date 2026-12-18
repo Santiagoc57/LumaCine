@@ -53,6 +53,8 @@ public class ListsActivity extends Activity {
         try {
             JSONArray a = new JSONArray(Store.s(this, "lists_json", "[]"));
             for (int i = 0; i < a.length(); i++) box.addView(card(a.getJSONObject(i)));
+            JSONArray sm = Smart.all(this);
+            for (int i = 0; i < sm.length(); i++) box.addView(card(sm.getJSONObject(i)));
             if (a.length() == 0) box.addView(Ui.text(this, "Aún no hay listas. Crea una con «＋ Nueva».", 14, Ui.SOFT));
         } catch (Exception ignored) { }
     }
@@ -72,9 +74,9 @@ public class ListsActivity extends Activity {
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 12));
         t.addView(Ui.bold(this, ListActivity.niceName(name), 20));
-        t.addView(Ui.text(this, l.optInt("count") + " títulos", 12, Ui.SOFT));
+        t.addView(Ui.text(this, Smart.is(id) ? "✨ Lista inteligente" : l.optInt("count") + " títulos", 12, Smart.is(id) ? Ui.LIVE : Ui.SOFT));
         f.addView(t, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        f.setOnClickListener(v -> startActivity(ListActivity.of(this, name, "list", id, "")));
+        f.setOnClickListener(v -> startActivity(ListActivity.of(this, name, Smart.is(id) ? "smart" : "list", id, "")));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 120));
         lp.topMargin = Ui.dp(this, 14);
         f.setLayoutParams(lp);
@@ -83,7 +85,7 @@ public class ListsActivity extends Activity {
             java.io.File ai = new java.io.File(getFilesDir(), "cover_" + id + ".png");
             Bitmap b = null;
             if (ai.exists()) { android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options(); o.inSampleSize = 4; b = android.graphics.BitmapFactory.decodeFile(ai.getPath(), o); }
-            if (b == null) for (JSONObject x : Tmdb.listItems(this, id, 1)) if (!x.optString("backdrop").isEmpty()) { b = Img.get(this, x.optString("backdrop"), "w780", 720); break; }
+            if (b == null) for (JSONObject x : Smart.is(id) ? Smart.items(this, Smart.get(this, id), false) : Tmdb.listItems(this, id, 1)) if (!x.optString("backdrop").isEmpty()) { b = Img.get(this, x.optString("backdrop"), "w780", 720); break; }
             Bitmap fb = b;
             h.post(() -> Ui.loaded(img, an, fb));
         });

@@ -7,13 +7,13 @@
     <ImageView android:id="@+id/w_search" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:orientation="vertical"
         android:paddingLeft="14dp" android:paddingRight="96dp" android:paddingBottom="10dp">
+        <TextView android:id="@+id/w_rates" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/fg"
+            android:textSize="11sp" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6" android:layout_marginBottom="1dp"/>
         <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textColor="@color/fg" android:textSize="18sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end"
             android:shadowColor="#CC000000" android:shadowRadius="6"/>
         <TextView android:id="@+id/w_meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/soft"
             android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:shadowColor="#CC000000" android:shadowRadius="6"/>
-        <TextView android:id="@+id/w_rates" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/fg"
-            android:textSize="11sp" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6"/>
         <TextView android:id="@+id/w_over" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/soft"
             android:textSize="11sp" android:maxLines="2" android:ellipsize="end" android:visibility="gone"/>
     </LinearLayout>
