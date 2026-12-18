@@ -126,11 +126,7 @@ final class Pick {
         JSONObject best = null;
         double bs = -1e9;
         for (JSONObject it : l) {
-            double s = r.nextDouble() * 2;
-            int rt = runtime(it);
-            if (!weekend && (tv(it) || (rt > 0 && rt <= 115))) s += 1;
-            if (weekend && rt >= 120) s += 0.7;
-            if (recent.contains(Store.key(it))) s -= 3;
+            double s = score(c, it, weekend, r, recent);
             if (s > bs) { bs = s; best = it; }
         }
         recent.add(0, Store.key(best));
@@ -138,6 +134,24 @@ final class Pick {
         Store.put(c, "recent", TextUtils.join(",", recent));
         Store.put(c, "current", Store.key(best));
         return best;
+    }
+
+    static int ipref(Context c, String k, int def) { try { return Integer.parseInt(Store.s(c, k)); } catch (Exception e) { return def; } }
+
+    /** Score of a title for tonight, using the criteria chosen in Opciones. */
+    static double score(Context c, JSONObject it, boolean weekend, Random r, List<String> recent) {
+        int maxWeek = ipref(c, "n_week_max", 115), minWeekend = ipref(c, "n_weekend_min", 120), minVote = ipref(c, "n_min_vote", 0);
+        boolean seriesWeek = !"0".equals(Store.s(c, "n_series_week"));
+        double s = r.nextDouble() * 2 + it.optDouble("tmdbVote", 6) / 5;
+        int rt = runtime(it);
+        if (!weekend) {
+            if (tv(it)) s += seriesWeek ? 1 : -1;
+            else if (rt > 0 && (maxWeek == 0 || rt <= maxWeek)) s += 1;
+            else if (rt > 0 && maxWeek > 0) s -= 1.5;
+        } else if (minWeekend > 0 && rt >= minWeekend) s += 0.7;
+        if (minVote > 0 && it.optDouble("tmdbVote", 0) < minVote) s -= 4;
+        if (recent.contains(Store.key(it))) s -= 3;
+        return s;
     }
 
     /** Three picks for tonight, stable for the day: the current one plus two more that fit the night. */
@@ -154,13 +168,7 @@ final class Pick {
         List<double[]> scored = new ArrayList<>();
         List<JSONObject> l = Store.list(c);
         for (int i = 0; i < l.size(); i++) {
-            JSONObject it = l.get(i);
-            double s = r.nextDouble() * 2 + it.optDouble("tmdbVote", 6) / 5;
-            int rt = runtime(it);
-            if (!weekend && (tv(it) || (rt > 0 && rt <= 115))) s += 1;
-            if (weekend && rt >= 120) s += 0.7;
-            if (recent.contains(Store.key(it))) s -= 3;
-            scored.add(new double[]{s, i});
+            scored.add(new double[]{score(c, l.get(i), weekend, r, recent), i});
         }
         scored.sort((a, b) -> Double.compare(b[0], a[0]));
         for (double[] x : scored) {

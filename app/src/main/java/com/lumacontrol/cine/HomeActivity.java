@@ -27,6 +27,7 @@ public class HomeActivity extends Activity {
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService work = Executors.newFixedThreadPool(3), imgs = Executors.newFixedThreadPool(4);
     LinearLayout box;
+    long built;
     FrameLayout root;
 
     @Override protected void onCreate(Bundle b) {
@@ -44,8 +45,15 @@ public class HomeActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         Ui.sel = new Selection(this, root);
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && Store.s(this, "asked_notif").isEmpty()) {
+            Store.put(this, "asked_notif", "1");
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
+        }
+        NotifyJob.schedule(this);
         if (!Tmdb.connected(this)) { startActivity(new Intent(this, MainActivity.class)); finish(); return; }
-        build();
+        long now = System.currentTimeMillis();
+        if (built == 0 || now - built > 30 * 60_000L || box.getChildCount() == 0) { built = now; build(); }
     }
 
     @Override protected void onDestroy() { work.shutdownNow(); imgs.shutdownNow(); super.onDestroy(); }
@@ -160,9 +168,6 @@ public class HomeActivity extends Activity {
         sec.setOrientation(LinearLayout.VERTICAL);
         box.addView(sec);
         header(sec, "Para esta noche", null);
-        TextView crit = Ui.text(this, Pick.why(this), 12, Ui.DIM);
-        crit.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 10));
-        sec.addView(crit);
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this);
@@ -181,28 +186,28 @@ public class HomeActivity extends Activity {
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setPadding(Ui.dp(this, 12), 0, 0, 0);
-            TextView t = Ui.bold(this, it.optString("title"), 16);
-            t.setMaxLines(2);
-            col.addView(t);
-            col.addView(Ui.text(this, Pick.meta(it), 12, Ui.SOFT));
-            TextView ov = Ui.text(this, it.optString("overview"), 12, Ui.DIM);
-            ov.setMaxLines(2);
-            ov.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            ov.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 6));
-            col.addView(ov);
-            LinearLayout btns = new LinearLayout(this);
+            LinearLayout trow = new LinearLayout(this);
+            trow.setGravity(android.view.Gravity.CENTER_VERTICAL);
             ImageView ai = new ImageView(this);
             ai.setImageResource(R.drawable.ic_sparkle);
             ai.setBackgroundResource(R.drawable.fab_bg);
-            int pd = Ui.dp(this, 6);
+            int pd = Ui.dp(this, 5);
             ai.setPadding(pd, pd, pd, pd);
+            ai.setContentDescription("¿Por qué verla?");
             ai.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class).putExtra("key", Store.key(it)).putExtra("narrate", true)));
-            btns.addView(ai, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
-            TextView why = Ui.text(this, "  ¿Por qué verla?", 12, Ui.LIVE);
-            why.setOnClickListener(v -> ai.performClick());
-            btns.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            btns.addView(why);
-            col.addView(btns);
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26));
+            alp.rightMargin = Ui.dp(this, 8);
+            trow.addView(ai, alp);
+            TextView t = Ui.bold(this, it.optString("title"), 16);
+            t.setMaxLines(2);
+            trow.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            col.addView(trow);
+            col.addView(Ui.text(this, Pick.meta(it), 12, Ui.SOFT));
+            TextView ov = Ui.text(this, it.optString("overview"), 12, Ui.DIM);
+            ov.setMaxLines(3);
+            ov.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            ov.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 6));
+            col.addView(ov);
             card.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(picks.size() == 1 ? getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 32) : w, -2);
             lp.rightMargin = Ui.dp(this, 10);

@@ -30,7 +30,22 @@ public class WidgetSettingsActivity extends Activity {
         sv.addView(box);
         setContentView(sv);
 
-        box.addView(Ui.bold(this, "Widgets", 26));
+        box.addView(Ui.bold(this, "Opciones", 26));
+        box.addView(section("Avisos"));
+        CheckBox notif = check("Avisarme de capítulos nuevos y estrenos en Colombia", "n_notify", true);
+        notif.setOnCheckedChangeListener((x, on) -> { Store.put(this, "n_notify", on ? "1" : "0"); NotifyJob.schedule(this); });
+        box.addView(notif);
+        TextView test = Ui.text(this, "Revisar ahora", 13, Ui.LIVE);
+        test.setPadding(0, Ui.dp(this, 6), 0, 0);
+        test.setOnClickListener(v -> new Thread(() -> NotifyJob.check(getApplicationContext())).start());
+        box.addView(test);
+        box.addView(section("Para esta noche · entre semana"));
+        box.addView(choice("n_week_max", "115", new String[][]{{"0", "Sin límite de duración"}, {"90", "Películas de hasta 1 h 30"}, {"115", "Películas de hasta 2 h"}, {"140", "Películas de hasta 2 h 20"}}));
+        box.addView(check("Incluir series entre semana", "n_series_week", true));
+        box.addView(section("Para esta noche · fin de semana"));
+        box.addView(choice("n_weekend_min", "120", new String[][]{{"0", "Cualquier duración"}, {"120", "Preferir películas largas (2 h o más)"}}));
+        box.addView(section("Para esta noche · nota mínima en TMDB"));
+        box.addView(choice("n_min_vote", "0", new String[][]{{"0", "Cualquiera"}, {"6", "6 o más"}, {"7", "7 o más"}, {"8", "8 o más"}}));
         List<String[]> chips = Pick.chips(this);
 
         box.addView(section("Widget principal · qué recomienda"));
@@ -76,6 +91,22 @@ public class WidgetSettingsActivity extends Activity {
             g.addView(r);
             if (ch[0].equals(cur)) r.setChecked(true);
             r.setOnCheckedChangeListener((x, on) -> { if (on) { Store.put(this, pref, ch[0]); if (pref.equals("w_source")) Store.put(this, "w_current", ""); } });
+        }
+        return g;
+    }
+
+    RadioGroup choice(String pref, String def, String[][] opts) {
+        RadioGroup g = new RadioGroup(this);
+        String cur = Store.s(this, pref).isEmpty() ? def : Store.s(this, pref);
+        for (String[] o : opts) {
+            RadioButton r = new RadioButton(this);
+            r.setText(o[1]);
+            r.setTextColor(Ui.FG);
+            r.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
+            r.setId(android.view.View.generateViewId());
+            g.addView(r);
+            if (o[0].equals(cur)) r.setChecked(true);
+            r.setOnCheckedChangeListener((x, on) -> { if (on) Store.put(this, pref, o[0]); });
         }
         return g;
     }

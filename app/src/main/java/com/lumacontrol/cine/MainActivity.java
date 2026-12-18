@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     ImageView bNarrate;
     LinearLayout cast, more;
     JSONObject state;
+    final ExecutorService extra = Executors.newFixedThreadPool(4);
     LinearLayout ratings, chips;
     GridLayout grid;
     EditText search;
@@ -80,6 +81,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.tab_cast).setOnClickListener(v -> tab(false));
         findViewById(R.id.b_trailer).setOnClickListener(v -> trailer());
         findViewById(R.id.tab_rev).setOnClickListener(v -> tab(2));
+        findViewById(R.id.top_back).setOnClickListener(v -> finish());
         android.view.GestureDetector gd = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(android.view.MotionEvent e) { return true; }
             @Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
@@ -163,16 +165,20 @@ public class MainActivity extends Activity {
         final JSONObject item = it;
         work.submit(() -> {
             try { Tmdb.details(this, item); } catch (Exception e) { h.post(() -> status.setText("Sin detalles: " + e.getMessage())); }
-            Ratings.fill(this, item);
-            if (Store.find(this, Store.key(item)) != null) Store.saveItem(this, item);
             h.post(() -> { if (item == cur) show(); });
-            loadState(item);
-            org.json.JSONArray m = Tmdb.moreBy(this, item);
-            h.post(() -> renderMore(item, m));
-            org.json.JSONArray rv = Tmdb.reviews(this, item);
-            h.post(() -> renderReviews(item, rv));
-            if (Narrator.translate(this, rv)) h.post(() -> renderReviews(item, rv));
-            CineWidget.refresh(this);
+            // the rest in parallel, each paints when it arrives
+            extra.submit(() -> {
+                Ratings.fill(this, item);
+                if (Store.find(this, Store.key(item)) != null) Store.saveItem(this, item);
+                h.post(() -> { if (item == cur) show(); });
+            });
+            extra.submit(() -> loadState(item));
+            extra.submit(() -> { org.json.JSONArray m = Tmdb.moreBy(this, item); h.post(() -> renderMore(item, m)); });
+            extra.submit(() -> {
+                org.json.JSONArray rv = Tmdb.reviews(this, item);
+                h.post(() -> renderReviews(item, rv));
+                if (Narrator.translate(this, rv)) h.post(() -> renderReviews(item, rv));
+            });
         });
         imgs.submit(() -> {
             String path = item.optString("backdrop").isEmpty() ? item.optString("poster") : item.optString("backdrop");
@@ -380,6 +386,7 @@ public class MainActivity extends Activity {
             hs.addView(row);
             for (int i = 0; i < prov.length(); i++) {
                 JSONObject x = prov.optJSONObject(i);
+                if (x.optString("name").toLowerCase().contains("channel")) continue;
                 LinearLayout col = new LinearLayout(this);
                 col.setOrientation(LinearLayout.VERTICAL);
                 col.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -389,7 +396,7 @@ public class MainActivity extends Activity {
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 col.addView(iv, new LinearLayout.LayoutParams(dp(52), dp(52)));
                 boolean inc = "incluida".equals(x.optString("kind"));
-                TextView k = Ui.text(this, inc ? "Incluida" : x.optString("kind"), 10, inc ? Ui.LIVE : Ui.DIM);
+                TextView k = Ui.text(this, inc ? "" : x.optString("kind"), 10, Ui.DIM);
                 k.setPadding(0, dp(4), 0, 0);
                 col.addView(k);
                 row.addView(col, new LinearLayout.LayoutParams(dp(66), -2));

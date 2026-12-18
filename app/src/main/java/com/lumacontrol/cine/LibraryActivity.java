@@ -64,7 +64,7 @@ public class LibraryActivity extends Activity {
         row(menu, R.drawable.ic_eye, "Watchlist", ListActivity.of(this, "Watchlist", "acct", "watchlist", ""));
         row(menu, R.drawable.ic_star_w, "Calificadas", ListActivity.of(this, "Calificadas", "rated", "", ""));
         row(menu, R.drawable.ic_heart, "Favoritos", ListActivity.of(this, "Favoritos", "acct", "favorite", ""));
-        row(menu, R.drawable.ic_tv, "Opciones de los widgets", new Intent(this, WidgetSettingsActivity.class));
+        row(menu, R.drawable.ic_tv, "Opciones (esta noche y widgets)", new Intent(this, WidgetSettingsActivity.class));
         row(menu, R.drawable.ic_person, "Personas populares", ListActivity.of(this, "Personas populares", "people", "/person/popular", ""));
 
         TextView up = Ui.mono(this, "Próximos capítulos");
