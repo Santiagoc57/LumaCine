@@ -30,7 +30,7 @@ public class WidgetSettingsActivity extends Activity {
         sv.addView(box);
         setContentView(sv);
 
-        box.addView(Ui.bold(this, "Opciones", 26));
+        box.addView(Ui.backBar(this, "Opciones"));
         box.addView(section("Avisos"));
         CheckBox notif = check("Avisarme de capítulos nuevos y estrenos en Colombia", "n_notify", true);
         notif.setOnCheckedChangeListener((x, on) -> { Store.put(this, "n_notify", on ? "1" : "0"); NotifyJob.schedule(this); });

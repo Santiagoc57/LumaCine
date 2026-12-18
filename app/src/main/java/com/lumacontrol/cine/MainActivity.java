@@ -73,6 +73,17 @@ public class MainActivity extends Activity {
         findViewById(R.id.fab).setOnClickListener(v -> toggleFab());
         findViewById(R.id.fab_shade).setOnClickListener(v -> toggleFab());
         findViewById(R.id.top_share).setOnClickListener(v -> { if (cur != null) ShareCard.share(this, cur); });
+        findViewById(R.id.m_remind).setOnClickListener(v -> { toggleFab(); if (cur != null) toggleRemind(); });
+        findViewById(R.id.m_pin).setOnClickListener(v -> {
+            toggleFab();
+            if (cur == null) return;
+            Store.saveItem(this, cur);
+            Store.put(this, "w_pinned", Store.key(cur));
+            Store.put(this, "w_pinned_json", cur.toString());
+            Store.put(this, "w_current", Store.key(cur));
+            work.submit(() -> CineWidget.refresh(this));
+            android.widget.Toast.makeText(this, "Fijada en el widget principal", android.widget.Toast.LENGTH_SHORT).show();
+        });
         findViewById(R.id.m_share).setOnClickListener(v -> { toggleFab(); if (cur != null) ShareCard.share(this, cur); });
         findViewById(R.id.m_list).setOnClickListener(v -> { toggleFab(); if (cur != null) pickList(cur); });
         findViewById(R.id.m_fav).setOnClickListener(v -> { toggleFab(); toggleFlag(true); });
@@ -621,7 +632,27 @@ public class MainActivity extends Activity {
             boolean fav = state != null && state.optBoolean("favorite"), wl = state != null && state.optBoolean("watchlist");
             ((TextView) ((LinearLayout) findViewById(R.id.m_fav)).getChildAt(0)).setText(fav ? "Quitar de favoritos" : "Añadir a favoritos");
             ((TextView) ((LinearLayout) findViewById(R.id.m_watch)).getChildAt(0)).setText(wl ? "Quitar de la watchlist" : "Añadir a la watchlist");
+            boolean seen = state != null && state.opt("rated") instanceof JSONObject;
+            boolean rem = cur != null && NotifyJob.reminded(this, cur);
+            boolean pin = cur != null && Store.key(cur).equals(Store.s(this, "w_pinned"));
+            ((TextView) ((LinearLayout) findViewById(R.id.m_remind)).getChildAt(0)).setText(rem ? "Quitar aviso del estreno" : "Avisarme el día del estreno");
+            mark(R.id.m_fav, fav); mark(R.id.m_watch, wl); mark(R.id.m_seen, seen); mark(R.id.m_remind, rem); mark(R.id.m_pin, pin);
         }
+    }
+
+    /** Marked actions show a green filled circle with a dark icon. */
+    void mark(int id, boolean on) {
+        ImageView i = (ImageView) ((LinearLayout) findViewById(id)).getChildAt(1);
+        i.setBackgroundTintList(on ? android.content.res.ColorStateList.valueOf(Ui.LIVE) : null);
+        if (on) i.setColorFilter(0xFF0B0B0C); else i.clearColorFilter();
+    }
+
+    void toggleRemind() {
+        boolean on = NotifyJob.reminded(this, cur);
+        NotifyJob.setRemind(this, cur, !on);
+        if (!on) NotifyJob.schedule(this);
+        String date = cur.optJSONObject("details") == null ? "" : cur.optJSONObject("details").optString("release");
+        android.widget.Toast.makeText(this, on ? "Aviso quitado" : "Te aviso el día del estreno" + (date.isEmpty() ? "" : " (" + date + ")"), android.widget.Toast.LENGTH_SHORT).show();
     }
 
     void toggleFlag(boolean favorite) {

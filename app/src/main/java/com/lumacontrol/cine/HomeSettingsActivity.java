@@ -27,7 +27,7 @@ public class HomeSettingsActivity extends Activity {
         box.setPadding(p, p, p, p);
         sv.addView(box);
         setContentView(sv);
-        box.addView(Ui.bold(this, "Personalizar el inicio", 24));
+        box.addView(Ui.backBar(this, "Personalizar el inicio"));
 
         TextView d = Ui.mono(this, "Diseño de las filas");
         d.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 6));
@@ -47,6 +47,12 @@ public class HomeSettingsActivity extends Activity {
         }
         box.addView(g);
 
+        TextView nb = Ui.mono(this, "Barra de abajo · toca un ícono para moverlo a la izquierda");
+        nb.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 6));
+        box.addView(nb);
+        LinearLayout navRow = new LinearLayout(this);
+        box.addView(navRow);
+        drawNav(navRow);
         TextView s = Ui.mono(this, "Secciones · flechas para ordenar");
         s.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 6));
         box.addView(s);
@@ -61,6 +67,20 @@ public class HomeSettingsActivity extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); Store.put(this, "home_built", ""); }
+
+    void drawNav(LinearLayout r) {
+        r.removeAllViews();
+        for (int i : Ui.navOrder(this)) {
+            String id = Ui.NAV[i][1];
+            TextView t = Ui.text(this, Ui.NAV[i][0], 14, Ui.FG);
+            t.setBackground(Ui.outline(this, 18));
+            t.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
+            t.setOnClickListener(v -> { Ui.moveNav(this, id); drawNav(r); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Ui.dp(this, 8);
+            r.addView(t, lp);
+        }
+    }
 
     String name(String id) { for (String[] x : HomeActivity.SECTIONS) if (x[0].equals(id)) return x[1]; return id; }
 

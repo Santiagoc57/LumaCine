@@ -35,6 +35,16 @@ public class NotifyJob extends JobService {
                 .build());
     }
 
+    static boolean reminded(Context c, JSONObject it) { return ("," + Store.s(c, "remind") + ",").contains("," + Store.key(it) + ","); }
+
+    static void setRemind(Context c, JSONObject it, boolean on) {
+        java.util.LinkedHashSet<String> s = new java.util.LinkedHashSet<>(java.util.Arrays.asList(Store.s(c, "remind").split(",")));
+        s.remove("");
+        if (on) { s.add(Store.key(it)); Store.saveItem(c, it); Store.put(c, "remind_" + Store.key(it), it.toString()); }
+        else s.remove(Store.key(it));
+        Store.put(c, "remind", android.text.TextUtils.join(",", s));
+    }
+
     @Override public boolean onStartJob(JobParameters p) {
         new Thread(() -> { try { check(getApplicationContext()); } catch (Exception ignored) { } jobFinished(p, false); }).start();
         return true;
@@ -77,6 +87,27 @@ public class NotifyJob extends JobService {
                 keep.add(tag);
                 post(c, it, it.optString("title"), "Hoy se estrena en Colombia (" + r.optString("kind").toLowerCase() + ")");
             }
+        }
+        // titles you asked to be reminded of: release in Colombia (or worldwide) today, or next episode today
+        for (String k : Store.s(c, "remind").split(",")) {
+            if (k.isEmpty()) continue;
+            try {
+                JSONObject it = new JSONObject(Store.s(c, "remind_" + k, "{}"));
+                String tag = "rm" + k + "@" + today;
+                if (done.contains(tag) || it.optInt("id") == 0) continue;
+                String when = "";
+                if (Pick.tv(it)) { JSONObject ep = Tmdb.nextEpisode(c, it.optInt("id")); if (ep != null) when = ep.optString("air_date"); }
+                else {
+                    JSONObject d = Tmdb.get(c, "/movie/" + it.optInt("id") + "/release_dates");
+                    when = Tmdb.get(c, "/movie/" + it.optInt("id")).optString("release_date");
+                    JSONArray res = d.optJSONArray("results");
+                    for (int i = 0; res != null && i < res.length(); i++) if ("CO".equals(res.getJSONObject(i).optString("iso_3166_1"))) {
+                        JSONArray rd = res.getJSONObject(i).optJSONArray("release_dates");
+                        if (rd != null && rd.length() > 0) when = rd.getJSONObject(0).optString("release_date").substring(0, 10);
+                    }
+                }
+                if (today.equals(when)) { keep.add(tag); post(c, it, it.optString("title"), Pick.tv(it) ? "Hoy sale un capítulo nuevo" : "¡Hoy es el estreno!"); }
+            } catch (Exception ignored) { }
         }
         // pending titles that just arrived on a streaming platform in Colombia (40 per run, rotating)
         List<JSONObject> l = Store.list(c);

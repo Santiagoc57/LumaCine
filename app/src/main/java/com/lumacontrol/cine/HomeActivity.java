@@ -217,6 +217,11 @@ public class HomeActivity extends Activity {
     /** Up to three picks for tonight from your lists, each with the ✨ button (AI tells you why). */
     void tonight() {
         List<JSONObject> picks = Pick.three(this);
+        if (!Store.s(this, "rowtypes_Para esta noche").isEmpty() || !Store.s(this, "rowgen_Para esta noche").isEmpty()) {
+            List<JSONObject> cand = applySort(this, "Para esta noche", Store.list(this));
+            if (Store.s(this, "rowsort_Para esta noche", "0").equals("0")) Collections.shuffle(cand, new Random(LocalDate.now().toEpochDay()));
+            picks = cand.subList(0, Math.min(3, cand.size()));
+        }
         if (picks.isEmpty()) return;
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
@@ -272,30 +277,87 @@ public class HomeActivity extends Activity {
         sec.addView(hs);
     }
 
-    static final String[] ROW_SORTS = {"Como viene", "Mejor nota", "Más nuevas", "Más antiguas", "Aleatorio", "A–Z", "Solo películas", "Solo series"};
+    static final String[] ROW_SORTS = {"Como viene", "Mejor nota", "Más nuevas", "Más antiguas", "Aleatorio", "A–Z"};
+    static final String[] TYPES = {"Películas", "Series", "Documentales", "Animación"};
+
+    static boolean typeOk(JSONObject x, String types) {
+        if (types.isEmpty()) return true;
+        boolean doc = Pick.has(x, 99), ani = Pick.has(x, 16), tv = Pick.tv(x);
+        if (types.contains("Documentales") && doc) return true;
+        if (types.contains("Animación") && ani) return true;
+        if (types.contains("Series") && tv && !doc && !ani) return true;
+        return types.contains("Películas") && !tv && !doc && !ani;
+    }
 
     static List<JSONObject> applySort(android.content.Context c, String name, List<JSONObject> in) {
-        List<JSONObject> l = new ArrayList<>(in);
+        List<JSONObject> l = new ArrayList<>();
+        String types = Store.s(c, "rowtypes_" + name), gen = Store.s(c, "rowgen_" + name);
+        for (JSONObject x : in) {
+            if (!typeOk(x, types)) continue;
+            if (!gen.isEmpty()) { boolean any = false; for (String g : gen.split(",")) if (!g.isEmpty() && Pick.has(x, Integer.parseInt(g))) any = true; if (!any) continue; }
+            l.add(x);
+        }
         switch (Store.s(c, "rowsort_" + name)) {
             case "1": l.sort((a, b) -> Double.compare(b.optDouble("tmdbVote", 0), a.optDouble("tmdbVote", 0))); break;
             case "2": l.sort((a, b) -> b.optString("year").compareTo(a.optString("year"))); break;
             case "3": l.sort((a, b) -> a.optString("year").compareTo(b.optString("year"))); break;
             case "4": Collections.shuffle(l); break;
             case "5": l.sort((a, b) -> a.optString("title").compareToIgnoreCase(b.optString("title"))); break;
-            case "6": l.removeIf(Pick::tv); break;
-            case "7": l.removeIf(x -> !Pick.tv(x)); break;
         }
         return l;
     }
 
     void editRow(String name) {
-        int cur = 0;
-        try { cur = Integer.parseInt(Store.s(this, "rowsort_" + name)); } catch (Exception ignored) { }
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(name)
-                .setSingleChoiceItems(ROW_SORTS, cur, (d, w) -> { Store.put(this, "rowsort_" + name, String.valueOf(w)); d.dismiss(); build(); })
+        ScrollView sv = new ScrollView(this);
+        LinearLayout f = new LinearLayout(this);
+        f.setOrientation(LinearLayout.VERTICAL);
+        f.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
+        sv.addView(f);
+        f.addView(label("Ordenar por"));
+        android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
+        String cs = Store.s(this, "rowsort_" + name, "0");
+        for (int i = 0; i < ROW_SORTS.length; i++) {
+            android.widget.RadioButton r = new android.widget.RadioButton(this);
+            r.setText(ROW_SORTS[i]); r.setTextColor(Ui.FG); r.setId(1000 + i);
+            r.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
+            rg.addView(r);
+            if (String.valueOf(i).equals(cs)) r.setChecked(true);
+        }
+        f.addView(rg);
+        f.addView(label("Mostrar (vacío = todo)"));
+        String ct = Store.s(this, "rowtypes_" + name);
+        List<android.widget.CheckBox> tb = new ArrayList<>();
+        for (String t : TYPES) tb.add(check(f, t, ct.contains(t)));
+        f.addView(label("Géneros (vacío = todos)"));
+        String cg = "," + Store.s(this, "rowgen_" + name) + ",";
+        List<android.widget.CheckBox> gb = new ArrayList<>();
+        for (int i = 0; i < ListActivity.GID.length; i++) gb.add(check(f, ListActivity.GNAME[i], cg.contains("," + ListActivity.GID[i] + ",")));
+        Ui.dialog(this, name).setView(sv)
+                .setPositiveButton("Aplicar", (d, w) -> {
+                    Store.put(this, "rowsort_" + name, String.valueOf(Math.max(0, rg.getCheckedRadioButtonId() - 1000)));
+                    List<String> ts = new ArrayList<>(), gs = new ArrayList<>();
+                    for (int i = 0; i < TYPES.length; i++) if (tb.get(i).isChecked()) ts.add(TYPES[i]);
+                    for (int i = 0; i < ListActivity.GID.length; i++) if (gb.get(i).isChecked()) gs.add(String.valueOf(ListActivity.GID[i]));
+                    Store.put(this, "rowtypes_" + name, android.text.TextUtils.join(",", ts));
+                    Store.put(this, "rowgen_" + name, android.text.TextUtils.join(",", gs));
+                    build();
+                })
                 .setNeutralButton("Mover u ocultar secciones", (d, w) -> startActivity(new Intent(this, HomeSettingsActivity.class)))
                 .show();
+    }
+
+    TextView label(String t) {
+        TextView v = Ui.mono(this, t);
+        v.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+        return v;
+    }
+
+    android.widget.CheckBox check(LinearLayout f, String t, boolean on) {
+        android.widget.CheckBox c = new android.widget.CheckBox(this);
+        c.setText(t); c.setTextColor(Ui.FG); c.setChecked(on);
+        c.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
+        f.addView(c);
+        return c;
     }
 
     void header(LinearLayout sec, String name, Intent more) {

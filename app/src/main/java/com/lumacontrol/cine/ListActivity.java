@@ -43,7 +43,7 @@ public class ListActivity extends Activity {
     static final String[] FILTERS = {"Todo", "Películas", "Series", "Documentales", "Animación"};
     TextView count;
     LinearLayout sorts;
-    int cols = 3; boolean peopleTab = false; TextView sortLabel;
+    int cols = 3; boolean peopleTab = false; TextView sortLabel; EditText qField;
     List<JSONObject> items = new ArrayList<>();
     int sort = 0, gen = 0;
     static final String[] SORTS = {"Aleatorio", "Mejor nota", "Más nuevas", "Más antiguas", "Más cortas", "A–Z"};
@@ -76,12 +76,15 @@ public class ListActivity extends Activity {
         boolean search = "search".equals(src);
         if (search) {
             EditText q = new EditText(this);
+            qField = q;
+            q.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_film, 0);
+            q.setCompoundDrawablePadding(Ui.dp(this, 8));
             q.setHint("Película, serie o persona…");
             q.setHintTextColor(Ui.DIM);
             q.setTextColor(Ui.FG);
             q.setTextSize(16);
             q.setSingleLine(true);
-            q.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 22)));
+            q.setBackground(Ui.outline(this, 22));
             q.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 18), 0);
             bar.addView(q, new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1));
             q.addTextChangedListener(new TextWatcher() {
@@ -95,7 +98,7 @@ public class ListActivity extends Activity {
             q.requestFocus();
             h.postDelayed(() -> ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(q, 0), 200);
         } else {
-            TextView t = Ui.bold(this, getIntent().getStringExtra("title"), 22);
+            TextView t = Ui.bold(this, "list".equals(src) ? "" : getIntent().getStringExtra("title"), 22);
             t.setPadding(Ui.dp(this, 6), 0, 0, 0);
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         }
@@ -115,8 +118,6 @@ public class ListActivity extends Activity {
         crow.setGravity(Gravity.CENTER_VERTICAL);
         crow.setPadding(Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 10));
         count = Ui.text(this, "Cargando…", 14, Ui.SOFT);
-        count.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0);
-        count.setCompoundDrawablePadding(Ui.dp(this, 6));
         crow.addView(count, new LinearLayout.LayoutParams(0, -2, 1));
         sortLabel = Ui.text(this, "", 14, Ui.SOFT);
         sortLabel.setOnClickListener(v -> askSort());
@@ -182,10 +183,11 @@ public class ListActivity extends Activity {
         boolean search = "search".equals(getIntent().getStringExtra("src"));
         LinearLayout seg = new LinearLayout(this);
         seg.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
-        seg.setBackground(Ui.round(0xFF1C1C1F, Ui.dp(this, 24)));
+        seg.setBackground(Ui.outline(this, 24));
         if (search) {
             segItem(seg, "Títulos", !peopleTab, () -> { peopleTab = false; render(); });
             segItem(seg, "Personas", peopleTab, () -> { peopleTab = true; render(); });
+            if (qField != null) qField.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, peopleTab ? R.drawable.ic_person : R.drawable.ic_film, 0);
         } else {
             boolean tab = getIntent().getStringExtra("nav") != null;
             int[] opts = tab ? new int[]{0, 3, 4} : new int[]{0, 1, 2};
@@ -195,11 +197,10 @@ public class ListActivity extends Activity {
         if (search) { if (sortLabel != null) sortLabel.setText(""); return; }
         LinearLayout tools = new LinearLayout(this);
         tools.setGravity(Gravity.CENTER_VERTICAL);
-        tools.setBackground(Ui.round(0xFF1C1C1F, Ui.dp(this, 24)));
+        tools.setBackground(Ui.outline(this, 24));
         tools.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
         boolean active = !genres.isEmpty() || person > 0 || filter >= 3 && getIntent().getStringExtra("nav") == null;
         tools.addView(icon(R.drawable.ic_filter, active, v -> filterSheet()));
-        tools.addView(icon(R.drawable.ic_grid, false, v -> { cols = cols == 3 ? 2 : 3; render(); }));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, Ui.dp(this, 46));
         tl.leftMargin = Ui.dp(this, 10);
         sorts.addView(tools, tl);
@@ -233,10 +234,8 @@ public class ListActivity extends Activity {
     }
 
     void askSort() {
-        if (discover()) new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Ordenar por").setSingleChoiceItems(DSORT, dsort, (d, w) -> { dsort = w; d.dismiss(); reload(); }).show();
-        else new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Ordenar por").setItems(withRelevance(), (d, w) -> { sort = w - 1; render(); }).show();
+        if (discover()) Ui.dialog(this, "Ordenar por").setSingleChoiceItems(DSORT, dsort, (d, w) -> { dsort = w; d.dismiss(); reload(); }).show();
+        else Ui.dialog(this, "Ordenar por").setItems(withRelevance(), (d, w) -> { sort = w - 1; render(); }).show();
     }
 
     void filterSheet() {
@@ -246,8 +245,7 @@ public class ListActivity extends Activity {
         opts.add("Géneros" + (genres.isEmpty() ? "" : " · " + genres.size()));
         opts.add(person > 0 ? "Quitar filtro: " + personName : "Actor o director");
         if (!genres.isEmpty() || person > 0 || filter > 0) opts.add("Limpiar todo");
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Filtrar")
+        Ui.dialog(this, "Filtrar")
                 .setItems(opts.toArray(new String[0]), (d, w) -> {
                     String o = opts.get(w);
                     if (o.endsWith("documentales")) { filter = filter == 3 ? 0 : 3; render(); }
@@ -262,8 +260,7 @@ public class ListActivity extends Activity {
     void genresDialog() {
         boolean[] on = new boolean[GID.length];
         for (int i = 0; i < GID.length; i++) on[i] = genres.contains(GID[i]);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Géneros")
+        Ui.dialog(this, "Géneros")
                 .setMultiChoiceItems(GNAME, on, (d, w, c) -> on[w] = c)
                 .setPositiveButton("Aplicar", (d, w) -> {
                     genres.clear();
@@ -302,7 +299,7 @@ public class ListActivity extends Activity {
         LinearLayout txt = new LinearLayout(this);
         txt.setOrientation(LinearLayout.VERTICAL);
         txt.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 14));
-        TextView name = Ui.bold(this, getIntent().getStringExtra("title"), 26);
+        TextView name = Ui.bold(this, niceName(getIntent().getStringExtra("title")), 26);
         TextView desc = Ui.text(this, "", 13, Ui.SOFT);
         desc.setMaxLines(3);
         txt.addView(name);
@@ -326,25 +323,46 @@ public class ListActivity extends Activity {
             Store.put(this, "home_built", "");
             pin.setText(cur.contains(id) ? "✓ En el inicio" : "＋ Mostrar en el inicio");
         });
-        box.addView(pin);
+        LinearLayout acts = new LinearLayout(this);
+        acts.addView(pin);
+        TextView cover = Ui.text(this, "✨ Portada con IA", 13, Ui.LIVE);
+        cover.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), 0, 0);
+        cover.setOnClickListener(v -> {
+            cover.setText("Creando portada…");
+            work.submit(() -> {
+                try {
+                    android.graphics.Bitmap bm = Narrator.cover(this, niceName(getIntent().getStringExtra("title")), id);
+                    h.post(() -> { img.setImageBitmap(bm); cover.setText("✨ Otra portada"); });
+                } catch (Exception e) { h.post(() -> cover.setText("No se pudo: " + e.getMessage())); }
+            });
+        });
+        acts.addView(cover);
+        box.addView(acts);
         work.submit(() -> {
             JSONObject info = Tmdb.listInfo(this, id);
             String bd = info.optString("backdrop_path");
             org.json.JSONArray it = info.optJSONArray("items");
             if (bd.isEmpty() && it != null) for (int i = 0; i < it.length() && bd.isEmpty(); i++) bd = it.optJSONObject(i).optString("backdrop_path");
-            android.graphics.Bitmap b = Img.get(this, bd, "w1280", 1080);
+            java.io.File ai = new java.io.File(getFilesDir(), "cover_" + id + ".png");
+            android.graphics.Bitmap b0 = null;
+            android.graphics.Bitmap b = ai.exists() ? android.graphics.BitmapFactory.decodeFile(ai.getPath()) : null;
+            if (b == null && bd.isEmpty()) for (JSONObject x : Tmdb.listItems(this, id, 1)) if (bd.isEmpty()) bd = x.optString("backdrop");
+            if (b == null) b = Img.get(this, bd, "w1280", 1080);
             String d = info.optString("description");
-            h.post(() -> { if (b != null) img.setImageBitmap(b); desc.setText(d); desc.setVisibility(d.isEmpty() ? View.GONE : View.VISIBLE); });
+            android.graphics.Bitmap fb = b;
+            h.post(() -> { if (fb != null) img.setImageBitmap(fb); desc.setText(d); desc.setVisibility(d.isEmpty() ? View.GONE : View.VISIBLE); });
         });
     }
+
+    /** «Por ver - WWII» → «WWII»: the list name without the pending prefix. */
+    static String niceName(String n) { return n == null ? "" : n.replaceFirst("(?i)^\\s*por\\s+ver\\s*[-–:·]\\s*", "").trim(); }
 
     void askPerson() {
         EditText q = new EditText(this);
         q.setHint("Ej: Nolan, Song Kang-ho…");
         q.setTextColor(Ui.FG);
         q.setHintTextColor(Ui.DIM);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Filtrar por actor o director")
+        Ui.dialog(this, "Filtrar por actor o director")
                 .setView(q)
                 .setPositiveButton("Buscar", (d, w) -> work.submit(() -> {
                     List<JSONObject> ppl = Tmdb.searchPeople(this, q.getText().toString().trim());

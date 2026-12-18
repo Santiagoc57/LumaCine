@@ -114,4 +114,19 @@ final class Narrator {
             return true;
         } catch (Exception e) { return false; }
     }
+
+    /** A cinematic cover for a list, from its name (e.g. «WWII» → Second World War), cached in files/cover_<id>.png. */
+    static android.graphics.Bitmap cover(Context c, String name, String id) throws Exception {
+        String theme = chat(c, "Convierte el nombre de una lista de películas en una descripción visual corta (en inglés) para generar su portada. "
+                + "Interpreta abreviaturas (WWII = Segunda Guerra Mundial, MCU = Marvel, etc.). Responde solo la descripción, una frase.", name, false);
+        JSONObject body = new JSONObject().put("model", "gpt-image-1").put("size", "1536x1024").put("quality", "medium")
+                .put("prompt", "Cinematic wide movie-collection cover art, dramatic lighting, rich film colors, no text, no letters, no logos, no real actors' faces: " + theme);
+        JSONObject r = new JSONObject(Net.post(API + "images/generations", body.toString(), "Authorization", "Bearer " + key(c)));
+        byte[] png = android.util.Base64.decode(r.getJSONArray("data").getJSONObject(0).getString("b64_json"), android.util.Base64.DEFAULT);
+        File f = new File(c.getFilesDir(), "cover_" + id + ".png");
+        Store.write(f, png);
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inSampleSize = 2;
+        return android.graphics.BitmapFactory.decodeFile(f.getPath(), o);
+    }
 }

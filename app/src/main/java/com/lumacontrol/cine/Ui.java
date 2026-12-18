@@ -221,7 +221,7 @@ final class Ui {
         bar.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
         bar.setElevation(dp(a, 8));
         int[] icons = {R.drawable.ic_home, R.drawable.ic_film, R.drawable.ic_tv, R.drawable.ic_library};
-        for (int i = 0; i < NAV.length; i++) {
+        for (int i : navOrder(a)) {
             final String id = NAV[i][1];
             boolean on = id.equals(current);
             LinearLayout b = new LinearLayout(a);
@@ -234,6 +234,7 @@ final class Ui {
             b.addView(ic, new LinearLayout.LayoutParams(dp(a, 22), dp(a, 22)));
             b.setContentDescription(NAV[i][0]);
             b.setOnClickListener(v -> nav(a, id));
+            b.setOnLongClickListener(v -> { moveNav(a, id); a.recreate(); return true; });
             b.setPadding(0, dp(a, 10), 0, dp(a, 10));
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, -2, 1);
             blp.setMargins(dp(a, 4), 0, dp(a, 4), 0);
@@ -243,6 +244,24 @@ final class Ui {
         lp.setMargins(dp(a, 16), 0, dp(a, 16), dp(a, 14));
         root.addView(bar, lp);
         return root;
+    }
+
+    /** Bottom bar order (long-press an icon to move it one place left; also in «Personalizar el inicio»). */
+    static int[] navOrder(Context c) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (String id : Store.s(c, "nav_order").split(",")) for (int i = 0; i < NAV.length; i++) if (NAV[i][1].equals(id) && !out.contains(i)) out.add(i);
+        for (int i = 0; i < NAV.length; i++) if (!out.contains(i)) out.add(i);
+        int[] r = new int[out.size()];
+        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
+        return r;
+    }
+
+    static void moveNav(Context c, String id) {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (int i : navOrder(c)) ids.add(NAV[i][1]);
+        int k = ids.indexOf(id);
+        java.util.Collections.swap(ids, k, k == 0 ? ids.size() - 1 : k - 1);
+        Store.put(c, "nav_order", android.text.TextUtils.join(",", ids));
     }
 
     static void nav(Activity a, String id) {
@@ -258,4 +277,36 @@ final class Ui {
     }
 
     static View space(Context c, int dpH) { View v = new View(c); v.setMinimumHeight(dp(c, dpH)); return v; }
+
+    /** Dialog with a green title, the app's style. */
+    static android.app.AlertDialog.Builder dialog(Activity a, String title) {
+        TextView t = bold(a, title, 20);
+        t.setTextColor(LIVE);
+        t.setPadding(dp(a, 24), dp(a, 20), dp(a, 24), dp(a, 6));
+        return new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert).setCustomTitle(t);
+    }
+
+    /** Outlined container like the reference: dark fill and a thin light border. */
+    static android.graphics.drawable.GradientDrawable outline(Context c, int radiusDp) {
+        android.graphics.drawable.GradientDrawable g = round(0xFF18181B, dp(c, radiusDp));
+        g.setStroke(dp(c, 1), 0x33FFFFFF);
+        return g;
+    }
+
+    /** Back arrow + title bar for secondary screens. */
+    static LinearLayout backBar(Activity a, String title) {
+        LinearLayout bar = new LinearLayout(a);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        ImageView back = new ImageView(a);
+        back.setImageResource(R.drawable.ic_back);
+        back.setBackgroundResource(R.drawable.glass);
+        int p = dp(a, 10);
+        back.setPadding(p, p, p, p);
+        back.setOnClickListener(v -> a.finish());
+        bar.addView(back, new LinearLayout.LayoutParams(dp(a, 42), dp(a, 42)));
+        TextView t = bold(a, title, 22);
+        t.setPadding(dp(a, 14), 0, 0, 0);
+        bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        return bar;
+    }
 }

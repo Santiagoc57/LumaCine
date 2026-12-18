@@ -51,6 +51,9 @@ public class CineWidget extends AppWidgetProvider {
 
     /** What the main widget shows: from the source chosen in its options (all lists, one list or a filter). */
     static JSONObject widgetPick(Context c) {
+        JSONObject pinned = null;
+        try { if (!Store.s(c, "w_pinned_json").isEmpty()) pinned = new JSONObject(Store.s(c, "w_pinned_json")); } catch (Exception ignored) { }
+        if (pinned != null && Store.s(c, "w_pinned").equals(Store.s(c, "w_current"))) return pinned;
         String src = Store.s(c, "w_source");
         if (src.isEmpty()) return Pick.tonight(c);
         JSONObject cur = Store.find(c, Store.s(c, "w_current"));

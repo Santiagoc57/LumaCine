@@ -41,7 +41,7 @@ public class AskActivity extends Activity {
         box.setPadding(p, p, p, Ui.dp(this, 40));
         sv.addView(box);
         setContentView(sv);
-        box.addView(Ui.bold(this, "¿Qué quieres ver?", 26));
+        box.addView(Ui.backBar(this, "¿Qué quieres ver?"));
         box.addView(label("Género"));
         box.addView(chips(GENRES));
         box.addView(label("Ánimo"));

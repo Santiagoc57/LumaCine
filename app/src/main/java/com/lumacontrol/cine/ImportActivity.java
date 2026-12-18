@@ -28,7 +28,7 @@ public class ImportActivity extends Activity {
         box.setPadding(p, p, p, p);
         sv.addView(box);
         setContentView(sv);
-        box.addView(Ui.bold(this, "Importar historial", 24));
+        box.addView(Ui.backBar(this, "Importar historial"));
         box.addView(Ui.text(this, "1. Exporta tus datos:\n• Letterboxd: Ajustes → Datos → Exportar (sale un .zip; descomprímelo y usa ratings.csv, watched.csv o watchlist.csv).\n• IMDb: Tus calificaciones o tu Watchlist → ⋯ → Exportar (un .csv).\n\n2. Elige qué hacer y escoge el archivo. Se guarda en la cuenta TMDB conectada ahora; para otra persona (por ejemplo tu novia), que conecte su propia cuenta en Ajustes antes de importar.", 14, Ui.SOFT));
         box.addView(button("Importar calificaciones (y vistas)", "rate"));
         box.addView(button("Importar a la watchlist", "watch"));
