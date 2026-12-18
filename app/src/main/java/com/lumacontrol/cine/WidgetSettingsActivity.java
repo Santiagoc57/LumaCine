@@ -71,7 +71,7 @@ public class WidgetSettingsActivity extends Activity {
         box.addView(radios(chips, "w_source", "Todas tus listas"));
         box.addView(section("Widget principal · qué muestra"));
         box.addView(check("Etiqueta de arriba", "w_label", true));
-        box.addView(check("Notas (IMDb, Rotten, FA)", "w_rates", true));
+        box.addView(check("Notas (TMDB, IMDb, Rotten, FA)", "w_rates", true));
         box.addView(check("Sinopsis corta", "w_over", false));
         box.addView(check("Botones (IA, tráiler, otra, buscar)", "w_buttons", true));
 

@@ -238,16 +238,6 @@ final class Pick {
         return new String[]{or(r, "imdb"), or(r, "rt"), or(r, "meta"), or(fa, "v")};
     }
 
-    static String rateLine(JSONObject it) {
-        String[] r = rates(it);
-        List<String> p = new ArrayList<>();
-        if (!r[0].equals("—")) p.add("IMDb " + r[0]);
-        if (!r[1].equals("—")) p.add("RT " + r[1]);
-        if (!r[3].equals("—")) p.add("FA " + r[3]);
-        if (p.isEmpty() && it.optDouble("tmdbVote", 0) > 0) p.add(String.format(Locale.ROOT, "TMDB %.1f", it.optDouble("tmdbVote")).replace('.', ','));
-        return TextUtils.join(" · ", p);
-    }
-
     private static String or(JSONObject o, String k) { String v = o == null ? "" : o.optString(k); return v.isEmpty() || v.equals("N/A") ? "—" : v; }
 
     static String providers(JSONObject it) {

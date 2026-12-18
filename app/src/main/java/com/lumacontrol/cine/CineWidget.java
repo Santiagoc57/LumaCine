@@ -161,7 +161,12 @@ public class CineWidget extends AppWidgetProvider {
             String bd = it.optString("backdrop").isEmpty() ? it.optString("poster") : it.optString("backdrop");
             Bitmap b = Img.get(c, bd, "w780", 720);
             if (b != null) v.setImageViewBitmap(R.id.w_backdrop, b);
-            v.setTextViewText(R.id.w_rates, Pick.rateLine(it));
+            String[] r = Pick.rates(it);
+            double tv = it.optDouble("tmdbVote", 0);
+            rate(v, R.id.w_c_tmdb, R.id.w_n_tmdb, tv > 0 ? String.format(java.util.Locale.ROOT, "%.1f", tv).replace('.', ',') : "—");
+            rate(v, R.id.w_c_imdb, R.id.w_n_imdb, r[0]);
+            rate(v, R.id.w_c_rt, R.id.w_n_rt, r[1]);
+            rate(v, R.id.w_c_fa, R.id.w_n_fa, r[3]);
             v.setViewVisibility(R.id.w_rates, opt(c, "w_rates", true) ? View.VISIBLE : View.GONE);
             v.setTextViewText(R.id.w_over, it.optString("overview"));
             v.setViewVisibility(R.id.w_over, opt(c, "w_over", false) ? View.VISIBLE : View.GONE);
@@ -181,6 +186,12 @@ public class CineWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.w_other, action(c, OTHER, null, 2));
         v.setOnClickPendingIntent(R.id.w_search, search(c));
         return v;
+    }
+
+    /** Logo above, score below; hidden if there's no score. */
+    static void rate(RemoteViews v, int col, int num, String val) {
+        v.setViewVisibility(col, val.equals("—") ? View.GONE : View.VISIBLE);
+        v.setTextViewText(num, val);
     }
 
     static RemoteViews grid(Context c) {
