@@ -71,7 +71,7 @@ final class Tmdb {
         return "Lista";
     }
 
-    private static JSONObject item(String type, JSONObject x) throws JSONException {
+    static JSONObject item(String type, JSONObject x) throws JSONException {
         boolean movie = type.equals("movie");
         JSONObject o = new JSONObject();
         o.put("type", type).put("id", x.getInt("id"));
@@ -186,12 +186,12 @@ final class Tmdb {
     /** Runtime, director, cast, IMDb id and where to watch it, fetched once per title. */
     static void details(Context c, JSONObject it) throws Exception {
         JSONObject have = it.optJSONObject("details");
-        if (have != null && have.optInt("v") >= 2) return;
+        if (have != null && have.optInt("v") >= 3) return;
         String type = it.getString("type");
         boolean movie = type.equals("movie");
         JSONObject d = get(c, "/" + type + "/" + it.getInt("id") + "?append_to_response=credits,watch/providers,external_ids,videos&include_video_language=es,en,null");
         JSONObject out = new JSONObject();
-        out.put("v", 2);
+        out.put("v", 3);
         int rt = movie ? d.optInt("runtime", 0) : 0;
         if (!movie) { JSONArray e = d.optJSONArray("episode_run_time"); if (e != null && e.length() > 0) rt = e.optInt(0); }
         out.put("runtime", rt);
@@ -224,9 +224,9 @@ final class Tmdb {
         out.put("directorId", dirId);
         JSONArray people = new JSONArray();
         JSONArray cl = cr == null ? null : cr.optJSONArray("cast");
-        if (cl != null) for (int i = 0; i < Math.min(12, cl.length()); i++) {
+        if (cl != null) for (int i = 0; i < Math.min(25, cl.length()); i++) {
             JSONObject p = cl.getJSONObject(i);
-            people.put(new JSONObject().put("name", s(p, "name")).put("role", s(p, "character")).put("photo", s(p, "profile_path")));
+            people.put(new JSONObject().put("id", p.optInt("id")).put("name", s(p, "name")).put("role", s(p, "character")).put("photo", s(p, "profile_path")));
         }
         out.put("people", people);
         String trailer = "";
@@ -240,6 +240,17 @@ final class Tmdb {
             if (sc > best) { best = sc; trailer = x.optString("key"); }
         }
         out.put("trailer", trailer);
+        out.put("budget", d.optLong("budget")).put("revenue", d.optLong("revenue")).put("homepage", s(d, "homepage")).put("status", s(d, "status"));
+        out.put("tagline", s(d, "tagline"));
+        JSONArray comp = new JSONArray();
+        JSONArray pc = d.optJSONArray("production_companies");
+        if (pc != null) for (int i = 0; i < Math.min(5, pc.length()); i++) comp.put(pc.getJSONObject(i).optString("name"));
+        out.put("companies", comp);
+        JSONArray net = new JSONArray();
+        JSONArray nw = d.optJSONArray("networks");
+        if (nw != null) for (int i = 0; i < nw.length(); i++) net.put(nw.getJSONObject(i).optString("name"));
+        out.put("networks", net);
+        if (!movie) out.put("episodes", d.optInt("number_of_episodes"));
         JSONArray cast = new JSONArray();
         JSONArray ca = cr == null ? null : cr.optJSONArray("cast");
         if (ca != null) for (int i = 0; i < Math.min(4, ca.length()); i++) cast.put(ca.getJSONObject(i).optString("name"));
@@ -298,6 +309,44 @@ final class Tmdb {
             for (int i = 0; i < Math.min(10, l.size()); i++) out.put(item(movie ? "movie" : "tv", l.get(i)));
         } catch (Exception ignored) { }
         return out;
+    }
+
+    /** A home-screen row from any TMDB listing path, cached 6 h. type "" = read media_type from each result. */
+    static List<JSONObject> section(Context c, String name, String path, String type) {
+        java.io.File f = new java.io.File(c.getCacheDir(), "sec_" + name + ".json");
+        List<JSONObject> out = new ArrayList<>();
+        try {
+            String body;
+            if (f.exists() && System.currentTimeMillis() - f.lastModified() < 6 * 3600_000L) body = Store.read(f);
+            else { body = Net.get(url(c, path)); Store.write(f, body); }
+            JSONArray res = new JSONObject(body).optJSONArray("results");
+            if (res != null) for (int i = 0; i < res.length(); i++) {
+                JSONObject x = res.getJSONObject(i);
+                String t = type.isEmpty() ? s(x, "media_type") : type;
+                if (!t.equals("movie") && !t.equals("tv")) continue;
+                if (s(x, "poster_path").isEmpty()) continue;
+                JSONObject o = item(t, x);
+                if (x.has("rating")) o.put("mine", x.optDouble("rating"));
+                out.add(o);
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** What you rated (movies and series), newest first. */
+    static List<JSONObject> rated(Context c) {
+        String q = "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc";
+        List<JSONObject> out = section(c, "rated_m", "/account/" + Store.s(c, "account") + "/rated/movies" + q, "movie");
+        out.addAll(section(c, "rated_t", "/account/" + Store.s(c, "account") + "/rated/tv" + q, "tv"));
+        return out;
+    }
+
+    static JSONObject person(Context c, int id) throws Exception {
+        JSONObject p = get(c, "/person/" + id + "?append_to_response=combined_credits");
+        if (s(p, "biography").isEmpty()) {
+            try { p.put("biography", s(new JSONObject(Net.get(API + "/person/" + id + "?api_key=" + Store.s(c, "tmdb") + "&language=en-US")), "biography")); } catch (Exception ignored) { }
+        }
+        return p;
     }
 
     private static void addProv(JSONArray out, JSONArray a, String kind) throws JSONException {

@@ -1,0 +1,126 @@
+package com.lumacontrol.cine;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** An actor's or director's page: photo, bio, and their best-known films and series. */
+public class PersonActivity extends Activity {
+    final Handler h = new Handler(Looper.getMainLooper());
+    final ExecutorService imgs = Executors.newFixedThreadPool(3);
+    LinearLayout box;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(Ui.BG);
+        box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 40));
+        sv.addView(box);
+        setContentView(sv);
+        ImageView back = new ImageView(this);
+        back.setImageResource(R.drawable.ic_back);
+        back.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        back.setOnClickListener(v -> finish());
+        box.addView(back, new LinearLayout.LayoutParams(-2, Ui.dp(this, 40)));
+        TextView wait = Ui.text(this, "Cargando…", 14, Ui.DIM);
+        wait.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), 0, 0);
+        box.addView(wait);
+        int id = getIntent().getIntExtra("id", 0);
+        imgs.submit(() -> {
+            try {
+                JSONObject p = Tmdb.person(this, id);
+                h.post(() -> { box.removeView(wait); render(p); });
+            } catch (Exception e) { h.post(() -> wait.setText("No se pudo cargar: " + e.getMessage())); }
+        });
+    }
+
+    @Override protected void onDestroy() { imgs.shutdownNow(); super.onDestroy(); }
+
+    void render(JSONObject p) {
+        int pad = Ui.dp(this, 16);
+        LinearLayout head = new LinearLayout(this);
+        head.setPadding(pad, pad, pad, 0);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView photo = new ImageView(this);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photo.setBackgroundResource(R.drawable.circle_bg);
+        photo.setClipToOutline(true);
+        head.addView(photo, new LinearLayout.LayoutParams(Ui.dp(this, 110), Ui.dp(this, 110)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(pad, 0, 0, 0);
+        col.addView(Ui.bold(this, p.optString("name"), 24));
+        String dept = p.optString("known_for_department").replace("Acting", "Actuación").replace("Directing", "Dirección").replace("Writing", "Guion").replace("Production", "Producción");
+        String born = p.optString("birthday");
+        String sub = dept + (born.isEmpty() ? "" : " · " + born.substring(0, 4)) + (p.optString("deathday").isEmpty() ? "" : "–" + p.optString("deathday").substring(0, 4));
+        col.addView(Ui.text(this, sub, 13, Ui.DIM));
+        if (!p.optString("place_of_birth").isEmpty()) col.addView(Ui.text(this, p.optString("place_of_birth"), 12, Ui.DIM));
+        head.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+        box.addView(head);
+        String path = p.optString("profile_path");
+        if (!path.isEmpty() && !path.equals("null")) imgs.submit(() -> { Bitmap bm = Img.get(this, path, "w185", Ui.dp(this, 110)); h.post(() -> { if (bm != null) photo.setImageBitmap(bm); }); });
+
+        String bio = p.optString("biography");
+        if (!bio.isEmpty()) {
+            TextView t = Ui.text(this, bio, 14, Ui.SOFT);
+            t.setLineSpacing(0, 1.2f);
+            t.setMaxLines(6);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            t.setPadding(pad, pad, pad, 0);
+            t.setOnClickListener(v -> t.setMaxLines(t.getMaxLines() == 6 ? 200 : 6));
+            box.addView(t);
+        }
+
+        JSONObject cc = p.optJSONObject("combined_credits");
+        boolean director = "Directing".equals(p.optString("known_for_department"));
+        List<JSONObject> acted = credits(cc == null ? null : cc.optJSONArray("cast"), null);
+        List<JSONObject> directed = credits(cc == null ? null : cc.optJSONArray("crew"), "Director");
+        if (director) { section("Dirigió", directed); section("Actuó en", acted); }
+        else { section("Conocido por", acted); section("Dirigió", directed); }
+    }
+
+    List<JSONObject> credits(JSONArray a, String job) {
+        List<JSONObject> raw = new ArrayList<>(), out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        if (a == null) return out;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject x = a.optJSONObject(i);
+            if (job != null && !job.equals(x.optString("job"))) continue;
+            if (x.optString("poster_path").isEmpty() || x.optString("poster_path").equals("null")) continue;
+            // talk shows and award galas swamp actors' series credits
+            if ("tv".equals(x.optString("media_type")) && x.optInt("episode_count") > 0 && x.optInt("episode_count") < 3) continue;
+            if (seen.add(x.optString("media_type") + x.optInt("id"))) raw.add(x);
+        }
+        Collections.sort(raw, (p, q) -> Double.compare(q.optDouble("vote_count", 0), p.optDouble("vote_count", 0)));
+        for (JSONObject x : raw.subList(0, Math.min(20, raw.size()))) {
+            try { out.add(Tmdb.item(x.optString("media_type"), x)); } catch (Exception ignored) { }
+        }
+        return out;
+    }
+
+    void section(String name, List<JSONObject> items) {
+        if (items.isEmpty()) return;
+        TextView t = Ui.mono(this, name);
+        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 26), 0, Ui.dp(this, 10));
+        box.addView(t);
+        box.addView(Ui.posterRow(this, imgs, h, items, 104, it -> Ui.open(this, it)));
+    }
+}

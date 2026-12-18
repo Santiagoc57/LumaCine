@@ -32,7 +32,8 @@ public class MainActivity extends Activity {
     TextToSpeech tts;
     ScrollView scroll;
     ImageView backdrop;
-    TextView title, label, meta, people, providers, overview, status, gridLabel, moreHead, castHead;
+    TextView title, label, meta, people, providers, overview, status, gridLabel, moreHead;
+    LinearLayout facts;
     ImageView bNarrate;
     LinearLayout cast, more;
     JSONObject state;
@@ -56,7 +57,7 @@ public class MainActivity extends Activity {
         cast = findViewById(R.id.cast);
         more = findViewById(R.id.more);
         moreHead = findViewById(R.id.more_head);
-        castHead = findViewById(R.id.cast_head);
+        facts = findViewById(R.id.facts);
         status = findViewById(R.id.status);
         gridLabel = findViewById(R.id.grid_label);
         ratings = findViewById(R.id.ratings);
@@ -70,14 +71,17 @@ public class MainActivity extends Activity {
             search.requestFocus();
             ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search, 0);
         });
-        findViewById(R.id.fab).setOnClickListener(v -> menu());
+        findViewById(R.id.fab).setOnClickListener(v -> toggleFab());
+        findViewById(R.id.fab_shade).setOnClickListener(v -> toggleFab());
+        findViewById(R.id.m_list).setOnClickListener(v -> { toggleFab(); if (cur != null) pickList(cur); });
+        findViewById(R.id.m_fav).setOnClickListener(v -> { toggleFab(); toggleFlag(true); });
+        findViewById(R.id.m_watch).setOnClickListener(v -> { toggleFab(); toggleFlag(false); });
+        findViewById(R.id.m_seen).setOnClickListener(v -> { toggleFab(); askSeen(); });
+        findViewById(R.id.top_home).setOnClickListener(v -> startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+        findViewById(R.id.tab_info).setOnClickListener(v -> tab(true));
+        findViewById(R.id.tab_cast).setOnClickListener(v -> tab(false));
         findViewById(R.id.b_trailer).setOnClickListener(v -> trailer());
         findViewById(R.id.b_other).setOnClickListener(v -> { stopVoice(); select(Pick.next(this)); });
-        findViewById(R.id.b_explore).setOnClickListener(v -> {
-            Store.put(this, "shuffle", String.valueOf(System.nanoTime()));
-            renderGrid();
-            scroll.post(() -> scroll.smoothScrollTo(0, findViewById(R.id.explore_head).getTop()));
-        });
         findViewById(R.id.b_fa).setOnClickListener(v -> {
             if (cur == null) return;
             JSONObject fa = cur.optJSONObject("fa");
@@ -85,7 +89,6 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
         });
         bNarrate.setOnClickListener(v -> narrate());
-        findViewById(R.id.b_seen).setOnClickListener(v -> askSeen());
         search.setText(Store.s(this, "query"));
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
@@ -105,16 +108,21 @@ public class MainActivity extends Activity {
             return;
         }
         Intent i = getIntent();
-        String key = i.getStringExtra("key");
+        String key = i.getStringExtra("key"), itemJson = i.getStringExtra("item");
+        i.removeExtra("item");
         boolean narrate = i.getBooleanExtra("narrate", false), seenAsk = i.getBooleanExtra("seen", false);
         i.removeExtra("seen");
         i.removeExtra("key");
         i.removeExtra("narrate");
         if (key != null) Store.put(this, "current", key);
         buildChips();
-        if (key != null || cur == null) select(Pick.tonight(this));
+        JSONObject given = null;
+        try { if (itemJson != null) { given = new JSONObject(itemJson); JSONObject mine = Store.find(this, Store.key(given)); if (mine != null) given = mine; } } catch (Exception ignored) { }
+        if (given != null) { tab(true); select(given); }
+        else if (key != null || cur == null) select(Pick.tonight(this));
         else show();
         renderGrid();
+        if (i.getBooleanExtra("focusSearch", false)) { i.removeExtra("focusSearch"); h.postDelayed(() -> findViewById(R.id.top_search).performClick(), 300); }
         if (narrate) narrate();
         if (seenAsk) askSeen();
         if (Tmdb.stale(this) || Store.list(this).isEmpty()) sync();
@@ -189,25 +197,10 @@ public class MainActivity extends Activity {
         }
         double tv = cur.optDouble("tmdbVote", 0);
         String[] vals = {mine, tv > 0 ? String.format(java.util.Locale.ROOT, "%.1f", tv).replace('.', ',') : "—", r[0], r[1], r[2], r[3]};
-        String[] names = {"Tu nota", "TMDB", "IMDb", "R. Tomatoes", "Metascore", "FilmAffinity"};
-        for (int i = 0; i < vals.length; i++) {
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.CENTER_HORIZONTAL);
-            TextView v = new TextView(this);
-            v.setText(i == 0 && !mine.equals("—") ? "★ " + mine : vals[i]);
-            v.setTextColor(i == 0 && !mine.equals("—") ? 0xFF22C55E : 0xFFF4F4F5);
-            v.setTextSize(18);
-            v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            TextView n = new TextView(this);
-            n.setText(names[i]);
-            n.setTextColor(0xFFA1A1AA);
-            n.setTextSize(10);
-            n.setMaxLines(1);
-            col.addView(v);
-            col.addView(n);
-            ratings.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        }
+        String[] kinds = {"mine", "tmdb", "imdb", "rt", "meta", "fa"};
+        for (int i = 0; i < vals.length; i++)
+            ratings.addView(Ui.rating(this, kinds[i], vals[i]), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        renderFacts(cur.optJSONObject("details"));
         JSONObject d = cur.optJSONObject("details");
         findViewById(R.id.b_trailer).setVisibility(d != null && !d.optString("trailer").isEmpty() ? View.VISIBLE : View.GONE);
         renderCast(d == null ? null : d.optJSONArray("people"));
@@ -215,38 +208,73 @@ public class MainActivity extends Activity {
 
     void renderCast(org.json.JSONArray a) {
         cast.removeAllViews();
-        castHead.setVisibility(a == null || a.length() == 0 ? View.GONE : View.VISIBLE);
         if (a == null) return;
         for (int i = 0; i < a.length(); i++) {
             JSONObject p = a.optJSONObject(i);
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(10), 0, dp(10));
             ImageView iv = new ImageView(this);
             iv.setBackgroundResource(R.drawable.circle_bg);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             iv.setClipToOutline(true);
-            col.addView(iv, new LinearLayout.LayoutParams(dp(72), dp(72)));
-            TextView n = new TextView(this);
-            n.setText(p.optString("name"));
-            n.setTextColor(0xFFF4F4F5);
-            n.setTextSize(12);
-            n.setGravity(Gravity.CENTER);
-            n.setMaxLines(2);
-            TextView role = new TextView(this);
-            role.setText(p.optString("role"));
-            role.setTextColor(0xFFA1A1AA);
-            role.setTextSize(11);
-            role.setGravity(Gravity.CENTER);
-            role.setMaxLines(1);
-            role.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            col.addView(n, new LinearLayout.LayoutParams(dp(88), LinearLayout.LayoutParams.WRAP_CONTENT));
-            col.addView(role, new LinearLayout.LayoutParams(dp(88), LinearLayout.LayoutParams.WRAP_CONTENT));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(92), LinearLayout.LayoutParams.WRAP_CONTENT);
-            cast.addView(col, lp);
+            row.addView(iv, new LinearLayout.LayoutParams(dp(64), dp(64)));
+            TextView n = Ui.bold(this, p.optString("name"), 15);
+            n.setPadding(dp(14), 0, dp(8), 0);
+            row.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView role = Ui.text(this, p.optString("role").isEmpty() ? "" : "como " + p.optString("role"), 12, Ui.DIM);
+            role.setMaxLines(2);
+            role.setGravity(Gravity.RIGHT);
+            row.addView(role, new LinearLayout.LayoutParams(dp(130), -2));
+            cast.addView(row);
+            int pid = p.optInt("id");
+            if (pid > 0) row.setOnClickListener(v -> startActivity(new Intent(this, PersonActivity.class).putExtra("id", pid)));
             String photo = p.optString("photo");
-            if (!photo.isEmpty()) imgs.submit(() -> { Bitmap bm = Img.get(this, photo, "w185", dp(72)); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
+            if (!photo.isEmpty()) imgs.submit(() -> { Bitmap bm = Img.get(this, photo, "w185", dp(64)); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
         }
+    }
+
+    void tab(boolean info) {
+        findViewById(R.id.info_box).setVisibility(info ? View.VISIBLE : View.GONE);
+        cast.setVisibility(info ? View.GONE : View.VISIBLE);
+        TextView ti = findViewById(R.id.tab_info), tc = findViewById(R.id.tab_cast);
+        ti.setTextColor(info ? Ui.FG : Ui.DIM);
+        tc.setTextColor(info ? Ui.DIM : Ui.FG);
+        ti.setBackgroundResource(info ? R.drawable.tab_on : 0);
+        tc.setBackgroundResource(info ? 0 : R.drawable.tab_on);
+    }
+
+    void fact(String k, String v) {
+        if (v == null || v.isEmpty() || v.equals("0")) return;
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(0, dp(6), 0, dp(6));
+        TextView a = Ui.text(this, k, 13, Ui.DIM);
+        row.addView(a, new LinearLayout.LayoutParams(dp(130), -2));
+        TextView b = Ui.text(this, v, 13, Ui.FG);
+        row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        if (v.startsWith("http")) { b.setTextColor(Ui.LIVE); b.setOnClickListener(x -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(v)))); }
+        facts.addView(row);
+    }
+
+    static String money(long v) { return v <= 0 ? "" : "US$" + String.format(java.util.Locale.ROOT, "%,d", v).replace(',', '.'); }
+
+    void renderFacts(JSONObject d) {
+        facts.removeAllViews();
+        if (d == null) return;
+        if (!d.optString("tagline").isEmpty()) {
+            TextView t = Ui.text(this, "“" + d.optString("tagline") + "”", 14, Ui.SOFT);
+            t.setTypeface(null, Typeface.ITALIC);
+            t.setPadding(0, 0, 0, dp(8));
+            facts.addView(t);
+        }
+        fact(Pick.tv(cur) ? "Creada por" : "Dirección", d.optString("director"));
+        fact("Presupuesto", money(d.optLong("budget")));
+        fact("Taquilla", money(d.optLong("revenue")));
+        if (Pick.tv(cur)) { fact("Temporadas", String.valueOf(d.optInt("seasons"))); fact("Episodios", String.valueOf(d.optInt("episodes"))); fact("Cadena", Pick.join(d.optJSONArray("networks"), ", ")); }
+        fact("Estado", d.optString("status").replace("Released", "Estrenada").replace("Ended", "Terminada").replace("Returning Series", "En emisión").replace("Canceled", "Cancelada"));
+        fact("Título original", d.optString("original"));
+        fact("Productoras", Pick.join(d.optJSONArray("companies"), ", "));
+        fact("Sitio web", d.optString("homepage"));
     }
 
     void renderMore(JSONObject item, org.json.JSONArray a) {
@@ -290,31 +318,57 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Plays the YouTube trailer in a small window inside the app; "Abrir en YouTube" if it can't be embedded. */
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
     void trailer() {
         JSONObject d = cur == null ? null : cur.optJSONObject("details");
         if (d == null || d.optString("trailer").isEmpty()) return;
-        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=" + d.optString("trailer"))));
+        String key = d.optString("trailer");
+        android.webkit.WebView web = new android.webkit.WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.setWebChromeClient(new android.webkit.WebChromeClient());
+        web.setBackgroundColor(0xFF000000);
+        String html = "<html><body style='margin:0;background:#000'><iframe width='100%' height='100%' style='position:absolute;inset:0;border:0' "
+                + "src='https://www.youtube.com/embed/" + key + "?autoplay=1&playsinline=1&rel=0' allow='autoplay; encrypted-media; picture-in-picture' allowfullscreen></iframe></body></html>";
+        web.loadDataWithBaseURL("https://lumacine.app", html, "text/html", "utf-8", null);
+        int w = getResources().getDisplayMetrics().widthPixels - dp(32);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.addView(web, new android.widget.FrameLayout.LayoutParams(w, w * 9 / 16));
+        stopVoice();
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setView(box)
+                .setNegativeButton("Cerrar", null)
+                .setPositiveButton("Abrir en YouTube", (x, y) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=" + key))))
+                .create();
+        dlg.setOnDismissListener(x -> web.destroy());
+        dlg.show();
     }
 
-    /** Like Cinematics' + button: add to one of your lists, favourites, watchlist, or mark as seen. */
-    void menu() {
+    void toggleFab() {
+        View m = findViewById(R.id.fab_menu), sh = findViewById(R.id.fab_shade);
+        boolean open = m.getVisibility() != View.VISIBLE;
+        m.setVisibility(open ? View.VISIBLE : View.GONE);
+        sh.setVisibility(open ? View.VISIBLE : View.GONE);
+        findViewById(R.id.fab).animate().rotation(open ? 45 : 0).setDuration(150).start();
+        if (open) {
+            boolean fav = state != null && state.optBoolean("favorite"), wl = state != null && state.optBoolean("watchlist");
+            ((TextView) ((LinearLayout) findViewById(R.id.m_fav)).getChildAt(0)).setText(fav ? "Quitar de favoritos" : "Añadir a favoritos");
+            ((TextView) ((LinearLayout) findViewById(R.id.m_watch)).getChildAt(0)).setText(wl ? "Quitar de la watchlist" : "Añadir a la watchlist");
+        }
+    }
+
+    void toggleFlag(boolean favorite) {
         if (cur == null) return;
         final JSONObject item = cur;
-        boolean fav = state != null && state.optBoolean("favorite"), wl = state != null && state.optBoolean("watchlist");
-        String[] opts = {"Añadir a una lista…", fav ? "Quitar de favoritos" : "Añadir a favoritos", wl ? "Quitar de la watchlist" : "Añadir a la watchlist", "✓ Ya la vi"};
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(item.optString("title"))
-                .setItems(opts, (dl, which) -> {
-                    if (which == 0) pickList(item);
-                    else if (which == 3) askSeen();
-                    else work.submit(() -> {
-                        try {
-                            if (which == 1) Tmdb.favorite(this, item, !fav); else Tmdb.watchlist(this, item, !wl);
-                            loadState(item);
-                            h.post(() -> status.setText("Listo."));
-                        } catch (Exception e) { h.post(() -> status.setText("No se pudo: " + e.getMessage())); }
-                    });
-                }).show();
+        boolean on = state != null && state.optBoolean(favorite ? "favorite" : "watchlist");
+        work.submit(() -> {
+            try {
+                if (favorite) Tmdb.favorite(this, item, !on); else Tmdb.watchlist(this, item, !on);
+                loadState(item);
+                h.post(() -> status.setText(favorite ? (on ? "Quitada de favoritos." : "Añadida a favoritos.") : (on ? "Quitada de la watchlist." : "Añadida a la watchlist.")));
+            } catch (Exception e) { h.post(() -> status.setText("No se pudo: " + e.getMessage())); }
+        });
     }
 
     void pickList(JSONObject item) {
