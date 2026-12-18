@@ -161,7 +161,9 @@ public class ListActivity extends Activity {
 
     void buildSorts() {
         sorts.removeAllViews();
+        boolean tab = getIntent().getStringExtra("nav") != null;
         for (int i = 0; i < FILTERS.length; i++) {
+            if (tab && (i == 1 || i == 2)) continue;
             final int k = i;
             pill(FILTERS[i], i == filter, v -> { filter = k; render(); });
         }

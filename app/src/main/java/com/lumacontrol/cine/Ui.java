@@ -217,7 +217,7 @@ final class Ui {
         if (content instanceof android.view.ViewGroup) ((android.view.ViewGroup) content).setClipToPadding(false);
         root.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -1));
         LinearLayout bar = new LinearLayout(a);
-        bar.setBackground(round(0xF2161618, dp(a, 28)));
+        bar.setBackground(round(0xFF19191C, dp(a, 28)));
         bar.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
         bar.setElevation(dp(a, 8));
         int[] icons = {R.drawable.ic_home, R.drawable.ic_film, R.drawable.ic_tv, R.drawable.ic_library};
