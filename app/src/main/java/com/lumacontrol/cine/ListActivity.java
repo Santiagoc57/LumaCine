@@ -43,6 +43,7 @@ public class ListActivity extends Activity {
     static final String[] FILTERS = {"Todo", "Películas", "Series", "Documentales", "Animación"};
     TextView count;
     LinearLayout sorts;
+    int cols = 3; boolean peopleTab = false; TextView sortLabel;
     List<JSONObject> items = new ArrayList<>();
     int sort = 0, gen = 0;
     static final String[] SORTS = {"Aleatorio", "Mejor nota", "Más nuevas", "Más antiguas", "Más cortas", "A–Z"};
@@ -101,18 +102,26 @@ public class ListActivity extends Activity {
         box.addView(bar);
         if ("list".equals(src)) listHeader(box, getIntent().getStringExtra("path"));
 
-        if (!search && !"people".equals(src)) {
+        if (!"people".equals(src)) {
             HorizontalScrollView hs = new HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
             sorts = new LinearLayout(this);
             hs.addView(sorts);
-            hs.setPadding(0, Ui.dp(this, 10), 0, 0);
+            hs.setPadding(0, Ui.dp(this, 12), 0, 0);
             box.addView(hs);
             buildSorts();
         }
-        count = Ui.mono(this, "Cargando…");
-        count.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), 0, Ui.dp(this, 8));
-        box.addView(count);
+        LinearLayout crow = new LinearLayout(this);
+        crow.setGravity(Gravity.CENTER_VERTICAL);
+        crow.setPadding(Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 10));
+        count = Ui.text(this, "Cargando…", 14, Ui.SOFT);
+        count.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0);
+        count.setCompoundDrawablePadding(Ui.dp(this, 6));
+        crow.addView(count, new LinearLayout.LayoutParams(0, -2, 1));
+        sortLabel = Ui.text(this, "", 14, Ui.SOFT);
+        sortLabel.setOnClickListener(v -> askSort());
+        crow.addView(sortLabel);
+        box.addView(crow);
         grid = new GridLayout(this);
         grid.setColumnCount(3);
         box.addView(grid);
@@ -163,54 +172,99 @@ public class ListActivity extends Activity {
             List<JSONObject> world = Tmdb.searchAll(this, q);
             for (JSONObject w : world) { boolean dup = false; for (JSONObject o : out) if (Store.key(o).equals(Store.key(w))) dup = true; if (!dup) out.add(w); }
             List<JSONObject> f = out;
-            h.post(() -> { if (my != gen) return; items = f; sort = -1; render(); count.setText(f.isEmpty() ? "Sin resultados" : f.size() + " resultados · tus listas primero"); });
+            h.post(() -> { if (my != gen) return; items = f; sort = -1; render(); if (f.isEmpty()) count.setText("Sin resultados"); });
         });
     }
 
     void buildSorts() {
         sorts.removeAllViews();
-        boolean tab = getIntent().getStringExtra("nav") != null;
-        for (int i = 0; i < FILTERS.length; i++) {
-            if (tab && (i == 1 || i == 2)) continue;
-            final int k = i;
-            pill(FILTERS[i], i == filter, v -> { filter = k; render(); });
-        }
-        if (discover()) {
-            pill("↕  " + DSORT[dsort] + "  ▾", false, v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Ordenar por")
-                    .setSingleChoiceItems(DSORT, dsort, (d, w) -> { dsort = w; d.dismiss(); reload(); })
-                    .show());
+        sorts.setGravity(Gravity.CENTER_VERTICAL);
+        boolean search = "search".equals(getIntent().getStringExtra("src"));
+        LinearLayout seg = new LinearLayout(this);
+        seg.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        seg.setBackground(Ui.round(0xFF1C1C1F, Ui.dp(this, 24)));
+        if (search) {
+            segItem(seg, "Títulos", !peopleTab, () -> { peopleTab = false; render(); });
+            segItem(seg, "Personas", peopleTab, () -> { peopleTab = true; render(); });
         } else {
-            pill("↕  " + (sort < 0 ? "Relevancia" : SORTS[sort]) + "  ▾", false, v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Ordenar por")
-                    .setItems(withRelevance(), (d, w) -> { sort = w - 1; render(); })
-                    .show());
+            boolean tab = getIntent().getStringExtra("nav") != null;
+            int[] opts = tab ? new int[]{0, 3, 4} : new int[]{0, 1, 2};
+            for (int i : opts) segItem(seg, FILTERS[i].equals("Documentales") ? "Docs" : FILTERS[i], filter == i, () -> { filter = i; render(); });
         }
-        pill(person > 0 ? "👤 " + personName + "  ✕" : "👤 Actor o director  ▾", person > 0, v -> {
-            if (person > 0) { person = 0; personName = ""; personKeys.clear(); if (discover()) reload(); else render(); return; }
-            askPerson();
-        });
-        pill("Géneros" + (genres.isEmpty() ? "" : " · " + genres.size()) + "  ▾", !genres.isEmpty(), v -> {
-            boolean[] on = new boolean[GID.length];
-            for (int i = 0; i < GID.length; i++) on[i] = genres.contains(GID[i]);
-            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Géneros")
-                    .setMultiChoiceItems(GNAME, on, (d, w, c) -> on[w] = c)
-                    .setPositiveButton("Aplicar", (d, w) -> {
-                        genres.clear();
-                        for (int i = 0; i < GID.length; i++) if (on[i]) genres.add(GID[i]);
-                        if (discover()) reload(); else render();
-                    })
-                    .setNeutralButton("Limpiar", (d, w) -> { genres.clear(); if (discover()) reload(); else render(); })
-                    .show();
-        });
+        sorts.addView(seg);
+        if (search) { if (sortLabel != null) sortLabel.setText(""); return; }
+        LinearLayout tools = new LinearLayout(this);
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        tools.setBackground(Ui.round(0xFF1C1C1F, Ui.dp(this, 24)));
+        tools.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
+        boolean active = !genres.isEmpty() || person > 0 || filter >= 3 && getIntent().getStringExtra("nav") == null;
+        tools.addView(icon(R.drawable.ic_filter, active, v -> filterSheet()));
+        tools.addView(icon(R.drawable.ic_grid, false, v -> { cols = cols == 3 ? 2 : 3; render(); }));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, Ui.dp(this, 46));
+        tl.leftMargin = Ui.dp(this, 10);
+        sorts.addView(tools, tl);
+        if (sortLabel != null) sortLabel.setText((discover() ? DSORT[dsort] : sort < 0 ? "Relevancia" : SORTS[sort]) + "  ↓");
     }
 
-    static String[] withRelevance() {
-        String[] o = new String[SORTS.length + 1];
-        o[0] = "Relevancia";
-        System.arraycopy(SORTS, 0, o, 1, SORTS.length);
-        return o;
+    void segItem(LinearLayout seg, String label, boolean on, Runnable go) {
+        TextView t = Ui.text(this, label, 14, on ? 0xFFFFFFFF : Ui.SOFT);
+        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
+        if (on) { t.setBackground(Ui.round(0xFF166534, Ui.dp(this, 20))); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); }
+        t.setOnClickListener(v -> go.run());
+        seg.addView(t);
+    }
+
+    ImageView icon(int res, boolean on, View.OnClickListener l) {
+        ImageView i = new ImageView(this);
+        i.setImageResource(res);
+        if (on) i.setColorFilter(Ui.LIVE);
+        int p = Ui.dp(this, 11);
+        i.setPadding(p, p, p, p);
+        i.setOnClickListener(l);
+        i.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+        return i;
+    }
+
+    void askSort() {
+        if (discover()) new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Ordenar por").setSingleChoiceItems(DSORT, dsort, (d, w) -> { dsort = w; d.dismiss(); reload(); }).show();
+        else new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Ordenar por").setItems(withRelevance(), (d, w) -> { sort = w - 1; render(); }).show();
+    }
+
+    void filterSheet() {
+        boolean tab = getIntent().getStringExtra("nav") != null;
+        List<String> opts = new ArrayList<>();
+        if (!tab) { opts.add((filter == 3 ? "✓ " : "") + "Solo documentales"); opts.add((filter == 4 ? "✓ " : "") + "Solo animación"); }
+        opts.add("Géneros" + (genres.isEmpty() ? "" : " · " + genres.size()));
+        opts.add(person > 0 ? "Quitar filtro: " + personName : "Actor o director");
+        if (!genres.isEmpty() || person > 0 || filter > 0) opts.add("Limpiar todo");
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Filtrar")
+                .setItems(opts.toArray(new String[0]), (d, w) -> {
+                    String o = opts.get(w);
+                    if (o.endsWith("documentales")) { filter = filter == 3 ? 0 : 3; render(); }
+                    else if (o.endsWith("animación")) { filter = filter == 4 ? 0 : 4; render(); }
+                    else if (o.startsWith("Géneros")) genresDialog();
+                    else if (o.startsWith("Quitar")) { person = 0; personName = ""; personKeys.clear(); if (discover()) reload(); else render(); }
+                    else if (o.startsWith("Actor")) askPerson();
+                    else { filter = 0; genres.clear(); person = 0; personName = ""; personKeys.clear(); if (discover()) reload(); else render(); }
+                }).show();
+    }
+
+    void genresDialog() {
+        boolean[] on = new boolean[GID.length];
+        for (int i = 0; i < GID.length; i++) on[i] = genres.contains(GID[i]);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Géneros")
+                .setMultiChoiceItems(GNAME, on, (d, w, c) -> on[w] = c)
+                .setPositiveButton("Aplicar", (d, w) -> {
+                    genres.clear();
+                    for (int i = 0; i < GID.length; i++) if (on[i]) genres.add(GID[i]);
+                    if (discover()) reload(); else render();
+                })
+                .setNeutralButton("Limpiar", (d, w) -> { genres.clear(); if (discover()) reload(); else render(); })
+                .show();
     }
 
     void pill(String label, boolean on, android.view.View.OnClickListener l) {
@@ -354,7 +408,8 @@ public class ListActivity extends Activity {
 
     void render() {
         List<JSONObject> l = new ArrayList<>();
-        for (JSONObject x : items) if (passes(x)) l.add(x);
+        boolean search = "search".equals(getIntent().getStringExtra("src"));
+        for (JSONObject x : items) if (passes(x) && (!search || "person".equals(x.optString("type")) == peopleTab)) l.add(x);
         switch (sort) {
             case 0: Collections.shuffle(l, new Random(System.currentTimeMillis() / 60000)); break;
             case 1: l.sort(Comparator.comparingDouble((JSONObject x) -> -x.optDouble("tmdbVote", 0))); break;
@@ -365,14 +420,15 @@ public class ListActivity extends Activity {
             default: break;
         }
         if (sorts != null) buildSorts();
-        if (!"search".equals(getIntent().getStringExtra("src"))) count.setText(l.size() + " títulos");
+        count.setText(search ? (items.isEmpty() ? count.getText() : l.size() + (peopleTab ? " personas" : " títulos · tus listas primero")) : l.size() + " títulos");
         grid.removeAllViews();
-        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24) - Ui.dp(this, 20)) / 3;
+        grid.setColumnCount(cols);
+        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24) - Ui.dp(this, 10) * (cols - 1)) / cols;
         for (int i = 0; i < Math.min(300, l.size()); i++) {
             LinearLayout t = Ui.tile(this, imgs, h, l.get(i), w, it -> Ui.go(this, it));
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = w;
-            lp.setMargins(i % 3 == 0 ? 0 : Ui.dp(this, 10), 0, 0, Ui.dp(this, 14));
+            lp.setMargins(i % cols == 0 ? 0 : Ui.dp(this, 10), 0, 0, Ui.dp(this, 14));
             grid.addView(t, lp);
         }
     }
