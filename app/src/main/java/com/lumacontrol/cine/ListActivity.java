@@ -553,12 +553,14 @@ public class ListActivity extends Activity {
             JSONObject info = Tmdb.listInfo(this, id);
             String bd = info.optString("backdrop_path");
             org.json.JSONArray it = info.optJSONArray("items");
-            if (bd.isEmpty() && it != null) for (int i = 0; i < it.length() && bd.isEmpty(); i++) bd = it.optJSONObject(i).optString("backdrop_path");
+            if ("null".equals(bd)) bd = "";
+            if (bd.isEmpty() && it != null) for (int i = 0; i < it.length() && bd.isEmpty(); i++) { bd = it.optJSONObject(i).optString("backdrop_path"); if ("null".equals(bd)) bd = ""; }
             java.io.File ai = new java.io.File(getFilesDir(), "cover_" + id + ".png");
             android.graphics.Bitmap b0 = null;
             android.graphics.Bitmap b = ai.exists() ? android.graphics.BitmapFactory.decodeFile(ai.getPath()) : null;
             if (b == null && bd.isEmpty()) for (JSONObject x : Tmdb.listItems(this, id, 1)) if (bd.isEmpty()) bd = x.optString("backdrop");
-            if (b == null) b = Img.get(this, bd, "w1280", 1080);
+            if (b == null && !bd.isEmpty()) b = Img.get(this, bd, "w1280", 1080);
+            if (b == null) for (JSONObject x : Tmdb.listItems(this, id, 1)) if (!x.optString("backdrop").isEmpty()) { b = Img.get(this, x.optString("backdrop"), "w1280", 1080); if (b != null) break; }
             String d = info.optString("description");
             android.graphics.Bitmap fb = b;
             h.post(() -> { if (fb != null) img.setImageBitmap(fb); desc.setText(d); desc.setVisibility(d.isEmpty() ? View.GONE : View.VISIBLE); });
