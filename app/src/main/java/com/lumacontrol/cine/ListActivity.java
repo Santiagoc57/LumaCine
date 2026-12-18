@@ -55,6 +55,9 @@ public class ListActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         ScrollView sv = new ScrollView(this);
+        sv.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            if (grid != null && grid.getChildCount() < shownList.size() && y + v.getHeight() > grid.getBottom() - Ui.dp(this, 900)) moreTiles(36);
+        });
         sv.setBackgroundColor(Ui.BG);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -614,12 +617,29 @@ public class ListActivity extends Activity {
         grid.removeAllViews();
         grid.setColumnCount(cols);
         int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24) - Ui.dp(this, 10) * (cols - 1)) / cols;
-        for (int i = 0; i < Math.min(300, l.size()); i++) {
-            LinearLayout t = Ui.tile(this, imgs, h, l.get(i), w, it -> { Ui.ctx = l; Ui.go(this, it); });
+        shownList = l; tileW = w;
+        imgsQueueReset();
+        moreTiles(36);
+    }
+
+    List<JSONObject> shownList = new ArrayList<>();
+    int tileW;
+
+    /** Posters are added 36 at a time as you get near the end: big lists open at once. */
+    void moreTiles(int n) {
+        int from = grid.getChildCount();
+        List<JSONObject> l = shownList;
+        for (int i = from; i < Math.min(from + n, l.size()); i++) {
+            LinearLayout t = Ui.tile(this, imgs, h, l.get(i), tileW, it -> { Ui.ctx = l; Ui.go(this, it); });
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = w;
+            lp.width = tileW;
             lp.setMargins(i % cols == 0 ? 0 : Ui.dp(this, 10), 0, 0, Ui.dp(this, 14));
             grid.addView(t, lp);
         }
+    }
+
+    /** Images still queued for a list that's no longer shown are dropped. */
+    void imgsQueueReset() {
+        if (imgs instanceof java.util.concurrent.ThreadPoolExecutor) ((java.util.concurrent.ThreadPoolExecutor) imgs).getQueue().clear();
     }
 }

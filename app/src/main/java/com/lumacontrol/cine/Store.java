@@ -21,19 +21,41 @@ final class Store {
 
     static String key(JSONObject o) { return o.optString("type") + ":" + o.optInt("id"); }
 
-    static synchronized List<JSONObject> list(Context c) {
+    /** The list is read from disk once and kept in memory (every poster asks «is it in my list?»). */
+    static List<JSONObject> mem;
+    static java.util.Map<String, JSONObject> idx = new java.util.HashMap<>();
+    static long memMod = -1;
+
+    static synchronized void ensure(Context c) {
+        File f = new File(c.getFilesDir(), "list.json");
+        if (mem != null && f.lastModified() == memMod) return;
         List<JSONObject> out = new ArrayList<>();
         try {
-            JSONArray a = new JSONArray(read(new File(c.getFilesDir(), "list.json")));
+            JSONArray a = new JSONArray(read(f));
             for (int i = 0; i < a.length(); i++) out.add(a.getJSONObject(i));
         } catch (Exception ignored) { }
-        return out;
+        remember(out, f.lastModified());
+    }
+
+    static void remember(List<JSONObject> l, long mod) {
+        mem = new ArrayList<>(l);
+        java.util.Map<String, JSONObject> m = new java.util.HashMap<>();
+        for (JSONObject o : l) m.put(key(o), o);
+        idx = m;
+        memMod = mod;
+    }
+
+    static synchronized List<JSONObject> list(Context c) {
+        ensure(c);
+        return new ArrayList<>(mem);
     }
 
     static synchronized void saveList(Context c, List<JSONObject> l) {
         JSONArray a = new JSONArray();
         for (JSONObject o : l) a.put(o);
-        write(new File(c.getFilesDir(), "list.json"), a.toString());
+        File f = new File(c.getFilesDir(), "list.json");
+        write(f, a.toString());
+        remember(l, f.lastModified());
     }
 
     static synchronized void saveItem(Context c, JSONObject item) {
@@ -42,9 +64,9 @@ final class Store {
         saveList(c, l);
     }
 
-    static JSONObject find(Context c, String key) {
-        for (JSONObject o : list(c)) if (key(o).equals(key)) return o;
-        return null;
+    static synchronized JSONObject find(Context c, String key) {
+        ensure(c);
+        return idx.get(key);
     }
 
     static String read(File f) throws IOException {

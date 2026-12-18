@@ -46,7 +46,12 @@ public class NotifyJob extends JobService {
     }
 
     @Override public boolean onStartJob(JobParameters p) {
-        new Thread(() -> { try { check(getApplicationContext()); } catch (Exception ignored) { } jobFinished(p, false); }).start();
+        new Thread(() -> {
+            try { check(getApplicationContext()); } catch (Exception ignored) { }
+            // FilmAffinity for 3 more titles of your lists (every 12 h ≈ 6 a day, inside the free quota)
+            try { Ratings.trickle(getApplicationContext(), 3); } catch (Exception ignored) { }
+            jobFinished(p, false);
+        }).start();
         return true;
     }
 

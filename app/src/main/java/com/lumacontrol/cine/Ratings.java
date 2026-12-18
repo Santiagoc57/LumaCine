@@ -52,10 +52,43 @@ final class Ratings {
      * FilmAffinity blocks direct reads, so the rating comes from the "FilmAffinity Data API" on RapidAPI
      * (free plan: 200 requests a month). One search per title, cached 30 days, only for titles you open or the widget shows.
      */
+    /** Every FilmAffinity answer, kept for good on the phone (the score barely moves): the quota goes only to titles never asked. */
+    static synchronized JSONObject faCache(Context c) {
+        try { return new JSONObject(Store.read(new java.io.File(c.getFilesDir(), "fa_cache.json"))); } catch (Exception e) { return new JSONObject(); }
+    }
+
+    static synchronized void faRemember(Context c, String key, JSONObject fa) {
+        try { JSONObject m = faCache(c); m.put(key, fa); Store.write(new java.io.File(c.getFilesDir(), "fa_cache.json"), m.toString()); } catch (Exception ignored) { }
+    }
+
+    /** Fills FilmAffinity for a few titles of your lists at a time (background job), without going over the free quota. */
+    static void trickle(Context c, int n) {
+        if (Store.s(c, "rapid").isEmpty()) return;
+        JSONObject cache = faCache(c);
+        int done = 0;
+        for (JSONObject it : Store.list(c)) {
+            if (done >= n) break;
+            if (cache.has(Store.key(it))) continue;
+            JSONObject fa = it.optJSONObject("fa");
+            if (fa != null && !fa.optString("v").isEmpty()) { faRemember(c, Store.key(it), fa); continue; }
+            long pause = 0;
+            try { pause = Long.parseLong(Store.s(c, "fa_pause", "0")); } catch (Exception ignored) { }
+            if (System.currentTimeMillis() < pause) return;
+            filmaffinity(c, it);
+            done++;
+            if (it.has("fa")) Store.saveItem(c, it);
+        }
+    }
+
     static void filmaffinity(Context c, JSONObject it) {
         JSONObject fa = it.optJSONObject("fa");
-        // found: keep a month; not found: try again after 3 days
-        if (fa != null && "rapid".equals(fa.optString("src")) && System.currentTimeMillis() - fa.optLong("t") < (fa.optString("v").isEmpty() ? 3 * 86400_000L : MONTH)) return;
+        JSONObject known = faCache(c).optJSONObject(Store.key(it));
+        // found once: for good; not found: ask again after 2 weeks
+        if (known != null && (!known.optString("v").isEmpty() || System.currentTimeMillis() - known.optLong("t") < 14 * 86400_000L)) {
+            try { it.put("fa", known); } catch (Exception ignored) { }
+            return;
+        }
+        if (fa != null && "rapid".equals(fa.optString("src")) && (!fa.optString("v").isEmpty() || System.currentTimeMillis() - fa.optLong("t") < 14 * 86400_000L)) { faRemember(c, Store.key(it), fa); return; }
         String key = Store.s(c, "rapid");
         if (key.isEmpty()) return;
         long pause = 0;
@@ -73,6 +106,7 @@ final class Ratings {
                 out.put("v", v.replace('.', ',')).put("url", best.isNull("fa_url") ? "" : best.optString("fa_url"));
             }
             it.put("fa", out);
+            faRemember(c, Store.key(it), out);
             Store.put(c, "fa_err", best == null ? "sin resultado: " + it.optString("title") : "");
         } catch (Exception e) {
             if (String.valueOf(e.getMessage()).contains("429")) Store.put(c, "fa_pause", String.valueOf(System.currentTimeMillis() + 24 * 3600_000L));
