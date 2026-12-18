@@ -10,10 +10,23 @@ import java.nio.charset.StandardCharsets;
 final class Net {
     static final String UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
 
+    /** GETs are tried again once (after a short pause) if the network hiccups or the server is busy. */
     static byte[] req(String method, String url, String body, String... headers) throws IOException {
+        try { return once(method, url, body, headers); }
+        catch (IOException e) {
+            String m = String.valueOf(e.getMessage());
+            boolean retry = !"GET".equals(method) ? false : !m.startsWith("HTTP ") || m.startsWith("HTTP 5") || m.startsWith("HTTP 429");
+            if (!retry || url.contains("rapidapi")) throw e;
+            try { Thread.sleep(m.startsWith("HTTP 429") ? 1500 : 600); } catch (InterruptedException ie) { throw e; }
+            return once(method, url, body, headers);
+        }
+    }
+
+    static byte[] once(String method, String url, String body, String... headers) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(90000);
+        boolean slow = url.contains("openai.com");
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(slow ? 120000 : 20000);
         c.setRequestMethod(method);
         c.setRequestProperty("User-Agent", UA);
         for (int i = 0; i + 1 < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
@@ -22,7 +35,8 @@ final class Net {
             c.setRequestProperty("Content-Type", "application/json");
             try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
         }
-        int code = c.getResponseCode();
+        int code;
+        try { code = c.getResponseCode(); } catch (IOException e) { c.disconnect(); throw e; }
         InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
         if (in != null) {

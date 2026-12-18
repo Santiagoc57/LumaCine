@@ -3,7 +3,7 @@ android {
     buildFeatures { buildConfig true }
     namespace 'com.lumacontrol.cine'
     compileSdk 34
-    defaultConfig { applicationId 'com.lumacontrol.cine'; minSdk 26; targetSdk 34; versionCode 2; versionName '1.1' }
+    defaultConfig { applicationId 'com.lumacontrol.cine'; minSdk 26; targetSdk 34; versionCode 3; versionName '1.2' }
     signingConfigs {
         luma {
             // Fixed key from GitHub secrets (see workflow); falls back to the default debug key locally.
@@ -11,7 +11,16 @@ android {
             if (ks) { storeFile file(ks); storeType 'pkcs12'; storePassword System.getenv("LUMA_KEYSTORE_PASSWORD"); keyAlias 'luma'; keyPassword System.getenv("LUMA_KEYSTORE_PASSWORD") }
         }
     }
-    buildTypes { debug { if (System.getenv("LUMA_KEYSTORE_FILE")) signingConfig signingConfigs.luma } }
+    buildTypes {
+        debug { if (System.getenv("LUMA_KEYSTORE_FILE")) signingConfig signingConfigs.luma }
+        // what goes on the phone: optimized (R8) and not debuggable, so it runs faster; same key, installs over the old one
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig System.getenv("LUMA_KEYSTORE_FILE") ? signingConfigs.luma : signingConfigs.debug
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 

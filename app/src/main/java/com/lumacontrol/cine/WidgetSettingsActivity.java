@@ -99,7 +99,11 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• Diario de lo que ves y estadísticas del año, con resumen para compartir\n"
+    static final String NEWS = "• Más rápida: versión optimizada, tu lista en memoria y cuadrículas que cargan a medida que bajas\n"
+            + "• Listas inteligentes por tema o persona, portada con IA, renombrar y compartir listas\n"
+            + "• Búsqueda que reconoce personas; swipe en la ficha sigue la fila de donde vienes\n"
+            + "• FilmAffinity guardado para siempre y completado de a poco\n"
+            + "• Diario de lo que ves y estadísticas del año, con resumen para compartir\n"
             + "• Calendario de estrenos y capítulos de tus listas\n"
             + "• El inicio abre al instante con lo guardado; desliza hacia abajo para actualizar\n"
             + "• Funciona sin conexión con lo último que cargó\n"

@@ -82,8 +82,8 @@ final class Store {
 
     static void write(File f, byte[] b) {
         File tmp = new File(f.getPath() + ".tmp");
-        try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(b); } catch (IOException e) { return; }
-        tmp.renameTo(f);
+        try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(b); o.getFD().sync(); } catch (IOException e) { tmp.delete(); return; }
+        if (!tmp.renameTo(f)) tmp.delete();
     }
 
     static String mood(Context c, JSONObject it) {
