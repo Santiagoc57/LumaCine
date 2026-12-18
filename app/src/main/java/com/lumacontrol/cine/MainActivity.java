@@ -861,7 +861,7 @@ public class MainActivity extends Activity {
                         Tmdb.addToList(this, ids[which], item);
                         h.post(() -> status.setText("Añadida a «" + names[which] + "»."));
                     } catch (Exception e) {
-                        h.post(() -> status.setText(Pick.tv(item) ? "TMDB solo deja poner películas en listas." : "No se pudo (¿ya estaba?): " + e.getMessage()));
+                        h.post(() -> status.setText("No se pudo (¿ya estaba?): " + e.getMessage()));
                     }
                 })).show();
     }

@@ -438,6 +438,21 @@ public class ListActivity extends Activity {
         }).setNegativeButton("Cancelar", null).show();
     }
 
+    /** Small glass button next to the list's name. */
+    ImageView headBtn(LinearLayout row, int res, String desc) {
+        ImageView b = new ImageView(this);
+        b.setImageResource(res);
+        b.setColorFilter(0xFFF5F5F4);
+        b.setBackgroundResource(R.drawable.glass);
+        int p = Ui.dp(this, 7);
+        b.setPadding(p, p, p, p);
+        b.setContentDescription(desc);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30));
+        lp.leftMargin = Ui.dp(this, 8);
+        row.addView(b, lp);
+        return b;
+    }
+
     void listHeader(LinearLayout box, String id) {
         android.widget.FrameLayout f = new android.widget.FrameLayout(this);
         ImageView img = new ImageView(this);
@@ -455,23 +470,10 @@ public class ListActivity extends Activity {
         LinearLayout nameRow = new LinearLayout(this);
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
         nameRow.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-        ImageView pen = new ImageView(this);
-        pen.setImageResource(R.drawable.ic_edit);
-        pen.setBackgroundResource(R.drawable.glass);
-        int pp = Ui.dp(this, 7);
-        pen.setPadding(pp, pp, pp, pp);
-        pen.setContentDescription("Cambiar el nombre");
-        pen.setOnClickListener(v -> rename(id, name));
-        nameRow.addView(pen, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
-        ImageView shr = new ImageView(this);
-        shr.setImageResource(R.drawable.ic_share);
-        shr.setBackgroundResource(R.drawable.glass);
-        shr.setPadding(pp, pp, pp, pp);
-        shr.setContentDescription("Compartir la lista");
-        shr.setOnClickListener(v -> ShareCard.shareList(this, name.getText().toString(), id, items));
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30));
-        sl.leftMargin = Ui.dp(this, 10);
-        nameRow.addView(shr, sl);
+        ImageView cover = headBtn(nameRow, R.drawable.ic_sparkle, "Portada con IA");
+        ImageView pin = headBtn(nameRow, R.drawable.ic_home, "Mostrar en el inicio");
+        headBtn(nameRow, R.drawable.ic_edit, "Cambiar el nombre").setOnClickListener(v -> rename(id, name));
+        headBtn(nameRow, R.drawable.ic_share, "Compartir la lista").setOnClickListener(v -> ShareCard.shareList(this, name.getText().toString(), id, items));
         txt.addView(nameRow);
         txt.addView(desc);
         android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -492,35 +494,50 @@ public class ListActivity extends Activity {
         box.addView(f, lp);
         boolean smart = Smart.is(id);
         java.util.Set<String> onHome = new java.util.HashSet<>(java.util.Arrays.asList(Store.s(this, "home_lists").split(",")));
-        TextView pin = Ui.text(this, onHome.contains(id) ? "✓ En el inicio" : "＋ Mostrar en el inicio", 13, Ui.LIVE);
-        pin.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), 0, 0);
+        pin.setColorFilter(onHome.contains(id) ? Ui.LIVE : 0xFFF5F5F4);
         pin.setOnClickListener(v -> {
             java.util.Set<String> cur = new java.util.LinkedHashSet<>(java.util.Arrays.asList(Store.s(this, "home_lists").split(",")));
             cur.remove("");
             if (!cur.remove(id)) cur.add(id);
+            boolean on = cur.contains(id);
             Store.put(this, "home_lists", android.text.TextUtils.join(",", cur));
             Store.put(this, "home_built", "");
-            pin.setText(cur.contains(id) ? "✓ En el inicio" : "＋ Mostrar en el inicio");
+            pin.setColorFilter(on ? Ui.LIVE : 0xFFF5F5F4);
+            android.widget.Toast.makeText(this, on ? "Ahora sale en el inicio" : "Ya no sale en el inicio", android.widget.Toast.LENGTH_SHORT).show();
         });
-        LinearLayout acts = new LinearLayout(this);
-        acts.addView(pin);
-        TextView cover = Ui.text(this, "✨ Portada con IA", 13, Ui.LIVE);
-        cover.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), 0, 0);
         TextView note = Ui.text(this, "", 12, Ui.SOFT);
+        note.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), 0, 0);
         note.setVisibility(View.GONE);
-        cover.setOnClickListener(v -> {
-            cover.setText("Creando portada…");
-            note.setVisibility(View.GONE);
+        boolean[] making = {false};
+        Runnable make = () -> {
+            if (making[0]) return;
+            making[0] = true;
+            cover.setColorFilter(Ui.LIVE);
+            note.setText("Creando la portada… tarda cerca de un minuto");
+            note.setVisibility(View.VISIBLE);
             android.animation.ObjectAnimator an = Ui.pulse(img);
             // its own thread: the list keeps loading meanwhile
             new Thread(() -> {
-                try {
-                    android.graphics.Bitmap bm = Narrator.cover(this, shown(this, id, getIntent().getStringExtra("title")), id);
-                    h.post(() -> { an.cancel(); img.setAlpha(1f); img.setImageBitmap(bm); cover.setText("✨ Otra portada"); });
-                } catch (Exception e) { h.post(() -> { an.cancel(); img.setAlpha(1f); cover.setText("✨ Portada con IA"); note.setText("No se pudo crear la portada: " + e.getMessage()); note.setVisibility(View.VISIBLE); }); }
+                android.graphics.Bitmap bm = null;
+                String err = null;
+                try { bm = Narrator.cover(this, name.getText().toString(), id); } catch (Exception e) { err = e.getMessage(); }
+                android.graphics.Bitmap fb = bm;
+                String fe = err;
+                h.post(() -> {
+                    making[0] = false;
+                    an.cancel();
+                    img.setAlpha(1f);
+                    cover.setColorFilter(0xFFF5F5F4);
+                    if (fb != null) { img.setImageBitmap(fb); note.setVisibility(View.GONE); }
+                    else note.setText("No se pudo crear la portada: " + fe);
+                });
             }).start();
+        };
+        cover.setOnClickListener(v -> {
+            if (making[0]) return;
+            if (!new java.io.File(getFilesDir(), "cover_" + id + ".png").exists()) { make.run(); return; }
+            Ui.dialog(this, "¿Crear otra portada?").setMessage("Reemplaza la que tienes ahora.").setPositiveButton("Crear", (x, w) -> make.run()).setNegativeButton("Cancelar", null).show();
         });
-        acts.addView(cover);
         LinearLayout acts2 = new LinearLayout(this);
         JSONObject sm0 = smart ? Smart.get(this, id) : null;
         if (sm0 != null) {
@@ -548,10 +565,9 @@ public class ListActivity extends Activity {
             del.setOnClickListener(v -> Ui.dialog(this, "¿Borrar esta lista inteligente?").setPositiveButton("Borrar", (x, w) -> { Smart.delete(this, id); finish(); }).setNegativeButton("Cancelar", null).show());
             acts2.addView(del);
         }
-        box.addView(acts);
         if (sm0 != null) box.addView(acts2);
         box.addView(note);
-        if (getIntent().getBooleanExtra("make_cover", false)) { getIntent().removeExtra("make_cover"); h.post(cover::performClick); }
+        if (getIntent().getBooleanExtra("make_cover", false)) { getIntent().removeExtra("make_cover"); h.post(make); }
         if (smart) {
             work.submit(() -> {
                 java.io.File ai = new java.io.File(getFilesDir(), "cover_" + id + ".png");
@@ -560,7 +576,7 @@ public class ListActivity extends Activity {
                 android.graphics.Bitmap fb = b;
                 JSONObject sm = Smart.get(this, id);
                 String d = sm == null ? "" : "person".equals(sm.optString("kind")) ? "✨ Lista inteligente: se actualiza sola cada semana." : "✨ Lista inteligente armada por la IA: " + sm.optString("query");
-                h.post(() -> { if (fb != null && cover.getText().toString().startsWith("✨")) img.setImageBitmap(fb); desc.setText(d); });
+                h.post(() -> { if (fb != null && !making[0]) img.setImageBitmap(fb); desc.setText(d); });
             });
             return;
         }
@@ -702,6 +718,135 @@ public class ListActivity extends Activity {
             lp.setMargins(i % cols == 0 ? 0 : Ui.dp(this, 10), 0, 0, Ui.dp(this, 14));
             grid.addView(t, lp);
         }
+        if (isList() && grid.getChildCount() == l.size()) plusTile(l.size());
+    }
+
+    boolean isList() { String s = getIntent().getStringExtra("src"); return "list".equals(s) || "smart".equals(s); }
+
+    /** The «+» after the last poster: add films or series to this list. */
+    void plusTile(int i) {
+        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+        f.setBackground(Ui.outline(this, 8));
+        f.setContentDescription("Agregar película o serie");
+        ImageView p = new ImageView(this);
+        p.setImageResource(R.drawable.ic_plus);
+        p.setColorFilter(Ui.LIVE);
+        f.addView(p, new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34), Gravity.CENTER));
+        f.setOnClickListener(v -> addTitles());
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = tileW;
+        lp.height = tileW * 3 / 2;
+        lp.setMargins(i % cols == 0 ? 0 : Ui.dp(this, 10), 0, 0, Ui.dp(this, 14));
+        grid.addView(f, lp);
+    }
+
+    /** Search box with posters: tap to add, tap again to undo. Stays open so you can add several. */
+    void addTitles() {
+        String id = getIntent().getStringExtra("path");
+        java.util.Set<String> in = new java.util.HashSet<>(), added = new java.util.HashSet<>();
+        for (JSONObject x : items) in.add(Store.key(x));
+        LinearLayout f = new LinearLayout(this);
+        f.setOrientation(LinearLayout.VERTICAL);
+        f.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
+        EditText q = new EditText(this);
+        q.setHint("Busca una película o serie");
+        q.setTextColor(Ui.FG);
+        q.setHintTextColor(Ui.DIM);
+        q.setSingleLine(true);
+        f.addView(q, new LinearLayout.LayoutParams(-1, -2));
+        TextView info = Ui.text(this, "Toca un póster para agregarlo; tócalo otra vez para quitarlo.", 12, Ui.SOFT);
+        info.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 8));
+        f.addView(info);
+        ScrollView sv = new ScrollView(this);
+        GridLayout g = new GridLayout(this);
+        g.setColumnCount(3);
+        sv.addView(g);
+        f.addView(sv, new LinearLayout.LayoutParams(-1, Ui.dp(this, 330)));
+        boolean[] changed = {false};
+        int[] turn = {0};
+        q.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
+            public void onTextChanged(CharSequence s, int a, int c, int d) { }
+            public void afterTextChanged(Editable e) {
+                int my = ++turn[0];
+                String t = e.toString().trim();
+                h.postDelayed(() -> {
+                    if (my != turn[0] || isDestroyed()) return;
+                    if (t.length() < 2) { g.removeAllViews(); return; }
+                    info.setText("Buscando…");
+                    work.submit(() -> {
+                        List<JSONObject> r = Tmdb.searchAll(ListActivity.this, t);
+                        r.removeIf(x -> "person".equals(x.optString("type")));
+                        h.post(() -> {
+                            if (my != turn[0] || isDestroyed()) return;
+                            info.setText(r.isEmpty() ? "No encontré nada con ese nombre." : "Toca un póster para agregarlo; tócalo otra vez para quitarlo.");
+                            g.removeAllViews();
+                            int w = (f.getWidth() - Ui.dp(ListActivity.this, 40 + 16)) / 3;
+                            for (int i = 0; i < Math.min(30, r.size()); i++) {
+                                JSONObject it = r.get(i);
+                                LinearLayout[] col = {null};
+                                col[0] = Ui.tile(ListActivity.this, imgs, h, it, w, x -> toggleIn(id, it, col[0], in, added, info, changed));
+                                col[0].setOnLongClickListener(null);
+                                col[0].setLongClickable(false);
+                                if (Pick.tv(it)) ((TextView) col[0].getChildAt(2)).setText(it.optString("year") + " · serie");
+                                tick(col[0], in.contains(Store.key(it)));
+                                GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+                                lp.width = w;
+                                lp.setMargins(i % 3 == 0 ? 0 : Ui.dp(ListActivity.this, 8), 0, 0, Ui.dp(ListActivity.this, 12));
+                                g.addView(col[0], lp);
+                            }
+                        });
+                    });
+                }, 350);
+            }
+        });
+        android.app.AlertDialog d = Ui.dialog(this, "Agregar a la lista").setView(f).setPositiveButton("Listo", null).show();
+        d.setOnDismissListener(x -> { turn[0]++; if (changed[0]) reloadList(); });
+        q.requestFocus();
+        d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+
+    void toggleIn(String id, JSONObject it, LinearLayout col, java.util.Set<String> in, java.util.Set<String> added, TextView info, boolean[] changed) {
+        String k = Store.key(it), t = it.optString("title");
+        boolean put = !in.contains(k);
+        // only what you add by hand can be undone here; the rest is just «already there»
+        if (!put && !added.contains(k) && !Extras.has(this, id, it)) { info.setText("«" + t + "» ya está en la lista."); return; }
+        col.setEnabled(false);
+        info.setText(put ? "Agregando…" : "Quitando…");
+        work.submit(() -> {
+            String err = null;
+            try { if (put) Tmdb.addToList(this, id, it); else Tmdb.removeFromList(this, id, it); } catch (Exception e) { err = e.getMessage(); }
+            String fe = err;
+            h.post(() -> {
+                col.setEnabled(true);
+                if (fe != null) { info.setText("No se pudo: " + fe); return; }
+                if (put) { in.add(k); added.add(k); } else { in.remove(k); added.remove(k); }
+                changed[0] = true;
+                tick(col, put);
+                info.setText((put ? "✓ Agregada: " : "Quitada: ") + t);
+            });
+        });
+    }
+
+    /** Green check over a poster that's in the list. */
+    void tick(LinearLayout col, boolean on) {
+        android.widget.FrameLayout fr = (android.widget.FrameLayout) col.getChildAt(0);
+        View old = fr.findViewWithTag("tick");
+        if (old != null) fr.removeView(old);
+        if (!on) return;
+        ImageView c = new ImageView(this);
+        c.setTag("tick");
+        c.setImageResource(R.drawable.ic_check);
+        c.setColorFilter(0xFFFFFFFF);
+        c.setBackground(Ui.round(0xFF16A34A, Ui.dp(this, 15)));
+        int p = Ui.dp(this, 5);
+        c.setPadding(p, p, p, p);
+        fr.addView(c, new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30), Gravity.CENTER));
+    }
+
+    void reloadList() {
+        Store.put(this, "home_built", "");
+        work.submit(() -> { List<JSONObject> l = load(getIntent().getStringExtra("src")); h.post(() -> { items = l; render(); }); });
     }
 
     /** Images still queued for a list that's no longer shown are dropped. */

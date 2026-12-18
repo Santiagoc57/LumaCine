@@ -118,7 +118,7 @@ final class Selection {
             for (int i = 0; i < l.length(); i++) { names[i] = l.getJSONObject(i).optString("name"); ids[i] = l.getJSONObject(i).optString("id"); }
             new Handler(Looper.getMainLooper()).post(() -> new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle("Añadir a…")
-                    .setItems(names, (d, w) -> run(() -> each(it -> { if (!Pick.tv(it)) Tmdb.addToList(a, ids[w], it); }), "Añadidas a «" + names[w] + "» (solo películas)"))
+                    .setItems(names, (d, w) -> run(() -> each(it -> Tmdb.addToList(a, ids[w], it)), "Añadidas a «" + names[w] + "»"))
                     .show());
         } catch (Exception ignored) { }
     }

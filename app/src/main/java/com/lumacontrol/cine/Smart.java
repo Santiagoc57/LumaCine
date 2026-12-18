@@ -97,8 +97,8 @@ final class Smart {
         if (s == null) return new ArrayList<>();
         java.io.File f = file(c, s.optString("id"));
         boolean old = "person".equals(s.optString("kind")) && System.currentTimeMillis() - f.lastModified() > 7 * 86400_000L;
-        if (!refresh && f.exists() && !old) return saved(f);
-        try { return ask(c, s); } catch (Exception e) { return saved(f); }
+        if (!refresh && f.exists() && !old) return Extras.merge(c, s.optString("id"), saved(f));
+        try { return ask(c, s); } catch (Exception e) { return Extras.merge(c, s.optString("id"), saved(f)); }
     }
 
     /** Builds the list now and saves it; throws if it couldn't. */
@@ -122,7 +122,7 @@ final class Smart {
             }
         }
         Store.write(file(c, s.optString("id")), new JSONArray(out).toString());
-        return out;
+        return Extras.merge(c, s.optString("id"), out);
     }
 
     /** The AI picks, among what you already have, what fits the theme. */

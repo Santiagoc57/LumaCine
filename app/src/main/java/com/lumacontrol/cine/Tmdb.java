@@ -325,8 +325,17 @@ final class Tmdb {
                 new JSONObject().put("media_type", it.optString("type")).put("media_id", it.optInt("id")).put("watchlist", on).toString());
     }
 
+    /** TMDB lists only take films (a series' number would add some other film), so series are kept on the phone. */
     static void addToList(Context c, String list, JSONObject it) throws Exception {
+        if ("w".equals(list)) { watchlist(c, it, true); return; }
+        if (Smart.is(list) || Pick.tv(it)) { Extras.set(c, list, it, true); return; }
         Net.post(url(c, "/list/" + list + "/add_item?session_id=" + Store.s(c, "session")), new JSONObject().put("media_id", it.optInt("id")).toString());
+    }
+
+    static void removeFromList(Context c, String list, JSONObject it) throws Exception {
+        if ("w".equals(list)) { watchlist(c, it, false); return; }
+        if (Smart.is(list) || Pick.tv(it)) { Extras.set(c, list, it, false); return; }
+        Net.post(url(c, "/list/" + list + "/remove_item?session_id=" + Store.s(c, "session")), new JSONObject().put("media_id", it.optInt("id")).toString());
     }
 
     /** Other films by the same director (or series by the same creator), most popular first. */
@@ -443,7 +452,7 @@ final class Tmdb {
                 out.add(item(t, x));
             }
         } catch (Exception ignored) { }
-        return out;
+        return page == 1 ? Extras.merge(c, id, out) : out;
     }
 
     /** The next announced episode of a series (cached 12 h), or null. */
