@@ -186,12 +186,12 @@ final class Tmdb {
     /** Runtime, director, cast, IMDb id and where to watch it, fetched once per title. */
     static void details(Context c, JSONObject it) throws Exception {
         JSONObject have = it.optJSONObject("details");
-        if (have != null && have.optInt("v") >= 6) return;
+        if (have != null && have.optInt("v") >= 7) return;
         String type = it.getString("type");
         boolean movie = type.equals("movie");
         JSONObject d = get(c, "/" + type + "/" + it.getInt("id") + "?append_to_response=credits,watch/providers,external_ids,videos,release_dates,recommendations&include_video_language=es,en,null");
         JSONObject out = new JSONObject();
-        out.put("v", 6);
+        out.put("v", 7);
         int rt = movie ? d.optInt("runtime", 0) : 0;
         if (!movie) { JSONArray e = d.optJSONArray("episode_run_time"); if (e != null && e.length() > 0) rt = e.optInt(0); }
         out.put("runtime", rt);
@@ -300,7 +300,7 @@ final class Tmdb {
         JSONObject wp = d.optJSONObject("watch/providers");
         JSONObject res = wp == null ? null : wp.optJSONObject("results");
         JSONObject cc = res == null ? null : res.optJSONObject(Store.s(c, "country", "CO").toUpperCase(Locale.ROOT));
-        if (cc != null) { addProv(prov, cc.optJSONArray("flatrate"), "incluida"); addProv(prov, cc.optJSONArray("rent"), "alquiler"); addProv(prov, cc.optJSONArray("buy"), "compra"); }
+        if (cc != null) { addProv(prov, cc.optJSONArray("flatrate"), "incluida"); }
         out.put("providers", prov);
         out.put("provLink", cc == null ? "" : s(cc, "link"));
         latinize(c, out);

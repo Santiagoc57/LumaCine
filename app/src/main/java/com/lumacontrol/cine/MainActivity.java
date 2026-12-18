@@ -313,9 +313,8 @@ public class MainActivity extends Activity {
         LinearLayout box = findViewById(R.id.reviews);
         box.removeAllViews();
         String[] r = Pick.rates(item);
-        TextView sum = Ui.text(this, "Rotten Tomatoes " + r[1] + "  ·  Metascore " + r[2] + "  ·  FilmAffinity " + r[3], 13, Ui.DIM);
-        sum.setPadding(0, dp(14), 0, dp(6));
-        box.addView(sum);
+        View sp = new View(this);
+        box.addView(sp, new LinearLayout.LayoutParams(1, dp(10)));
         if (a.length() == 0) { box.addView(Ui.text(this, "Aún no hay críticas en TMDB para este título.", 14, Ui.SOFT)); return; }
         for (int i = 0; i < Math.min(8, a.length()); i++) {
             JSONObject x = a.optJSONObject(i);

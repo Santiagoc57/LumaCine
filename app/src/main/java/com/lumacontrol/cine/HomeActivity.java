@@ -88,7 +88,7 @@ public class HomeActivity extends Activity {
         int y = LocalDate.now().getYear();
         switch (id) {
             case "top": carousel("Top estrenos en el mundo", "/trending/movie/week"); break;
-            case "ask": askPill(); break;
+            case "ask": break;
             case "tonight": tonight(); break;
             case "lists":
                 for (String lid : Store.s(this, "home_lists").split(",")) {
@@ -139,9 +139,22 @@ public class HomeActivity extends Activity {
         search.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0);
         search.setCompoundDrawablePadding(Ui.dp(this, 10));
         search.setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search")));
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView ai = new ImageView(this);
+        ai.setImageResource(R.drawable.ic_sparkle);
+        ai.setBackgroundResource(R.drawable.glass);
+        int pd = Ui.dp(this, 11);
+        ai.setPadding(pd, pd, pd, pd);
+        ai.setContentDescription("¿Qué quieres ver? (IA)");
+        ai.setOnClickListener(v -> startActivity(new Intent(this, AskActivity.class)));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
+        al.leftMargin = Ui.dp(this, 10);
+        bar.addView(ai, al);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), 0);
-        box.addView(search, lp);
+        box.addView(bar, lp);
     }
 
     /** Wide backdrop cards you swipe sideways: the world's top 10 this week. */

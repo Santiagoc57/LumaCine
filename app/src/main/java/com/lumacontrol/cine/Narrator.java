@@ -46,11 +46,12 @@ final class Narrator {
     }
 
     static String text(Context c, JSONObject it) throws Exception {
-        if (!it.optString("why").isEmpty() && it.optInt("whyV") == 2) return it.optString("why");
-        String t = chat(c, "Eres una amiga colombiana apasionada por el cine que convence a un amigo de ver esta película esta noche. Español de Colombia, para leer en voz alta, con emoción genuina. "
-                + "En 4 o 5 frases: engánchalo con lo más poderoso de la película (sin spoilers) y dile por qué no se la puede perder: algo concreto del director, una actuación, una escena o el tono. "
+        if (!it.optString("why").isEmpty() && it.optInt("whyV") == 3) return it.optString("why");
+        String t = chat(c, "Eres una amiga colombiana que le recomienda a un amigo ver esta película esta noche. Español de Colombia, natural y tranquilo, para leer en voz alta. "
+                + "En 4 o 5 frases: cuenta solo la premisa inicial y por qué vale la pena (el director, una actuación, el tono, cómo se siente verla). "
+                + "PROHIBIDO cualquier spoiler: nada de giros, revelaciones, muertes, quién es el culpable, ni nada que pase después del primer acto. Si dudas, no lo digas. "
                 + "Sin listas, sin emojis, sin títulos.", facts(it), false);
-        it.put("why", t).put("whyV", 2);
+        it.put("why", t).put("whyV", 3);
         Store.saveItem(c, it);
         return t;
     }
@@ -61,12 +62,12 @@ final class Narrator {
     }
 
     static File audio(Context c, JSONObject it) throws Exception {
-        File f = new File(c.getCacheDir(), "voz2_" + voice(c) + "_" + Store.key(it).replace(':', '_') + ".mp3");
+        File f = new File(c.getCacheDir(), "voz3_" + voice(c) + "_" + Store.key(it).replace(':', '_') + ".mp3");
         if (f.exists() && f.length() > 0) return f;
         String t = text(c, it);
         JSONObject body = new JSONObject().put("model", Store.s(c, "tts", "gpt-4o-mini-tts")).put("voice", voice(c))
                 .put("input", t).put("response_format", "mp3")
-                .put("instructions", "Voz de mujer colombiana, acento colombiano neutro (bogotano), cálida y cercana, ritmo pausado, como recomendándole una película a un amigo.");
+                .put("speed", 1.2).put("instructions", "Mujer colombiana hablando normal, acento colombiano neutro (bogotano), tono conversacional y relajado, sin dramatizar ni exagerar, ritmo ágil.");
         Store.write(f, Net.req("POST", API + "audio/speech", body.toString(), "Authorization", "Bearer " + key(c)));
         return f;
     }
