@@ -102,8 +102,51 @@ final class Ui {
         return col;
     }
 
+    /** The poster just tapped: the detail grows out of it. */
+    static View lastTap;
+
+    /** Grey box that breathes while its image loads. */
+    static android.animation.ObjectAnimator pulse(View v) {
+        android.animation.ObjectAnimator an = android.animation.ObjectAnimator.ofFloat(v, "alpha", 1f, 0.45f);
+        an.setDuration(700);
+        an.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        an.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        an.start();
+        return an;
+    }
+
+    static void loaded(ImageView iv, android.animation.ObjectAnimator an, Bitmap bm) {
+        an.cancel();
+        iv.setAlpha(1f);
+        if (bm != null) { iv.setImageBitmap(bm); iv.setAlpha(0f); iv.animate().alpha(1f).setDuration(180).start(); }
+    }
+
+    /** Pull down at the top of a scroll view to refresh. */
+    static void pullToRefresh(Activity a, android.widget.ScrollView sv, Runnable go) {
+        final float[] start = {-1};
+        sv.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: start[0] = sv.getScrollY() == 0 ? e.getRawY() : -1; break;
+                case android.view.MotionEvent.ACTION_MOVE: if (sv.getScrollY() > 0) start[0] = -1; break;
+                case android.view.MotionEvent.ACTION_UP:
+                    if (start[0] >= 0 && e.getRawY() - start[0] > dp(a, 140)) {
+                        android.widget.Toast.makeText(a, App.online(a) ? "Actualizando…" : "Sin conexión: mostrando lo guardado", android.widget.Toast.LENGTH_SHORT).show();
+                        go.run();
+                    }
+                    start[0] = -1;
+                    break;
+            }
+            return false;
+        });
+    }
+
     static void open(Activity a, JSONObject it) {
-        a.startActivity(new Intent(a, MainActivity.class).putExtra("item", it.toString()).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        Intent i = new Intent(a, MainActivity.class).putExtra("item", it.toString()).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        View from = lastTap;
+        lastTap = null;
+        if (from != null && from.isAttachedToWindow())
+            a.startActivity(i, android.app.ActivityOptions.makeScaleUpAnimation(from, 0, 0, from.getWidth(), from.getHeight()).toBundle());
+        else a.startActivity(i);
     }
 
     /** Horizontal row of posters with title and score; tap opens the detail. */
@@ -192,10 +235,13 @@ final class Ui {
         TextView y = text(a, it.optString("year"), 11, DIM);
         if (person) y.setGravity(Gravity.CENTER);
         col.addView(y, new LinearLayout.LayoutParams(w, -2));
-        col.setOnClickListener(v -> { if (sel != null && sel.active()) sel.toggle(col, it); else click.accept(it); });
+        col.setOnClickListener(v -> { if (sel != null && sel.active()) sel.toggle(col, it); else { lastTap = fr; click.accept(it); } });
         if (!person) col.setOnLongClickListener(v -> { if (sel == null) return false; sel.toggle(col, it); return true; });
         String path = it.optString("poster");
-        if (!path.isEmpty()) imgs.submit(() -> { Bitmap bm = Img.get(a, path, person ? "w185" : "w342", w); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
+        if (!path.isEmpty()) {
+            android.animation.ObjectAnimator an = pulse(iv);
+            imgs.submit(() -> { Bitmap bm = Img.get(a, path, person ? "w185" : "w342", w); h.post(() -> loaded(iv, an, bm)); });
+        }
         return col;
     }
 

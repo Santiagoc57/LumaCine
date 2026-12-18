@@ -20,7 +20,8 @@ final class Ratings {
         JSONObject d = it.optJSONObject("details");
         String key = Store.s(c, "omdb");
         JSONObject old = it.optJSONObject("ratings");
-        if ((old != null && old.length() > 0) || d == null || key.isEmpty() || d.optString("imdb").isEmpty()) return;
+        boolean stale = old != null && !old.has("imdb") && System.currentTimeMillis() - it.optLong("ratingsAt") > 7 * 86400_000L;
+        if ((old != null && old.length() > 0 && !stale) || (old != null && old.length() == 0 && System.currentTimeMillis() - it.optLong("ratingsAt") < 7 * 86400_000L) || d == null || key.isEmpty() || d.optString("imdb").isEmpty()) return;
         try {
             JSONObject r = new JSONObject(Net.get("https://www.omdbapi.com/?i=" + d.optString("imdb") + "&apikey=" + Net.enc(key)));
             JSONObject out = new JSONObject();
@@ -34,7 +35,7 @@ final class Ratings {
             }
             if (out.length() == 0 && !r.optString("imdbRating").isEmpty() && !"N/A".equals(r.optString("imdbRating")))
                 out.put("imdb", r.optString("imdbRating").replace('.', ','));
-            it.put("ratings", out);
+            it.put("ratings", out).put("ratingsAt", System.currentTimeMillis());
         } catch (Exception ignored) { }
     }
 

@@ -40,6 +40,17 @@ public class HomeActivity extends Activity {
         sv.addView(box);
         root = Ui.withNav(this, sv, "home");
         setContentView(root);
+        if (!BuildConfig.VERSION_NAME.equals(Store.s(this, "news_seen"))) {
+            Store.put(this, "news_seen", BuildConfig.VERSION_NAME);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> { if (!isFinishing()) WidgetSettingsActivity.news(this); }, 1500);
+        }
+        Ui.pullToRefresh(this, sv, () -> {
+            if (App.online(this)) {
+                java.io.File[] fs = getCacheDir().listFiles();
+                if (fs != null) for (java.io.File f : fs) if (f.getName().startsWith("sec_") && System.currentTimeMillis() - f.lastModified() > 5 * 60_000L) f.delete();
+            }
+            build();
+        });
     }
 
     @Override protected void onResume() {
@@ -79,6 +90,11 @@ public class HomeActivity extends Activity {
         box.removeAllViews();
         work.submit(() -> Ui.loadMine(this));
         topBar();
+        if (!App.online(this)) {
+            TextView off = Ui.text(this, "Sin conexión · te muestro lo último guardado", 13, 0xFFFACC15);
+            off.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0);
+            box.addView(off);
+        }
         for (String id : order(this)) if (!hidden(this, id)) add(id);
     }
 

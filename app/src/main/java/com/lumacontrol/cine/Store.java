@@ -70,5 +70,29 @@ final class Store {
 
     static void setMood(Context c, JSONObject it, String m) {
         try { put(c, "moods", new JSONObject(s(c, "moods", "{}")).put(key(it), m).toString()); } catch (Exception ignored) { }
+        try {
+            org.json.JSONArray d = diary(c);
+            for (int i = d.length() - 1; i >= 0; i--) if (d.getJSONObject(i).optString("key").equals(key(it))) { d.getJSONObject(i).put("mood", m); break; }
+            put(c, "diary", d.toString());
+        } catch (Exception ignored) { }
+    }
+
+    // ---------- diary: everything you mark as seen, with date, score, mood, genres, runtime, director ----------
+    static org.json.JSONArray diary(Context c) {
+        try { return new org.json.JSONArray(s(c, "diary", "[]")); } catch (Exception e) { return new org.json.JSONArray(); }
+    }
+
+    static synchronized void logSeen(Context c, JSONObject it, double score) {
+        try {
+            JSONObject d = it.optJSONObject("details");
+            JSONObject e = new JSONObject().put("key", key(it)).put("type", it.optString("type")).put("id", it.optInt("id"))
+                    .put("title", it.optString("title")).put("year", it.optString("year")).put("poster", it.optString("poster"))
+                    .put("backdrop", it.optString("backdrop")).put("genres", it.optJSONArray("genres") == null ? new org.json.JSONArray() : it.optJSONArray("genres"))
+                    .put("date", java.time.LocalDate.now().toString()).put("score", score).put("mood", mood(c, it))
+                    .put("runtime", d == null ? 0 : d.optInt("runtime")).put("director", d == null ? "" : d.optString("director"));
+            org.json.JSONArray a = diary(c);
+            a.put(e);
+            put(c, "diary", a.toString());
+        } catch (Exception ignored) { }
     }
 }

@@ -26,7 +26,7 @@ jobs:
           else
             echo "Sin secreto: se firma con la clave de depuración."
           fi
-      - run: gradle :app:assembleDebug
+      - run: gradle :app:testDebugUnitTest :app:assembleDebug
         env:
           LUMA_KEYSTORE_PASSWORD: ${{ secrets.LUMA_KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v7

@@ -64,6 +64,9 @@ public class LibraryActivity extends Activity {
         row(menu, R.drawable.ic_eye, "Watchlist", ListActivity.of(this, "Watchlist", "acct", "watchlist", ""));
         row(menu, R.drawable.ic_star_w, "Calificadas", ListActivity.of(this, "Calificadas", "rated", "", ""));
         row(menu, R.drawable.ic_heart, "Favoritos", ListActivity.of(this, "Favoritos", "acct", "favorite", ""));
+        row(menu, R.drawable.ic_check, "Diario", new Intent(this, DiaryActivity.class));
+        row(menu, R.drawable.ic_star_w, "Estadísticas y resumen del año", new Intent(this, DiaryActivity.class).putExtra("stats", true));
+        row(menu, R.drawable.ic_calendar, "Calendario de estrenos y capítulos", new Intent(this, CalendarActivity.class));
         row(menu, R.drawable.ic_sparkle, "¿Qué quieres ver? (IA)", new Intent(this, AskActivity.class));
         row(menu, R.drawable.ic_home, "Personalizar el inicio", new Intent(this, HomeSettingsActivity.class));
         row(menu, R.drawable.ic_list, "Importar historial (Letterboxd, IMDb)", new Intent(this, ImportActivity.class));

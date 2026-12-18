@@ -31,6 +31,25 @@ public class WidgetSettingsActivity extends Activity {
         setContentView(sv);
 
         box.addView(Ui.backBar(this, "Opciones"));
+        box.addView(section("Copia de seguridad"));
+        box.addView(link("Guardar una copia (listas elegidas, diario, emojis, opciones)", () -> startActivityForResult(
+                new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                        .putExtra(Intent.EXTRA_TITLE, "luma-cine-" + java.time.LocalDate.now() + ".json"), 21)));
+        box.addView(link("Restaurar una copia", () -> startActivityForResult(
+                new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 22)));
+        box.addView(Ui.text(this, "Las claves (TMDB, OpenAI, OMDb, RapidAPI) y tu sesión no se guardan en la copia: se vuelven a poner en Ajustes.", 12, Ui.DIM));
+
+        box.addView(section("Acerca de"));
+        box.addView(Ui.text(this, "Luma Cine " + BuildConfig.VERSION_NAME, 14, Ui.FG));
+        box.addView(link("Novedades de esta versión", () -> news(this)));
+        java.io.File crash = new java.io.File(getFilesDir(), "crash.txt");
+        if (crash.exists()) box.addView(link("Enviar el último error", () -> {
+            try {
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Error de Luma Cine").putExtra(Intent.EXTRA_TEXT, Store.read(crash)), "Enviar error"));
+            } catch (Exception ignored) { }
+        }));
+
         box.addView(section("Avisos"));
         CheckBox notif = check("Avisarme de capítulos nuevos y estrenos en Colombia", "n_notify", true);
         notif.setOnCheckedChangeListener((x, on) -> { Store.put(this, "n_notify", on ? "1" : "0"); NotifyJob.schedule(this); });
@@ -69,6 +88,55 @@ public class WidgetSettingsActivity extends Activity {
         done.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
         done.setOnClickListener(v -> finish());
         box.addView(done);
+    }
+
+    static final java.util.Set<String> SECRET = new java.util.HashSet<>(java.util.Arrays.asList("tmdb", "openai", "omdb", "rapid", "session", "account", "req_token"));
+
+    TextView link(String t, Runnable go) {
+        TextView v = Ui.text(this, t, 14, Ui.LIVE);
+        v.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        v.setOnClickListener(x -> go.run());
+        return v;
+    }
+
+    static final String NEWS = "• Diario de lo que ves y estadísticas del año, con resumen para compartir\n"
+            + "• Calendario de estrenos y capítulos de tus listas\n"
+            + "• El inicio abre al instante con lo guardado; desliza hacia abajo para actualizar\n"
+            + "• Funciona sin conexión con lo último que cargó\n"
+            + "• Copia de seguridad y envío del último error\n"
+            + "• Las notas de IMDb y Rotten que faltan se vuelven a buscar cada semana";
+
+    static void news(android.app.Activity a) {
+        Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (res != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            if (req == 21) {
+                org.json.JSONObject out = new org.json.JSONObject().put("app", "luma-cine").put("version", BuildConfig.VERSION_NAME);
+                for (java.util.Map.Entry<String, ?> e : Store.p(this).getAll().entrySet())
+                    if (!SECRET.contains(e.getKey()) && e.getValue() instanceof String) out.put(e.getKey(), e.getValue());
+                try (java.io.OutputStream o = getContentResolver().openOutputStream(data.getData())) { o.write(out.toString().getBytes("UTF-8")); }
+                android.widget.Toast.makeText(this, "Copia guardada", android.widget.Toast.LENGTH_SHORT).show();
+            } else if (req == 22) {
+                StringBuilder sb = new StringBuilder();
+                try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getContentResolver().openInputStream(data.getData()), "UTF-8"))) {
+                    String l; while ((l = r.readLine()) != null) sb.append(l);
+                }
+                org.json.JSONObject in = new org.json.JSONObject(sb.toString());
+                if (!"luma-cine".equals(in.optString("app"))) throw new Exception("no es una copia de Luma Cine");
+                android.content.SharedPreferences.Editor ed = Store.p(this).edit();
+                java.util.Iterator<String> it = in.keys();
+                while (it.hasNext()) { String k = it.next(); if (!SECRET.contains(k) && !k.equals("app") && !k.equals("version")) ed.putString(k, in.optString(k)); }
+                ed.putString("home_built", "").apply();
+                android.widget.Toast.makeText(this, "Copia restaurada", android.widget.Toast.LENGTH_SHORT).show();
+                recreate();
+            }
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "No se pudo: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override protected void onPause() { super.onPause(); Store.put(this, "mode", "one"); CineWidget.refresh(this); }

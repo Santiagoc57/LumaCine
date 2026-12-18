@@ -167,6 +167,7 @@ final class Tmdb {
                         new JSONObject().put("media_id", id).toString());
             } catch (Exception e) { problems.append(" quitar de ").append(listName(c, l)); }
         }
+        Store.logSeen(c, it, score);
         Set<String> seen = seen(c);
         seen.add(Store.key(it));
         seen.remove("");
@@ -351,13 +352,20 @@ final class Tmdb {
     }
 
     /** A home-screen row from any TMDB listing path, cached 6 h. type "" = read media_type from each result. */
+    static final java.util.concurrent.ExecutorService REFRESH = java.util.concurrent.Executors.newSingleThreadExecutor();
+
     static List<JSONObject> section(Context c, String name, String path, String type) {
         java.io.File f = new java.io.File(c.getCacheDir(), "sec_" + name + ".json");
         List<JSONObject> out = new ArrayList<>();
         try {
             String body;
-            if (f.exists() && System.currentTimeMillis() - f.lastModified() < 6 * 3600_000L) body = Store.read(f);
-            else { body = Net.get(url(c, path)); Store.write(f, body); }
+            long age = f.exists() ? System.currentTimeMillis() - f.lastModified() : Long.MAX_VALUE;
+            if (age < 6 * 3600_000L) body = Store.read(f);
+            else if (f.exists()) {
+                // show what we have right away; refresh it in the background for next time (or keep it if offline)
+                body = Store.read(f);
+                REFRESH.submit(() -> { try { Store.write(f, Net.get(url(c, path))); } catch (Exception ignored) { } });
+            } else { body = Net.get(url(c, path)); Store.write(f, body); }
             JSONArray res = new JSONObject(body).optJSONArray("results");
             if (res != null) for (int i = 0; i < res.length(); i++) {
                 JSONObject x = res.getJSONObject(i);

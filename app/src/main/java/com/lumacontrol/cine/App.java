@@ -1,0 +1,28 @@
+package com.lumacontrol.cine;
+
+import android.app.Application;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+
+/** Keeps the last crash (time, screen, stack) in files/crash.txt so it can be sent from Opciones. */
+public class App extends Application {
+    @Override public void onCreate() {
+        super.onCreate();
+        Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                StringWriter sw = new StringWriter();
+                e.printStackTrace(new PrintWriter(sw));
+                String head = "Luma Cine " + BuildConfig.VERSION_NAME + " · " + new java.util.Date() + " · Android " + android.os.Build.VERSION.RELEASE + " · " + android.os.Build.MODEL + "\n\n";
+                Store.write(new java.io.File(getFilesDir(), "crash.txt"), head + sw);
+            } catch (Throwable ignored) { }
+            if (prev != null) prev.uncaughtException(t, e);
+        });
+    }
+
+    static boolean online(android.content.Context c) {
+        android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+        android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+        return nc != null && nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+}
