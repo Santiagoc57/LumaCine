@@ -231,7 +231,10 @@ public class HomeActivity extends Activity {
                     t.setMaxLines(1);
                     t.setEllipsize(android.text.TextUtils.TruncateAt.END);
                     txt.addView(t);
-                    txt.addView(Ui.text(this, it.optString("year") + (it.optDouble("tmdbVote", 0) > 0 ? "  ·  " + Ui.num(it.optDouble("tmdbVote")) : ""), 12, Ui.SOFT));
+                    TextView sub = Ui.text(this, it.optString("year"), 12, Ui.SOFT);
+                    txt.addView(sub);
+                    // the score is already in the corner; here, how long it is
+                    imgs.submit(() -> { int m = Tmdb.minutes(this, it.optInt("id")); if (m > 0) h.post(() -> sub.setText(it.optString("year") + "  ·  " + m + " min")); });
                     card.addView(txt, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
                     Ui.decorate(this, card, it);
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, hh);

@@ -9,27 +9,27 @@
         android:paddingLeft="14dp" android:paddingRight="96dp" android:paddingBottom="10dp">
         <LinearLayout android:id="@+id/w_rates" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="3dp">
             <LinearLayout android:id="@+id/w_c_tmdb" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical"
-                android:gravity="center_horizontal" android:layout_marginRight="12dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="18dp" android:gravity="center" android:text="TMDB" android:includeFontPadding="false" android:paddingLeft="5dp" android:paddingRight="5dp" android:textSize="10sp" android:textStyle="bold" android:textColor="#FF90CEA1" android:background="@drawable/badge_tmdb"/>
+                android:gravity="center_horizontal" android:layout_marginRight="8dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="13dp" android:gravity="center" android:text="TMDB" android:includeFontPadding="false" android:paddingLeft="3.5dp" android:paddingRight="3.5dp" android:textSize="7sp" android:textStyle="bold" android:textColor="#FF90CEA1" android:background="@drawable/badge_tmdb"/>
                 <TextView android:id="@+id/w_n_tmdb" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/fg"
-                    android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6"/>
+                    android:textSize="9sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6"/>
             </LinearLayout>
             <LinearLayout android:id="@+id/w_c_imdb" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical"
-                android:gravity="center_horizontal" android:layout_marginRight="12dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="18dp" android:gravity="center" android:text="IMDb" android:includeFontPadding="false" android:paddingLeft="5dp" android:paddingRight="5dp" android:textSize="10sp" android:textStyle="bold" android:textColor="#FF000000" android:background="@drawable/badge_imdb"/>
+                android:gravity="center_horizontal" android:layout_marginRight="8dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="13dp" android:gravity="center" android:text="IMDb" android:includeFontPadding="false" android:paddingLeft="3.5dp" android:paddingRight="3.5dp" android:textSize="7sp" android:textStyle="bold" android:textColor="#FF000000" android:background="@drawable/badge_imdb"/>
                 <TextView android:id="@+id/w_n_imdb" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/fg"
-                    android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6"/>
+                    android:textSize="9sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6"/>
             </LinearLayout>
             <LinearLayout android:id="@+id/w_c_rt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical"
-                android:gravity="center_horizontal" android:layout_marginRight="12dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="18dp" android:gravity="center" android:text="🍅" android:includeFontPadding="false" android:textSize="14sp" android:textColor="@color/fg"/>
+                android:gravity="center_horizontal" android:layout_marginRight="8dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="13dp" android:gravity="center" android:text="🍅" android:includeFontPadding="false" android:textSize="10sp" android:textColor="@color/fg"/>
                 <TextView android:id="@+id/w_n_rt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/fg"
-                    android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6"/>
+                    android:textSize="9sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6"/>
             </LinearLayout>
             <LinearLayout android:id="@+id/w_c_fa" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal">
-                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_fa" android:tint="#FF3B82F6"/>
+                <ImageView android:layout_width="13dp" android:layout_height="13dp" android:src="@drawable/ic_fa" android:tint="#FF3B82F6"/>
                 <TextView android:id="@+id/w_n_fa" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/fg"
-                    android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6"/>
+                    android:textSize="9sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:shadowColor="#CC000000" android:shadowRadius="6"/>
             </LinearLayout>
         </LinearLayout>
         <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"

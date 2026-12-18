@@ -184,6 +184,17 @@ final class Tmdb {
         try { return System.currentTimeMillis() - Long.parseLong(Store.s(c, "synced", "0")) > 6 * 3600_000L; } catch (Exception e) { return true; }
     }
 
+    /** Only a film's length, remembered; 0 if TMDB doesn't know it yet. */
+    static int minutes(Context c, int id) {
+        java.io.File f = new java.io.File(c.getCacheDir(), "min_" + id);
+        try {
+            if (f.exists()) return Integer.parseInt(Store.read(f).trim());
+            int m = get(c, "/movie/" + id).optInt("runtime", 0);
+            if (m > 0) Store.write(f, String.valueOf(m));
+            return m;
+        } catch (Exception e) { return 0; }
+    }
+
     /** Runtime, director, cast, IMDb id and where to watch it, fetched once per title. */
     static void details(Context c, JSONObject it) throws Exception {
         JSONObject have = it.optJSONObject("details");
