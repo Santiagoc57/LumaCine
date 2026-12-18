@@ -186,12 +186,12 @@ final class Tmdb {
     /** Runtime, director, cast, IMDb id and where to watch it, fetched once per title. */
     static void details(Context c, JSONObject it) throws Exception {
         JSONObject have = it.optJSONObject("details");
-        if (have != null && have.optInt("v") >= 5) return;
+        if (have != null && have.optInt("v") >= 6) return;
         String type = it.getString("type");
         boolean movie = type.equals("movie");
         JSONObject d = get(c, "/" + type + "/" + it.getInt("id") + "?append_to_response=credits,watch/providers,external_ids,videos,release_dates,recommendations&include_video_language=es,en,null");
         JSONObject out = new JSONObject();
-        out.put("v", 5);
+        out.put("v", 6);
         int rt = movie ? d.optInt("runtime", 0) : 0;
         if (!movie) { JSONArray e = d.optJSONArray("episode_run_time"); if (e != null && e.length() > 0) rt = e.optInt(0); }
         out.put("runtime", rt);
@@ -303,6 +303,7 @@ final class Tmdb {
         if (cc != null) { addProv(prov, cc.optJSONArray("flatrate"), "incluida"); addProv(prov, cc.optJSONArray("rent"), "alquiler"); addProv(prov, cc.optJSONArray("buy"), "compra"); }
         out.put("providers", prov);
         out.put("provLink", cc == null ? "" : s(cc, "link"));
+        latinize(c, out);
         it.put("details", out);
         if (it.optString("overview").isEmpty()) it.put("overview", s(d, "overview"));
         if (it.optString("backdrop").isEmpty()) it.put("backdrop", s(d, "backdrop_path"));
@@ -449,6 +450,107 @@ final class Tmdb {
         }
         Collections.shuffle(out, new Random(java.time.LocalDate.now().toEpochDay()));
         return out.subList(0, Math.min(20, out.size()));
+    }
+
+    // ---------- names in Latin letters (나홍진 → Na Hong-jin) ----------
+    static boolean latin(String n) {
+        for (int i = 0; i < n.length(); i++) {
+            char ch = n.charAt(i);
+            if (Character.isLetter(ch) && Character.UnicodeScript.of(ch) != Character.UnicodeScript.LATIN) return false;
+        }
+        return true;
+    }
+
+    static String latinName(Context c, int id, String name) {
+        if (id <= 0 || latin(name)) return name;
+        String k = "latin_" + id, cached = Store.s(c, k);
+        if (!cached.isEmpty()) return cached;
+        String best = name;
+        try {
+            JSONObject p = new JSONObject(Net.get(API + "/person/" + id + "?api_key=" + Store.s(c, "tmdb") + "&language=en-US"));
+            if (latin(s(p, "name"))) best = s(p, "name");
+            else {
+                JSONArray aka = p.optJSONArray("also_known_as");
+                if (aka != null) for (int i = 0; i < aka.length(); i++) if (latin(aka.optString(i)) && !aka.optString(i).isEmpty()) { best = aka.optString(i); break; }
+            }
+        } catch (Exception ignored) { }
+        Store.put(c, k, best);
+        return best;
+    }
+
+    static void latinize(Context c, JSONObject out) throws JSONException {
+        String dir = out.optString("director");
+        for (String key : new String[]{"crew", "people"}) {
+            JSONArray a = out.optJSONArray(key);
+            if (a == null) continue;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject x = a.getJSONObject(i);
+                String n = x.optString("name");
+                if (latin(n)) continue;
+                String l = latinName(c, x.optInt("id"), n);
+                x.put("name", l);
+                dir = dir.replace(n, l);
+            }
+        }
+        out.put("director", dir);
+    }
+
+    // ---------- lists ----------
+    static String createList(Context c, String name, String desc) throws Exception {
+        JSONObject r = new JSONObject(Net.post(url(c, "/list?session_id=" + Store.s(c, "session")),
+                new JSONObject().put("name", name).put("description", desc).put("language", "es").toString()));
+        lists(c);
+        return r.optString("list_id");
+    }
+
+    static JSONObject listInfo(Context c, String id) {
+        try { return get(c, "/list/" + id + "?session_id=" + Store.s(c, "session")); } catch (Exception e) { return new JSONObject(); }
+    }
+
+    // ---------- people search, rating, import ----------
+    static List<JSONObject> searchPeople(Context c, String q) {
+        List<JSONObject> out = new ArrayList<>();
+        try {
+            JSONArray a = get(c, "/search/person?query=" + Net.enc(q)).optJSONArray("results");
+            if (a != null) for (int i = 0; i < Math.min(10, a.length()); i++) out.add(a.getJSONObject(i));
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    static void rate(Context c, String type, int id, double score) throws Exception {
+        Net.post(url(c, "/" + type + "/" + id + "/rating?session_id=" + Store.s(c, "session")), new JSONObject().put("value", score).toString());
+    }
+
+    static JSONObject byImdb(Context c, String imdb) {
+        try {
+            JSONObject r = get(c, "/find/" + imdb + "?external_source=imdb_id");
+            JSONArray m = r.optJSONArray("movie_results"), t = r.optJSONArray("tv_results");
+            if (m != null && m.length() > 0) return item("movie", m.getJSONObject(0));
+            if (t != null && t.length() > 0) return item("tv", t.getJSONObject(0));
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    static JSONObject byTitle(Context c, String title, String year) {
+        try {
+            JSONArray a = get(c, "/search/movie?query=" + Net.enc(title) + (year.isEmpty() ? "" : "&year=" + year)).optJSONArray("results");
+            if (a != null && a.length() > 0) return item("movie", a.getJSONObject(0));
+            a = get(c, "/search/tv?query=" + Net.enc(title) + (year.isEmpty() ? "" : "&first_air_date_year=" + year)).optJSONArray("results");
+            if (a != null && a.length() > 0) return item("tv", a.getJSONObject(0));
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    /** Streaming platforms (subscription) in your country right now. */
+    static List<String> flatrateNow(Context c, JSONObject it) {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONObject r = get(c, "/" + it.optString("type") + "/" + it.optInt("id") + "/watch/providers").optJSONObject("results");
+            JSONObject cc = r == null ? null : r.optJSONObject(Store.s(c, "country", "CO").toUpperCase(Locale.ROOT));
+            JSONArray f = cc == null ? null : cc.optJSONArray("flatrate");
+            if (f != null) for (int i = 0; i < f.length(); i++) { String n = f.getJSONObject(i).optString("provider_name"); if (!n.toLowerCase().contains("channel")) out.add(n); }
+        } catch (Exception ignored) { }
+        return out;
     }
 
     static String acct(Context c, String what) { return "/account/" + Store.s(c, "account") + "/" + what + "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc"; }

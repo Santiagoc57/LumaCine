@@ -78,6 +78,22 @@ public class NotifyJob extends JobService {
                 post(c, it, it.optString("title"), "Hoy se estrena en Colombia (" + r.optString("kind").toLowerCase() + ")");
             }
         }
+        // pending titles that just arrived on a streaming platform in Colombia (40 per run, rotating)
+        List<JSONObject> l = Store.list(c);
+        int start = 0;
+        try { start = Integer.parseInt(Store.s(c, "prov_off", "0")); } catch (Exception ignored) { }
+        for (int i = 0; i < Math.min(40, l.size()); i++) {
+            JSONObject it = l.get((start + i) % l.size());
+            String pk = "prov_" + Store.key(it), before = Store.s(c, pk);
+            List<String> now = Tmdb.flatrateNow(c, it);
+            String joined = android.text.TextUtils.join("|", now);
+            if (!before.isEmpty()) for (String n : now) if (!("|" + before + "|").contains("|" + n + "|") && !"-".equals(n)) {
+                post(c, it, it.optString("title"), "Ya está en " + n);
+                break;
+            }
+            Store.put(c, pk, joined.isEmpty() ? "-" : joined);
+        }
+        if (!l.isEmpty()) Store.put(c, "prov_off", String.valueOf((start + 40) % l.size()));
         Store.put(c, "notified", android.text.TextUtils.join(",", keep));
     }
 

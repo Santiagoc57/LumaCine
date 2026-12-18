@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.top_search).setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search")));
         findViewById(R.id.fab).setOnClickListener(v -> toggleFab());
         findViewById(R.id.fab_shade).setOnClickListener(v -> toggleFab());
+        findViewById(R.id.m_share).setOnClickListener(v -> { toggleFab(); if (cur != null) ShareCard.share(this, cur); });
         findViewById(R.id.m_list).setOnClickListener(v -> { toggleFab(); if (cur != null) pickList(cur); });
         findViewById(R.id.m_fav).setOnClickListener(v -> { toggleFab(); toggleFlag(true); });
         findViewById(R.id.m_watch).setOnClickListener(v -> { toggleFab(); toggleFlag(false); });

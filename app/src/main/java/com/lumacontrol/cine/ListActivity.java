@@ -33,6 +33,7 @@ public class ListActivity extends Activity {
     GridLayout grid;
     android.widget.FrameLayout root;
     int filter = 0, dsort = 0;
+    int person = 0; String personName = ""; java.util.Set<String> personKeys = new java.util.HashSet<>();
     final java.util.Set<Integer> genres = new java.util.TreeSet<>();
     static final String[] DSORT = {"Popularidad", "Fecha de estreno", "Valoración", "Número de votos", "Recaudación", "Alfabético"};
     static final String[] DSORT_KEY = {"popularity.desc", "primary_release_date.desc", "vote_average.desc", "vote_count.desc", "revenue.desc", "title.asc"};
@@ -97,6 +98,7 @@ public class ListActivity extends Activity {
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         }
         box.addView(bar);
+        if ("list".equals(src)) listHeader(box, getIntent().getStringExtra("path"));
 
         if (!search && !"people".equals(src)) {
             HorizontalScrollView hs = new HorizontalScrollView(this);
@@ -183,6 +185,10 @@ public class ListActivity extends Activity {
                     .setItems(withRelevance(), (d, w) -> { sort = w - 1; render(); })
                     .show());
         }
+        pill(person > 0 ? "👤 " + personName + "  ✕" : "👤 Actor o director  ▾", person > 0, v -> {
+            if (person > 0) { person = 0; personName = ""; personKeys.clear(); if (discover()) reload(); else render(); return; }
+            askPerson();
+        });
         pill("Géneros" + (genres.isEmpty() ? "" : " · " + genres.size()) + "  ▾", !genres.isEmpty(), v -> {
             boolean[] on = new boolean[GID.length];
             for (int i = 0; i < GID.length; i++) on[i] = genres.contains(GID[i]);
@@ -222,13 +228,102 @@ public class ListActivity extends Activity {
     }
 
     /** Re-asks TMDB with the chosen order and genres (server-side, so it covers everything, not just what's loaded). */
+    /** Big cover for a list: backdrop of its first titles, name, description and «show on home». */
+    void listHeader(LinearLayout box, String id) {
+        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+        ImageView img = new ImageView(this);
+        img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        f.addView(img, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(this);
+        shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xEE0B0B0C}));
+        f.addView(shade, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        LinearLayout txt = new LinearLayout(this);
+        txt.setOrientation(LinearLayout.VERTICAL);
+        txt.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 14));
+        TextView name = Ui.bold(this, getIntent().getStringExtra("title"), 26);
+        TextView desc = Ui.text(this, "", 13, Ui.SOFT);
+        desc.setMaxLines(3);
+        txt.addView(name);
+        txt.addView(desc);
+        android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        f.addView(txt, tl);
+        android.graphics.drawable.GradientDrawable clip = Ui.round(Ui.CARD, Ui.dp(this, 18));
+        f.setBackground(clip);
+        f.setClipToOutline(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 200));
+        lp.topMargin = Ui.dp(this, 10);
+        box.addView(f, lp);
+        java.util.Set<String> onHome = new java.util.HashSet<>(java.util.Arrays.asList(Store.s(this, "home_lists").split(",")));
+        TextView pin = Ui.text(this, onHome.contains(id) ? "✓ En el inicio" : "＋ Mostrar en el inicio", 13, Ui.LIVE);
+        pin.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), 0, 0);
+        pin.setOnClickListener(v -> {
+            java.util.Set<String> cur = new java.util.LinkedHashSet<>(java.util.Arrays.asList(Store.s(this, "home_lists").split(",")));
+            cur.remove("");
+            if (!cur.remove(id)) cur.add(id);
+            Store.put(this, "home_lists", android.text.TextUtils.join(",", cur));
+            Store.put(this, "home_built", "");
+            pin.setText(cur.contains(id) ? "✓ En el inicio" : "＋ Mostrar en el inicio");
+        });
+        box.addView(pin);
+        work.submit(() -> {
+            JSONObject info = Tmdb.listInfo(this, id);
+            String bd = info.optString("backdrop_path");
+            org.json.JSONArray it = info.optJSONArray("items");
+            if (bd.isEmpty() && it != null) for (int i = 0; i < it.length() && bd.isEmpty(); i++) bd = it.optJSONObject(i).optString("backdrop_path");
+            android.graphics.Bitmap b = Img.get(this, bd, "w1280", 1080);
+            String d = info.optString("description");
+            h.post(() -> { if (b != null) img.setImageBitmap(b); desc.setText(d); desc.setVisibility(d.isEmpty() ? View.GONE : View.VISIBLE); });
+        });
+    }
+
+    void askPerson() {
+        EditText q = new EditText(this);
+        q.setHint("Ej: Nolan, Song Kang-ho…");
+        q.setTextColor(Ui.FG);
+        q.setHintTextColor(Ui.DIM);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Filtrar por actor o director")
+                .setView(q)
+                .setPositiveButton("Buscar", (d, w) -> work.submit(() -> {
+                    List<JSONObject> ppl = Tmdb.searchPeople(this, q.getText().toString().trim());
+                    h.post(() -> {
+                        if (ppl.isEmpty()) { count.setText("No encontré a esa persona"); return; }
+                        String[] names = new String[ppl.size()];
+                        for (int i = 0; i < names.length; i++) names[i] = ppl.get(i).optString("name") + "  ·  " + ppl.get(i).optString("known_for_department").replace("Acting", "Actuación").replace("Directing", "Dirección").replace("Writing", "Guion");
+                        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                                .setItems(names, (d2, w2) -> pickPerson(ppl.get(w2))).show();
+                    });
+                }))
+                .show();
+    }
+
+    void pickPerson(JSONObject pp) {
+        count.setText("Filtrando…");
+        work.submit(() -> {
+            java.util.Set<String> keys = new java.util.HashSet<>();
+            try {
+                JSONObject cr = Tmdb.get(this, "/person/" + pp.optInt("id") + "/combined_credits");
+                for (String k : new String[]{"cast", "crew"}) {
+                    org.json.JSONArray a = cr.optJSONArray(k);
+                    if (a != null) for (int i = 0; i < a.length(); i++) { JSONObject x = a.getJSONObject(i); keys.add(x.optString("media_type") + ":" + x.optInt("id")); }
+                }
+            } catch (Exception ignored) { }
+            h.post(() -> {
+                person = pp.optInt("id"); personName = Tmdb.latin(pp.optString("name")) ? pp.optString("name") : Tmdb.latinName(this, person, pp.optString("name"));
+                personKeys = keys;
+                if (discover()) reload(); else render();
+            });
+        });
+    }
+
     void reload() {
         String base = getIntent().getStringExtra("path").replaceAll("[&?]sort_by=[^&]*", "").replaceAll("[&?]with_genres=[^&]*", "");
         String key = DSORT_KEY[dsort];
         if (key.equals("primary_release_date.desc") && base.contains("/tv")) key = "first_air_date.desc";
         if (key.equals("title.asc") && base.contains("/tv")) key = "name.asc";
         String path = base + (base.contains("?") ? "&" : "?") + "sort_by=" + key + (key.startsWith("vote_average") ? "&vote_count.gte=300" : "")
-                + (genres.isEmpty() ? "" : "&with_genres=" + android.text.TextUtils.join("|", genres));
+                + (genres.isEmpty() ? "" : "&with_genres=" + android.text.TextUtils.join("|", genres))
+                + (person > 0 && !base.contains("/tv") ? "&with_people=" + person : "");
         String type = getIntent().getStringExtra("type");
         count.setText("Cargando…");
         buildSorts();
@@ -239,6 +334,7 @@ public class ListActivity extends Activity {
     }
 
     boolean passes(JSONObject x) {
+        if (person > 0 && !(discover() && !getIntent().getStringExtra("path").contains("/tv")) && !personKeys.contains(Store.key(x))) return false;
         if (!discover() && !genres.isEmpty()) { boolean any = false; for (int g : genres) if (Pick.has(x, g)) any = true; if (!any) return false; }
         switch (filter) {
             case 1: return !Pick.tv(x);

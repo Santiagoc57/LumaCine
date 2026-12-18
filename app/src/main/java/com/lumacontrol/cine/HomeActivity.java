@@ -53,38 +53,79 @@ public class HomeActivity extends Activity {
         try { NotifyJob.schedule(this); } catch (Exception ignored) { }
         if (!Tmdb.connected(this)) { startActivity(new Intent(this, MainActivity.class)); finish(); return; }
         long now = System.currentTimeMillis();
-        if (built == 0 || now - built > 30 * 60_000L || box.getChildCount() == 0) { built = now; build(); }
+        if (built == 0 || now - built > 30 * 60_000L || box.getChildCount() == 0 || Store.s(this, "home_built").isEmpty()) { built = now; Store.put(this, "home_built", "1"); build(); }
     }
 
     @Override protected void onDestroy() { work.shutdownNow(); imgs.shutdownNow(); super.onDestroy(); }
+
+    /** Every home section: id, name, how to add it. Order and visibility come from «Personalizar el inicio». */
+    static final String[][] SECTIONS = {
+            {"top", "Top estrenos en el mundo"}, {"ask", "¿Qué quieres ver? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
+            {"pending", "Pendientes por ver"}, {"foryou", "Para ti"}, {"cines", "En cines en Colombia"}, {"soon", "Próximamente en cines"},
+            {"newplat", "Nuevo en plataformas"}, {"newtv", "Series nuevas en plataformas"}, {"rated", "Las que calificaste"},
+            {"docs", "Mejores documentales"}, {"besttv", "Mejores series"}, {"bestmv", "Mejores películas"},
+            {"box", "Éxitos de taquilla del año"}, {"month", "Lo más visto del mes"}};
+
+    static List<String> order(android.content.Context c) {
+        List<String> out = new ArrayList<>();
+        for (String id : Store.s(c, "home_order").split(",")) if (!id.isEmpty()) out.add(id);
+        for (String[] s : SECTIONS) if (!out.contains(s[0])) out.add(s[0]);
+        return out;
+    }
+
+    static boolean hidden(android.content.Context c, String id) { return ("," + Store.s(c, "home_hidden") + ",").contains("," + id + ","); }
 
     void build() {
         box.removeAllViews();
         work.submit(() -> Ui.loadMine(this));
         topBar();
+        for (String id : order(this)) if (!hidden(this, id)) add(id);
+    }
+
+    void add(String id) {
         String region = Store.s(this, "country", "CO");
         String today = LocalDate.now().toString();
-        carousel("Top estrenos en el mundo", "/trending/movie/week");
-        tonight();
-        row("Pendientes por ver", null, () -> {
-            List<JSONObject> mine = new ArrayList<>(Store.list(this));
-            Collections.shuffle(mine, new Random(LocalDate.now().toEpochDay()));
-            return mine.subList(0, Math.min(20, mine.size()));
-        }, ListActivity.of(this, "Pendientes por ver", "mine", "", ""));
-        row("Para ti", null, () -> Tmdb.forYou(this), null);
-        sec("En cines en Colombia", "/movie/now_playing?region=" + region, "movie");
-        sec("Próximamente en cines", "/movie/upcoming?region=" + region, "movie");
-        sec("Nuevo en plataformas", "/discover/movie?watch_region=" + region + "&with_watch_monetization_types=flatrate&sort_by=popularity.desc&primary_release_date.gte="
-                + LocalDate.now().minusDays(240) + "&primary_release_date.lte=" + today, "movie");
-        sec("Series nuevas en plataformas", "/discover/tv?watch_region=" + region + "&with_watch_monetization_types=flatrate&sort_by=popularity.desc&first_air_date.gte="
-                + LocalDate.now().minusDays(365), "tv");
-        row("Las que calificaste", null, () -> Tmdb.rated(this), ListActivity.of(this, "Las que calificaste", "rated", "", ""));
-        sec("Mejores documentales", "/discover/movie?with_genres=99&sort_by=vote_average.desc&vote_count.gte=400", "movie");
-        sec("Mejores series", "/tv/top_rated", "tv");
-        sec("Mejores películas", "/movie/top_rated", "movie");
         int y = LocalDate.now().getYear();
-        sec("Éxitos de taquilla " + y, "/discover/movie?sort_by=revenue.desc&primary_release_year=" + y, "movie");
-        sec("Lo más visto del mes", "/discover/movie?sort_by=popularity.desc&primary_release_date.gte=" + LocalDate.now().minusDays(30) + "&primary_release_date.lte=" + today, "movie");
+        switch (id) {
+            case "top": carousel("Top estrenos en el mundo", "/trending/movie/week"); break;
+            case "ask": askPill(); break;
+            case "tonight": tonight(); break;
+            case "lists":
+                for (String lid : Store.s(this, "home_lists").split(",")) {
+                    if (lid.isEmpty()) continue;
+                    String n = Tmdb.listName(this, lid);
+                    row(n, null, () -> Tmdb.listItems(this, lid, 1), ListActivity.of(this, n, "list", lid, ""));
+                }
+                break;
+            case "pending": row("Pendientes por ver", null, () -> {
+                List<JSONObject> mine = new ArrayList<>(Store.list(this));
+                Collections.shuffle(mine, new Random(LocalDate.now().toEpochDay()));
+                return mine.subList(0, Math.min(20, mine.size()));
+            }, ListActivity.of(this, "Pendientes por ver", "mine", "", "")); break;
+            case "foryou": row("Para ti", null, () -> Tmdb.forYou(this), null); break;
+            case "cines": sec("En cines en Colombia", "/movie/now_playing?region=" + region, "movie"); break;
+            case "soon": sec("Próximamente en cines", "/movie/upcoming?region=" + region, "movie"); break;
+            case "newplat": sec("Nuevo en plataformas", "/discover/movie?watch_region=" + region + "&with_watch_monetization_types=flatrate&sort_by=popularity.desc&primary_release_date.gte="
+                    + LocalDate.now().minusDays(240) + "&primary_release_date.lte=" + today, "movie"); break;
+            case "newtv": sec("Series nuevas en plataformas", "/discover/tv?watch_region=" + region + "&with_watch_monetization_types=flatrate&sort_by=popularity.desc&first_air_date.gte="
+                    + LocalDate.now().minusDays(365), "tv"); break;
+            case "rated": row("Las que calificaste", null, () -> Tmdb.rated(this), ListActivity.of(this, "Las que calificaste", "rated", "", "")); break;
+            case "docs": sec("Mejores documentales", "/discover/movie?with_genres=99&sort_by=vote_average.desc&vote_count.gte=400", "movie"); break;
+            case "besttv": sec("Mejores series", "/tv/top_rated", "tv"); break;
+            case "bestmv": sec("Mejores películas", "/movie/top_rated", "movie"); break;
+            case "box": sec("Éxitos de taquilla " + y, "/discover/movie?sort_by=revenue.desc&primary_release_year=" + y, "movie"); break;
+            case "month": sec("Lo más visto del mes", "/discover/movie?sort_by=popularity.desc&primary_release_date.gte=" + LocalDate.now().minusDays(30) + "&primary_release_date.lte=" + today, "movie"); break;
+        }
+    }
+
+    void askPill() {
+        TextView t = Ui.text(this, "✨  ¿Qué quieres ver hoy? Cuéntale a la IA", 14, Ui.FG);
+        t.setBackground(Ui.round(0xFF14532D, Ui.dp(this, 22)));
+        t.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
+        t.setOnClickListener(v -> startActivity(new Intent(this, AskActivity.class)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), 0);
+        box.addView(t, lp);
     }
 
     void sec(String name, String path, String type) {
@@ -256,9 +297,43 @@ public class HomeActivity extends Activity {
             if (items == null || items.isEmpty()) return;
             h.post(() -> {
                 header(sec, name, more);
-                sec.addView(Ui.posterRow(this, imgs, h, items, 112, it -> Ui.go(this, it)));
+                String design = Store.s(this, "home_design", "normal");
+                if (design.equals("wide")) sec.addView(wideRow(items));
+                else sec.addView(Ui.posterRow(this, imgs, h, items, design.equals("big") ? 140 : design.equals("small") ? 92 : 112, it -> Ui.go(this, it)));
                 sec.setVisibility(View.VISIBLE);
             });
         });
+    }
+
+    /** «Ancho» design: backdrop cards with the title, like the top-10 row. */
+    View wideRow(List<JSONObject> items) {
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = new LinearLayout(this);
+        r.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 8), 0);
+        hs.addView(r);
+        int w = Ui.dp(this, 240), hh = Ui.dp(this, 135);
+        for (JSONObject it : items) {
+            android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+            f.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 12)));
+            f.setClipToOutline(true);
+            ImageView img = new ImageView(this);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            f.addView(img, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            View sh = new View(this);
+            sh.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xDD000000}));
+            f.addView(sh, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            TextView t = Ui.bold(this, it.optString("title"), 14);
+            t.setMaxLines(1);
+            t.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), Ui.dp(this, 8));
+            f.addView(t, new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM));
+            f.setOnClickListener(v -> Ui.go(this, it));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, hh);
+            lp.rightMargin = Ui.dp(this, 10);
+            r.addView(f, lp);
+            String bd = it.optString("backdrop").isEmpty() ? it.optString("poster") : it.optString("backdrop");
+            imgs.submit(() -> { android.graphics.Bitmap b = Img.get(this, bd, "w780", 480); h.post(() -> { if (b != null) img.setImageBitmap(b); }); });
+        }
+        return hs;
     }
 }

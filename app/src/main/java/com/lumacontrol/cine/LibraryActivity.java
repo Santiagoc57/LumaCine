@@ -64,6 +64,9 @@ public class LibraryActivity extends Activity {
         row(menu, R.drawable.ic_eye, "Watchlist", ListActivity.of(this, "Watchlist", "acct", "watchlist", ""));
         row(menu, R.drawable.ic_star_w, "Calificadas", ListActivity.of(this, "Calificadas", "rated", "", ""));
         row(menu, R.drawable.ic_heart, "Favoritos", ListActivity.of(this, "Favoritos", "acct", "favorite", ""));
+        row(menu, R.drawable.ic_sparkle, "¿Qué quieres ver? (IA)", new Intent(this, AskActivity.class));
+        row(menu, R.drawable.ic_home, "Personalizar el inicio", new Intent(this, HomeSettingsActivity.class));
+        row(menu, R.drawable.ic_list, "Importar historial (Letterboxd, IMDb)", new Intent(this, ImportActivity.class));
         row(menu, R.drawable.ic_tv, "Opciones (esta noche y widgets)", new Intent(this, WidgetSettingsActivity.class));
         row(menu, R.drawable.ic_person, "Personas populares", ListActivity.of(this, "Personas populares", "people", "/person/popular", ""));
 
@@ -82,6 +85,10 @@ public class LibraryActivity extends Activity {
         lh.setPadding(Ui.dp(this, 20), Ui.dp(this, 26), 0, Ui.dp(this, 10));
         box.addView(lh);
         LinearLayout lists = card();
+        TextView mk = Ui.text(this, "＋  Crear una lista", 15, Ui.LIVE);
+        mk.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), 0, Ui.dp(this, 14));
+        mk.setOnClickListener(v -> createList());
+        lists.addView(mk);
         try {
             JSONArray a = new JSONArray(Store.s(this, "lists_json", "[]"));
             for (int i = 0; i < a.length(); i++) {
@@ -89,6 +96,27 @@ public class LibraryActivity extends Activity {
                 row(lists, R.drawable.ic_list, l.optString("name") + "   " + l.optInt("count"), ListActivity.of(this, l.optString("name"), "list", l.optString("id"), ""));
             }
         } catch (Exception ignored) { }
+    }
+
+    void createList() {
+        LinearLayout f = new LinearLayout(this);
+        f.setOrientation(LinearLayout.VERTICAL);
+        f.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
+        android.widget.EditText n = new android.widget.EditText(this), d = new android.widget.EditText(this);
+        n.setHint("Nombre (ej: Navidad, Harry Potter)");
+        d.setHint("Descripción (opcional)");
+        for (android.widget.EditText e : new android.widget.EditText[]{n, d}) { e.setTextColor(Ui.FG); e.setHintTextColor(Ui.DIM); f.addView(e); }
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Nueva lista")
+                .setView(f)
+                .setPositiveButton("Crear", (x, w) -> new Thread(() -> {
+                    try {
+                        String id = Tmdb.createList(this, n.getText().toString().trim(), d.getText().toString().trim());
+                        runOnUiThread(() -> { startActivity(ListActivity.of(this, n.getText().toString().trim(), "list", id, "")); recreate(); });
+                    } catch (Exception e) { runOnUiThread(() -> android.widget.Toast.makeText(this, "No se pudo crear: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show()); }
+                }).start())
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     LinearLayout card() {
