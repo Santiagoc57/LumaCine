@@ -19,13 +19,19 @@ final class Narrator {
     }
 
     static String chat(Context c, String system, String user, boolean json) throws Exception {
-        JSONObject body = new JSONObject().put("model", Store.s(c, "model", "gpt-4o-mini"))
+        JSONObject body = new JSONObject().put("model", model(c))
                 .put("messages", new JSONArray()
                         .put(new JSONObject().put("role", "system").put("content", system))
                         .put(new JSONObject().put("role", "user").put("content", user)));
+        if (model(c).startsWith("gpt-5") || model(c).startsWith("gpt-6")) body.put("reasoning_effort", "low");
         if (json) body.put("response_format", new JSONObject().put("type", "json_object"));
         JSONObject r = new JSONObject(Net.post(API + "chat/completions", body.toString(), "Authorization", "Bearer " + key(c)));
         return r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();
+    }
+
+    static String model(Context c) {
+        String m = Store.s(c, "model");
+        return m.isEmpty() || SettingsActivity.OLD.contains(m) ? "gpt-6-luna" : m;
     }
 
     static String facts(JSONObject it) {
@@ -49,11 +55,16 @@ final class Narrator {
         return t;
     }
 
+    static String voice(Context c) {
+        String v = Store.s(c, "voice");
+        return v.isEmpty() || SettingsActivity.OLD.contains(v) ? "marin" : v;
+    }
+
     static File audio(Context c, JSONObject it) throws Exception {
         File f = new File(c.getCacheDir(), "voz_" + Store.key(it).replace(':', '_') + ".mp3");
         if (f.exists() && f.length() > 0) return f;
         String t = text(c, it);
-        JSONObject body = new JSONObject().put("model", Store.s(c, "tts", "gpt-4o-mini-tts")).put("voice", Store.s(c, "voice", "nova"))
+        JSONObject body = new JSONObject().put("model", Store.s(c, "tts", "gpt-4o-mini-tts")).put("voice", voice(c))
                 .put("input", t).put("response_format", "mp3")
                 .put("instructions", "Habla en español latino, tono cálido y cercano, como recomendando una película a un amigo.");
         Store.write(f, Net.req("POST", API + "audio/speech", body.toString(), "Authorization", "Bearer " + key(c)));

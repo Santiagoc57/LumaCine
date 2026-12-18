@@ -18,9 +18,11 @@ public class SettingsActivity extends Activity {
             {"omdb", "Clave de OMDb (IMDb, Rotten, Metascore)", "", "secret"},
             {"openai", "Clave de OpenAI (narración y búsqueda)", "", "secret"},
             {"country", "País para plataformas", "CO", ""},
-            {"model", "Modelo de texto", "gpt-4o-mini", ""},
+            {"model", "Modelo de texto", "gpt-6-luna", ""},
             {"tts", "Modelo de voz", "gpt-4o-mini-tts", ""},
-            {"voice", "Voz", "nova", ""}};
+            {"voice", "Voz (marin, cedar, coral, nova…)", "marin", ""}};
+    /** Values that were defaults before and are now discontinued: cleared so the new default applies. */
+    static final java.util.List<String> OLD = java.util.Arrays.asList("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1");
     final EditText[] edits = new EditText[FIELDS.length];
     TextView status;
 
@@ -67,7 +69,9 @@ public class SettingsActivity extends Activity {
             e.setBackgroundResource(R.drawable.search_bg);
             e.setPadding(dp(16), 0, dp(16), 0);
             if (!FIELDS[i][3].isEmpty()) e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-            e.setText(Store.s(this, FIELDS[i][0]));
+            String val = Store.s(this, FIELDS[i][0]);
+            if (OLD.contains(val)) val = "";
+            e.setText(val);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
             lp.setMargins(0, dp(4), 0, dp(12));
             col.addView(e, lp);

@@ -9,6 +9,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.TypedValue;
@@ -27,6 +29,7 @@ public class MainActivity extends Activity {
     final ExecutorService work = Executors.newSingleThreadExecutor(), imgs = Executors.newFixedThreadPool(3), voice = Executors.newSingleThreadExecutor();
     JSONObject cur;
     MediaPlayer player;
+    TextToSpeech tts;
     ScrollView scroll;
     ImageView backdrop;
     TextView title, label, meta, people, providers, overview, why, status, gridLabel, bNarrate;
@@ -107,7 +110,7 @@ public class MainActivity extends Activity {
         if (Tmdb.stale(this) || Store.list(this).isEmpty()) sync();
     }
 
-    @Override protected void onDestroy() { stopVoice(); super.onDestroy(); }
+    @Override protected void onDestroy() { stopVoice(); if (tts != null) tts.shutdown(); super.onDestroy(); }
 
     void sync() {
         status.setText("Sincronizando tu lista…");
@@ -233,7 +236,7 @@ public class MainActivity extends Activity {
 
     void narrate() {
         if (cur == null) return;
-        if (player != null) { stopVoice(); return; }
+        if (player != null || (tts != null && tts.isSpeaking())) { stopVoice(); return; }
         final JSONObject item = cur;
         bNarrate.setText("Preparando…");
         voice.submit(() -> {
@@ -252,13 +255,32 @@ public class MainActivity extends Activity {
                     } catch (Exception e) { stopVoice(); status.setText("No se pudo reproducir"); }
                 });
             } catch (Exception e) {
-                h.post(() -> { bNarrate.setText("▶  Narrar"); status.setText(e.getMessage()); });
+                // OpenAI voice unavailable (e.g. gpt-4o-mini-tts shuts down on 2027-01-06): read the text with the phone's own voice.
+                String t;
+                try { t = Narrator.text(this, item); } catch (Exception e2) { t = ""; }
+                final String say = t;
+                h.post(() -> {
+                    if (say.isEmpty()) { bNarrate.setText("▶  Narrar"); status.setText(e.getMessage()); return; }
+                    show();
+                    speakLocal(say);
+                });
             }
+        });
+    }
+
+    void speakLocal(String t) {
+        bNarrate.setText("■  Detener");
+        if (tts != null) { tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cine"); return; }
+        tts = new TextToSpeech(this, st -> {
+            if (st != TextToSpeech.SUCCESS) { stopVoice(); return; }
+            tts.setLanguage(new Locale("es", "CO"));
+            tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cine");
         });
     }
 
     void stopVoice() {
         if (player != null) { try { player.release(); } catch (Exception ignored) { } player = null; }
+        if (tts != null) tts.stop();
         if (bNarrate != null) bNarrate.setText("▶  Narrar");
     }
 }
