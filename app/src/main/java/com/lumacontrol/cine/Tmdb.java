@@ -113,7 +113,7 @@ final class Tmdb {
             if (src.equals(Store.s(c, "seen_list"))) continue;
             if (src.equals("w")) {
                 for (String type : new String[]{"movie", "tv"}) {
-                    for (int page = 1; page <= 100; page++) {
+                    for (int page = 1; page <= 500; page++) {
                         JSONObject r = get(c, "/account/" + acc + "/watchlist/" + (type.equals("movie") ? "movies" : "tv") + "?session_id=" + sid + "&sort_by=created_at.desc&page=" + page);
                         JSONArray res = r.optJSONArray("results");
                         if (res == null) break;
@@ -122,7 +122,7 @@ final class Tmdb {
                     }
                 }
             } else {
-                for (int page = 1; page <= 100; page++) {
+                for (int page = 1; page <= 500; page++) {
                     JSONObject r = get(c, "/list/" + src + "?session_id=" + sid + "&page=" + page);
                     JSONArray res = r.optJSONArray("items");
                     if (res == null) break;
@@ -131,7 +131,7 @@ final class Tmdb {
                         String type = "tv".equals(s(x, "media_type")) ? "tv" : "movie";
                         add(out, old, seen, item(type, x), src);
                     }
-                    if (page >= r.optInt("total_pages", 1)) break;
+                    if (page >= listPages(r)) break;
                 }
             }
         }
@@ -403,8 +403,8 @@ final class Tmdb {
     static List<JSONObject> rated(Context c) {
         String q = "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc";
         // every page, not only the first 20 of each
-        List<JSONObject> out = pages(c, "rated_m", "/account/" + Store.s(c, "account") + "/rated/movies" + q, "movie", 60);
-        out.addAll(pages(c, "rated_t", "/account/" + Store.s(c, "account") + "/rated/tv" + q, "tv", 30));
+        List<JSONObject> out = pages(c, "rated_m", "/account/" + Store.s(c, "account") + "/rated/movies" + q, "movie", 500);
+        out.addAll(pages(c, "rated_t", "/account/" + Store.s(c, "account") + "/rated/tv" + q, "tv", 500));
         return out;
     }
 
@@ -441,6 +441,38 @@ final class Tmdb {
             try { for (JSONObject x : f.get()) if (seen.add(Store.key(x))) out.add(x); } catch (Exception ignored) { }
         }
         return out;
+    }
+
+    /** A list says how many titles it has; that gives its pages even if total_pages is missing. */
+    static int listPages(JSONObject r) { return Math.max(r.optInt("total_pages", 1), (r.optInt("item_count") + 19) / 20); }
+
+    static void addItems(JSONObject r, List<JSONObject> out, Set<String> seen) throws Exception {
+        JSONArray a = r.optJSONArray("items");
+        if (a != null) for (int i = 0; i < a.length(); i++) {
+            JSONObject x = a.getJSONObject(i);
+            String t = s(x, "media_type");
+            if (t.isEmpty()) t = x.has("first_air_date") ? "tv" : "movie";
+            JSONObject it = item(t, x);
+            if (seen.add(Store.key(it))) out.add(it);
+        }
+    }
+
+    /** The whole list, however long, several pages at once. A page that fails is asked again and never cuts the rest. Don't call it from PAGES. */
+    static List<JSONObject> listAll(Context c, String id) {
+        List<JSONObject> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        String path = "/list/" + id + "?session_id=" + Store.s(c, "session") + "&page=";
+        try {
+            JSONObject first = get(c, path + 1);
+            addItems(first, out, seen);
+            List<java.util.concurrent.Future<JSONObject>> fs = new ArrayList<>();
+            for (int p = 2; p <= listPages(first); p++) {
+                int pg = p;
+                fs.add(PAGES.submit(() -> { try { return get(c, path + pg); } catch (Exception e) { Thread.sleep(1000); return get(c, path + pg); } }));
+            }
+            for (java.util.concurrent.Future<JSONObject> f : fs) try { addItems(f.get(), out, seen); } catch (java.util.concurrent.ExecutionException ignored) { }
+        } catch (Exception ignored) { }
+        return Extras.merge(c, id, out);
     }
 
     static List<JSONObject> listItems(Context c, String id, int page) {

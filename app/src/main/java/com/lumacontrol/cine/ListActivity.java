@@ -159,32 +159,13 @@ public class ListActivity extends Activity {
             case "mine": return new ArrayList<>(Store.list(this));
             case "people": return Tmdb.people(this, path);
             case "acct": {
-                List<JSONObject> l = Tmdb.pages(this, "acct_" + path + "_m", Tmdb.acct(this, path + "/movies"), "movie", 5);
-                l.addAll(Tmdb.pages(this, "acct_" + path + "_t", Tmdb.acct(this, path + "/tv"), "tv", 5));
+                List<JSONObject> l = Tmdb.pages(this, "acct_" + path + "_m", Tmdb.acct(this, path + "/movies"), "movie", 500);
+                l.addAll(Tmdb.pages(this, "acct_" + path + "_t", Tmdb.acct(this, path + "/tv"), "tv", 500));
                 return l;
             }
             case "rated": return Tmdb.rated(this);
             case "smart": return Smart.items(this, Smart.get(this, path), false);
-            case "list": {
-                // page 1, then 4 pages at a time
-                List<JSONObject> out = new ArrayList<>();
-                java.util.Set<String> seen = new java.util.HashSet<>();
-                List<JSONObject> first = Tmdb.listItems(this, path, 1);
-                for (JSONObject x : first) if (seen.add(Store.key(x))) out.add(x);
-                boolean more = first.size() >= 20;
-                for (int pg = 2; more && pg <= 20; pg += 4) {
-                    List<java.util.concurrent.Future<List<JSONObject>>> fs = new ArrayList<>();
-                    for (int k = pg; k < pg + 4 && k <= 20; k++) { int kk = k; fs.add(Tmdb.PAGES.submit(() -> Tmdb.listItems(this, path, kk))); }
-                    for (java.util.concurrent.Future<List<JSONObject>> f : fs) {
-                        List<JSONObject> l;
-                        try { l = f.get(); } catch (Exception e) { l = new ArrayList<>(); }
-                        int before = out.size();
-                        for (JSONObject x : l) if (seen.add(Store.key(x))) out.add(x);
-                        if (l.size() < 20 || out.size() == before) more = false;
-                    }
-                }
-                return out;
-            }
+            case "list": return Tmdb.listAll(this, path);
             default: return Tmdb.pages(this, "grid_" + Integer.toHexString(path.hashCode()), path, type, 4);
         }
     }

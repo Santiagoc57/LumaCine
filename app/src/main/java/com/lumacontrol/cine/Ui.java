@@ -210,8 +210,8 @@ final class Ui {
     static void loadMine(Context c) {
         try { for (JSONObject x : Tmdb.rated(c)) MINE.put(Store.key(x), x.optDouble("mine")); } catch (Exception ignored) { }
         try {
-            for (JSONObject x : Tmdb.pages(c, "acct_watchlist_m", Tmdb.acct(c, "watchlist/movies"), "movie", 5)) WATCH.add(Store.key(x));
-            for (JSONObject x : Tmdb.pages(c, "acct_watchlist_t", Tmdb.acct(c, "watchlist/tv"), "tv", 5)) WATCH.add(Store.key(x));
+            for (JSONObject x : Tmdb.pages(c, "acct_watchlist_m", Tmdb.acct(c, "watchlist/movies"), "movie", 500)) WATCH.add(Store.key(x));
+            for (JSONObject x : Tmdb.pages(c, "acct_watchlist_t", Tmdb.acct(c, "watchlist/tv"), "tv", 500)) WATCH.add(Store.key(x));
         } catch (Exception ignored) { }
         try {
             Store.put(c, "cache_mine", new JSONObject(new java.util.HashMap<>(MINE)).toString());

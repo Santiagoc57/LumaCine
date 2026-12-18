@@ -62,24 +62,17 @@ final class Smart {
         java.util.Map<String, JSONObject> m = new java.util.LinkedHashMap<>();
         for (JSONObject x : Store.list(c)) m.put(Store.key(x), x);
         for (String k : new String[]{"watchlist", "favorite"}) {
-            for (JSONObject x : Tmdb.pages(c, "acct_" + k + "_m", Tmdb.acct(c, k + "/movies"), "movie", 20)) m.putIfAbsent(Store.key(x), x);
-            for (JSONObject x : Tmdb.pages(c, "acct_" + k + "_t", Tmdb.acct(c, k + "/tv"), "tv", 20)) m.putIfAbsent(Store.key(x), x);
+            for (JSONObject x : Tmdb.pages(c, "acct_" + k + "_m", Tmdb.acct(c, k + "/movies"), "movie", 500)) m.putIfAbsent(Store.key(x), x);
+            for (JSONObject x : Tmdb.pages(c, "acct_" + k + "_t", Tmdb.acct(c, k + "/tv"), "tv", 500)) m.putIfAbsent(Store.key(x), x);
         }
         for (JSONObject x : Tmdb.rated(c)) m.putIfAbsent(Store.key(x), x);
-        // the other TMDB lists, several at a time
+        // the other TMDB lists, whole
         try {
             JSONArray ls = new JSONArray(Store.s(c, "lists_json", "[]"));
-            List<java.util.concurrent.Future<List<JSONObject>>> fs = new ArrayList<>();
             for (int i = 0; i < ls.length(); i++) {
                 String id = ls.getJSONObject(i).optString("id");
-                if (id.isEmpty() || id.equals("w")) continue;
-                fs.add(Tmdb.PAGES.submit(() -> {
-                    List<JSONObject> l = new ArrayList<>();
-                    for (int p = 1; p <= 20; p++) { List<JSONObject> pg = Tmdb.listItems(c, id, p); l.addAll(pg); if (pg.size() < 20) break; }
-                    return l;
-                }));
+                if (!id.isEmpty() && !id.equals("w")) for (JSONObject x : Tmdb.listAll(c, id)) m.putIfAbsent(Store.key(x), x);
             }
-            for (java.util.concurrent.Future<List<JSONObject>> f : fs) try { for (JSONObject x : f.get()) m.putIfAbsent(Store.key(x), x); } catch (Exception ignored) { }
         } catch (Exception ignored) { }
         return m;
     }
