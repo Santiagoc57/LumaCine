@@ -121,6 +121,24 @@ public class LibraryActivity extends Activity {
         kinds.setVisibility(View.GONE);
         kinds.setPadding(Ui.dp(this, 28), 0, 0, 0);
         f.addView(kinds);
+        TextView ask = Ui.text(this, "¿Con qué la armo?", 13, Ui.SOFT);
+        ask.setPadding(Ui.dp(this, 28), Ui.dp(this, 8), 0, 0);
+        ask.setVisibility(View.GONE);
+        f.addView(ask);
+        android.widget.RadioGroup src = new android.widget.RadioGroup(this);
+        src.setPadding(Ui.dp(this, 28), 0, 0, Ui.dp(this, 6));
+        src.setVisibility(View.GONE);
+        String[] srcText = {"Ambos", "Con lo que ya tengo en mis listas", "Con títulos nuevos para mí"};
+        for (int i = 0; i < srcText.length; i++) {
+            android.widget.RadioButton rb = new android.widget.RadioButton(this);
+            rb.setId(i + 1);
+            rb.setText(srcText[i]);
+            rb.setTextColor(Ui.FG);
+            rb.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
+            src.addView(rb);
+        }
+        src.check(1);
+        f.addView(src);
         TextView tip = Ui.text(this, "Escribe un tema (Segunda Guerra Mundial, viajes en el tiempo) o una persona (Leonardo DiCaprio): la IA busca todo lo que encaje.", 12, Ui.SOFT);
         tip.setVisibility(View.GONE);
         f.addView(tip);
@@ -129,21 +147,26 @@ public class LibraryActivity extends Activity {
         smart.setOnCheckedChangeListener((x, on) -> {
             kinds.setVisibility(on ? View.VISIBLE : View.GONE);
             tip.setVisibility(on ? View.VISIBLE : View.GONE);
+            ask.setVisibility(on ? View.VISIBLE : View.GONE);
+            src.setVisibility(on ? View.VISIBLE : View.GONE);
             d.setVisibility(on ? View.GONE : View.VISIBLE);
             n.setHint(on ? "Tema o persona" : "Nombre (ej: Navidad, Harry Potter)");
         });
+        ScrollView scr = new ScrollView(this);
+        scr.addView(f);
         Ui.dialog(this, "Nueva lista")
-                .setView(f)
+                .setView(scr)
                 .setPositiveButton("Crear", (x, w) -> {
                     String name = n.getText().toString().trim();
                     if (name.isEmpty()) return;
+                    String from = Smart.FROM[Math.max(0, src.getCheckedRadioButtonId() - 1)];
                     android.widget.Toast.makeText(this, smart.isChecked() ? "Armando la lista…" : "Creando…", android.widget.Toast.LENGTH_SHORT).show();
                     new Thread(() -> {
                         try {
                             Intent open;
                             if (smart.isChecked()) {
-                                JSONObject s = Smart.create(this, name, mv.isChecked() || !tv.isChecked(), tv.isChecked());
-                                Smart.items(this, s, true);
+                                JSONObject s = Smart.create(this, name, mv.isChecked() || !tv.isChecked(), tv.isChecked(), from);
+                                try { Smart.ask(this, s); } catch (Exception e) { Smart.delete(this, s.optString("id")); throw e; }
                                 open = ListActivity.of(this, s.optString("name"), "smart", s.optString("id"), "");
                             } else {
                                 String id = Tmdb.createList(this, name, d.getText().toString().trim());

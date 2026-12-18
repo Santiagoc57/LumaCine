@@ -949,11 +949,13 @@ public class MainActivity extends Activity {
                         player.prepare();
                         player.setOnCompletionListener(m -> stopVoice());
                         player.start();
+                        float sp = Narrator.speed(f);
+                        if (sp != 1f) try { player.setPlaybackParams(player.getPlaybackParams().setSpeed(sp)); } catch (Exception ignored) { }
                         bNarrate.setImageResource(R.drawable.ic_stop);
                     } catch (Exception e) { stopVoice(); status.setText("No se pudo reproducir"); }
                 });
             } catch (Exception e) {
-                // OpenAI voice unavailable (e.g. gpt-4o-mini-tts shuts down on 2027-01-06): read the text with the phone's own voice.
+                // OpenAI voice unavailable (no key, no connection…): read the text with the phone's own voice.
                 String t;
                 try { t = Narrator.text(this, item); } catch (Exception e2) { t = ""; }
                 final String say = t;

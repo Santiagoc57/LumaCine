@@ -521,20 +521,35 @@ public class ListActivity extends Activity {
             }).start();
         });
         acts.addView(cover);
-        if (smart) {
+        LinearLayout acts2 = new LinearLayout(this);
+        JSONObject sm0 = smart ? Smart.get(this, id) : null;
+        if (sm0 != null) {
+            Runnable again = () -> {
+                count.setText("person".equals(sm0.optString("kind")) ? "Buscando lo de esta persona…" : "La IA está armando la lista…");
+                work.submit(() -> {
+                    try { List<JSONObject> l = Smart.ask(this, Smart.get(this, id)); h.post(() -> { items = l; render(); }); }
+                    catch (Exception e) { h.post(() -> { render(); android.widget.Toast.makeText(this, "No se pudo actualizar: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show(); }); }
+                });
+            };
+            TextView src = Ui.text(this, Smart.fromName(sm0) + " ▾", 13, Ui.LIVE);
+            src.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), 0, 0);
+            src.setOnClickListener(v -> Ui.dialog(this, "¿Con qué la armo?").setItems(Smart.FROM_NAME, (x, w) -> {
+                Smart.setFrom(this, id, Smart.FROM[w]);
+                src.setText(Smart.FROM_NAME[w] + " ▾");
+                again.run();
+            }).show());
+            acts2.addView(src);
             TextView upd = Ui.text(this, "↻ Actualizar", 13, Ui.LIVE);
             upd.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), 0, 0);
-            upd.setOnClickListener(v -> {
-                count.setText(Smart.get(this, id) != null && "person".equals(Smart.get(this, id).optString("kind")) ? "Buscando todo lo de esta persona…" : "La IA está armando la lista…");
-                work.submit(() -> { List<JSONObject> l = Smart.items(this, Smart.get(this, id), true); h.post(() -> { items = l; render(); }); });
-            });
-            acts.addView(upd);
+            upd.setOnClickListener(v -> again.run());
+            acts2.addView(upd);
             TextView del = Ui.text(this, "Borrar", 13, Ui.DIM);
             del.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), 0, 0);
             del.setOnClickListener(v -> Ui.dialog(this, "¿Borrar esta lista inteligente?").setPositiveButton("Borrar", (x, w) -> { Smart.delete(this, id); finish(); }).setNegativeButton("Cancelar", null).show());
-            acts.addView(del);
+            acts2.addView(del);
         }
         box.addView(acts);
+        if (sm0 != null) box.addView(acts2);
         box.addView(note);
         if (getIntent().getBooleanExtra("make_cover", false)) { getIntent().removeExtra("make_cover"); h.post(cover::performClick); }
         if (smart) {
@@ -544,7 +559,7 @@ public class ListActivity extends Activity {
                 if (b == null) for (JSONObject x : Smart.items(this, Smart.get(this, id), false)) if (!x.optString("backdrop").isEmpty()) { b = Img.get(this, x.optString("backdrop"), "w1280", 1080); break; }
                 android.graphics.Bitmap fb = b;
                 JSONObject sm = Smart.get(this, id);
-                String d = sm == null ? "" : "person".equals(sm.optString("kind")) ? "✨ Lista inteligente: todo lo de esta persona, se actualiza sola." : "✨ Lista inteligente armada por la IA: " + sm.optString("query");
+                String d = sm == null ? "" : "person".equals(sm.optString("kind")) ? "✨ Lista inteligente: se actualiza sola cada semana." : "✨ Lista inteligente armada por la IA: " + sm.optString("query");
                 h.post(() -> { if (fb != null && cover.getText().toString().startsWith("✨")) img.setImageBitmap(fb); desc.setText(d); });
             });
             return;

@@ -45,12 +45,14 @@ final class Narrator {
                 + "Sinopsis: " + it.optString("overview");
     }
 
+    static final String TALK = "Eres una amiga colombiana que le recomienda a un amigo ver esta película o serie esta noche. Español de Colombia, natural y tranquilo, para leer en voz alta. "
+            + "En 4 o 5 frases: cuenta solo la premisa inicial y por qué vale la pena (el director, una actuación, el tono, cómo se siente verla). "
+            + "PROHIBIDO cualquier spoiler: nada de giros, revelaciones, muertes, quién es el culpable, ni nada que pase después del primer acto. Si dudas, no lo digas. "
+            + "Sin listas, sin emojis, sin títulos.";
+
     static String text(Context c, JSONObject it) throws Exception {
         if (!it.optString("why").isEmpty() && it.optInt("whyV") == 3) return it.optString("why");
-        String t = chat(c, "Eres una amiga colombiana que le recomienda a un amigo ver esta película esta noche. Español de Colombia, natural y tranquilo, para leer en voz alta. "
-                + "En 4 o 5 frases: cuenta solo la premisa inicial y por qué vale la pena (el director, una actuación, el tono, cómo se siente verla). "
-                + "PROHIBIDO cualquier spoiler: nada de giros, revelaciones, muertes, quién es el culpable, ni nada que pase después del primer acto. Si dudas, no lo digas. "
-                + "Sin listas, sin emojis, sin títulos.", facts(it), false);
+        String t = chat(c, TALK, facts(it), false);
         it.put("why", t).put("whyV", 3);
         Store.saveItem(c, it);
         return t;
@@ -61,15 +63,62 @@ final class Narrator {
         return v.isEmpty() || SettingsActivity.OLD.contains(v) ? "coral" : v;
     }
 
+    static final String VOICE_MODEL = "gpt-audio-1.5", LANG = "es-CO";
+
+    static String voiceModel(Context c) {
+        String m = Store.s(c, "tts");
+        return m.isEmpty() || SettingsActivity.OLD.contains(m) ? VOICE_MODEL : m;
+    }
+
+    /** The recommendation is the same for everybody, so its audio is made once per title, language and voice, and kept. */
+    static File audioFile(Context c, JSONObject it, String model) {
+        File dir = new File(c.getFilesDir(), "voz");
+        dir.mkdirs();
+        return new File(dir, (model + "_" + LANG + "_" + voice(c) + "_" + Store.key(it)).replaceAll("[^A-Za-z0-9._-]", "_") + ".mp3");
+    }
+
+    /** gpt-audio has no speed setting, so those files are played faster; the speech endpoint already bakes it in. */
+    static float speed(File f) { return f.getName().startsWith("gpt-audio") ? 1.2f : 1f; }
+
     static File audio(Context c, JSONObject it) throws Exception {
-        File f = new File(c.getCacheDir(), "voz3_" + voice(c) + "_" + Store.key(it).replace(':', '_') + ".mp3");
-        if (f.exists() && f.length() > 0) return f;
-        String t = text(c, it);
-        JSONObject body = new JSONObject().put("model", Store.s(c, "tts", "gpt-4o-mini-tts")).put("voice", voice(c))
-                .put("input", t).put("response_format", "mp3")
+        String m = voiceModel(c);
+        File f = audioFile(c, it, m);
+        if (f.length() > 0) return f;
+        if (m.startsWith("gpt-audio")) {
+            try {
+                Store.write(f, talk(c, it, m));
+                if (f.length() > 0) return f;
+            } catch (Exception e) {
+                // no access to the model, or it's down: the previous voice (its file has another name, so this one is tried again next time)
+                Store.put(c, "voice_err", String.valueOf(e.getMessage()));
+            }
+            m = "gpt-4o-mini-tts";
+            f = audioFile(c, it, m);
+            if (f.length() > 0) return f;
+        }
+        JSONObject body = new JSONObject().put("model", m).put("voice", voice(c))
+                .put("input", text(c, it)).put("response_format", "mp3")
                 .put("speed", 1.2).put("instructions", "Mujer colombiana hablando normal, acento colombiano neutro (bogotano), tono conversacional y relajado, sin dramatizar ni exagerar, ritmo ágil.");
         Store.write(f, Net.req("POST", API + "audio/speech", body.toString(), "Authorization", "Bearer " + key(c)));
+        if (f.length() == 0) throw new Exception("No se pudo guardar el audio");
         return f;
+    }
+
+    /** One call: the model thinks up the recommendation and says it. */
+    static byte[] talk(Context c, JSONObject it, String model) throws Exception {
+        JSONObject body = new JSONObject().put("model", model)
+                .put("modalities", new JSONArray().put("text").put("audio"))
+                .put("audio", new JSONObject().put("voice", voice(c)).put("format", "mp3"))
+                .put("messages", new JSONArray()
+                        .put(new JSONObject().put("role", "system").put("content", TALK
+                                + " Habla como una mujer colombiana normal, acento bogotano neutro, conversacional y relajada, sin dramatizar ni exagerar. "
+                                + "Empieza directo con la recomendación, sin saludar, y no termines con preguntas ni ofreciendo más ayuda."))
+                        .put(new JSONObject().put("role", "user").put("content", facts(it))));
+        JSONObject r = new JSONObject(Net.post(API + "chat/completions", body.toString(), "Authorization", "Bearer " + key(c)));
+        JSONObject au = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getJSONObject("audio");
+        byte[] mp3 = android.util.Base64.decode(au.getString("data"), android.util.Base64.DEFAULT);
+        if (mp3.length < 2000) throw new Exception("audio vacío");
+        return mp3;
     }
 
     /** Asks the model which titles of the list fit a free-text search ("segunda guerra mundial"). Returns keys like movie:123. */

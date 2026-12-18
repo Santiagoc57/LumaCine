@@ -30,8 +30,8 @@ final class Smart {
     }
 
     /** Works out if the text is a person; network, call off the main thread. */
-    static JSONObject create(Context c, String query, boolean movies, boolean tv) throws Exception {
-        JSONObject s = new JSONObject().put("id", "s" + System.currentTimeMillis()).put("query", query).put("movies", movies).put("tv", tv);
+    static JSONObject create(Context c, String query, boolean movies, boolean tv, String from) throws Exception {
+        JSONObject s = new JSONObject().put("id", "s" + System.currentTimeMillis()).put("query", query).put("movies", movies).put("tv", tv).put("from", from);
         String qn = Pick.norm(query);
         for (JSONObject p : Tmdb.searchPeople(c, query)) {
             String n = Pick.norm(p.optString("title", p.optString("name")));
@@ -45,23 +45,102 @@ final class Smart {
         return s;
     }
 
+    static final String[] FROM = {"both", "mine", "new"}, FROM_NAME = {"Ambos", "Lo que ya tengo", "Títulos nuevos"};
+
+    static String from(JSONObject s) { return s.optString("from", "both"); }
+
+    static String fromName(JSONObject s) { for (int i = 0; i < FROM.length; i++) if (FROM[i].equals(from(s))) return FROM_NAME[i]; return FROM_NAME[0]; }
+
+    static void setFrom(Context c, String id, String from) {
+        JSONArray a = all(c);
+        for (int i = 0; i < a.length(); i++) if (id.equals(a.optJSONObject(i).optString("id"))) try { a.optJSONObject(i).put("from", from); } catch (Exception ignored) { }
+        Store.put(c, "smart_lists", a.toString());
+    }
+
+    /** Everything you already have: your lists, watchlist, favourites and what you rated. */
+    static java.util.Map<String, JSONObject> owned(Context c) {
+        java.util.Map<String, JSONObject> m = new java.util.LinkedHashMap<>();
+        for (JSONObject x : Store.list(c)) m.put(Store.key(x), x);
+        for (String k : new String[]{"watchlist", "favorite"}) {
+            for (JSONObject x : Tmdb.pages(c, "acct_" + k + "_m", Tmdb.acct(c, k + "/movies"), "movie", 20)) m.putIfAbsent(Store.key(x), x);
+            for (JSONObject x : Tmdb.pages(c, "acct_" + k + "_t", Tmdb.acct(c, k + "/tv"), "tv", 20)) m.putIfAbsent(Store.key(x), x);
+        }
+        for (JSONObject x : Tmdb.rated(c)) m.putIfAbsent(Store.key(x), x);
+        // the other TMDB lists, several at a time
+        try {
+            JSONArray ls = new JSONArray(Store.s(c, "lists_json", "[]"));
+            List<java.util.concurrent.Future<List<JSONObject>>> fs = new ArrayList<>();
+            for (int i = 0; i < ls.length(); i++) {
+                String id = ls.getJSONObject(i).optString("id");
+                if (id.isEmpty() || id.equals("w")) continue;
+                fs.add(Tmdb.PAGES.submit(() -> {
+                    List<JSONObject> l = new ArrayList<>();
+                    for (int p = 1; p <= 20; p++) { List<JSONObject> pg = Tmdb.listItems(c, id, p); l.addAll(pg); if (pg.size() < 20) break; }
+                    return l;
+                }));
+            }
+            for (java.util.concurrent.Future<List<JSONObject>> f : fs) try { for (JSONObject x : f.get()) m.putIfAbsent(Store.key(x), x); } catch (Exception ignored) { }
+        } catch (Exception ignored) { }
+        return m;
+    }
+
+    static List<JSONObject> saved(java.io.File f) {
+        List<JSONObject> out = new ArrayList<>();
+        try { JSONArray a = new JSONArray(Store.read(f)); for (int i = 0; i < a.length(); i++) out.add(a.getJSONObject(i)); } catch (Exception ignored) { }
+        return out;
+    }
+
     static java.io.File file(Context c, String id) { return new java.io.File(c.getFilesDir(), "smart_" + id + ".json"); }
 
-    /** Cached on the phone; refresh=true asks again (people: every week by itself, to catch new titles). */
+    /** Cached on the phone; people refresh every week by themselves. If asking fails (no connection), what was saved stays. */
     static List<JSONObject> items(Context c, JSONObject s, boolean refresh) {
-        List<JSONObject> out = new ArrayList<>();
-        if (s == null) return out;
+        if (s == null) return new ArrayList<>();
         java.io.File f = file(c, s.optString("id"));
         boolean old = "person".equals(s.optString("kind")) && System.currentTimeMillis() - f.lastModified() > 7 * 86400_000L;
-        if (!refresh && f.exists() && !old) {
-            try { JSONArray a = new JSONArray(Store.read(f)); for (int i = 0; i < a.length(); i++) out.add(a.getJSONObject(i)); return out; } catch (Exception ignored) { }
+        if (!refresh && f.exists() && !old) return saved(f);
+        try { return ask(c, s); } catch (Exception e) { return saved(f); }
+    }
+
+    /** Builds the list now and saves it; throws if it couldn't. */
+    static List<JSONObject> ask(Context c, JSONObject s) throws Exception {
+        String from = from(s);
+        boolean person = "person".equals(s.optString("kind"));
+        java.util.Map<String, JSONObject> own = person && from.equals("both") ? new java.util.HashMap<>() : owned(c);
+        List<JSONObject> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        if (person) {
+            for (JSONObject x : person(c, s)) {
+                boolean has = own.containsKey(Store.key(x));
+                if (from.equals("mine") && !has || from.equals("new") && has) continue;
+                out.add(x);
+            }
+        } else {
+            if (!from.equals("new")) for (JSONObject x : fromMine(c, s, own)) if (seen.add(Store.key(x))) out.add(x);
+            if (!from.equals("mine")) for (JSONObject x : theme(c, s)) {
+                if (from.equals("new") && own.containsKey(Store.key(x))) continue;
+                if (seen.add(Store.key(x))) out.add(x);
+            }
         }
-        try {
-            out = "person".equals(s.optString("kind")) ? person(c, s) : theme(c, s);
-            if (!out.isEmpty()) Store.write(f, new JSONArray(out).toString());
-        } catch (Exception e) {
-            if (f.exists()) return items(c, s, false);
+        Store.write(file(c, s.optString("id")), new JSONArray(out).toString());
+        return out;
+    }
+
+    /** The AI picks, among what you already have, what fits the theme. */
+    static List<JSONObject> fromMine(Context c, JSONObject s, java.util.Map<String, JSONObject> own) throws Exception {
+        boolean mv = s.optBoolean("movies", true), tv = s.optBoolean("tv", true);
+        StringBuilder b = new StringBuilder("Tema: ").append(s.optString("query")).append("\n\nTítulos:\n");
+        int n = 0;
+        for (JSONObject x : own.values()) {
+            if (Pick.tv(x) ? !tv : !mv) continue;
+            b.append(Store.key(x)).append(" | ").append(x.optString("title")).append(" (").append(x.optString("year")).append(") | ")
+                    .append(android.text.TextUtils.join(", ", Pick.genres(x))).append('\n');
+            if (++n >= 3000) break;
         }
+        List<JSONObject> out = new ArrayList<>();
+        if (n == 0) return out;
+        JSONArray ids = new JSONObject(Narrator.chat(c, "Te dan un tema y los títulos que una persona ya tiene en sus listas. Escoge TODOS los que de verdad tratan ese tema, usando lo que sabes de cada uno; "
+                + "no metas los que apenas se relacionan. Los más importantes primero. Responde solo JSON {\"ids\":[...]} con los ids tal como aparecen (tipo:número).", b.toString(), true)).optJSONArray("ids");
+        if (ids != null) for (int i = 0; i < ids.length(); i++) { JSONObject x = own.get(ids.optString(i)); if (x != null) out.add(x); }
         return out;
     }
 
@@ -92,7 +171,7 @@ final class Smart {
     static List<JSONObject> theme(Context c, JSONObject s) throws Exception {
         boolean mv = s.optBoolean("movies", true), tv = s.optBoolean("tv", true);
         String what = mv && tv ? "películas y series" : tv ? "series" : "películas";
-        String t = Narrator.chat(c, "Eres un experto en cine. Arma una lista de " + what + " sobre el tema que te den: las más reconocidas y valoradas primero, hasta 40. "
+        String t = Narrator.chat(c, "Eres un experto en cine. Arma una lista de " + what + " sobre el tema que te den: las más reconocidas y valoradas primero, hasta " + (from(s).equals("new") ? 70 : 40) + ". "
                 + "Responde solo JSON: {\"items\":[{\"title\":\"título original o en inglés\",\"year\":\"AAAA\",\"type\":\"movie|tv\"}]}", s.optString("query"), true);
         JSONArray a = new JSONObject(t).optJSONArray("items");
         List<java.util.concurrent.Future<JSONObject>> fs = new ArrayList<>();
