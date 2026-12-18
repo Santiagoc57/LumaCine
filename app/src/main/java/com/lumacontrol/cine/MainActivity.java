@@ -167,6 +167,7 @@ public class MainActivity extends Activity {
 
     void select(JSONObject it) {
         cur = it;
+        ((TextView) findViewById(R.id.tab_rev)).setText(it != null && Pick.tv(it) ? "EPISODIOS" : "IMÁGENES");
         state = null;
         more.removeAllViews();
         moreHead.setVisibility(View.GONE);
@@ -188,13 +189,15 @@ public class MainActivity extends Activity {
             extra.submit(() -> loadState(item));
             extra.submit(() -> { org.json.JSONArray m = Tmdb.moreBy(this, item); h.post(() -> renderMore(item, m)); });
             extra.submit(() -> {
-                org.json.JSONArray rv = Tmdb.reviews(this, item);
-                h.post(() -> renderReviews(item, rv));
-                if (Narrator.translate(this, rv)) h.post(() -> renderReviews(item, rv));
+                try {
+                    JSONObject media = Tmdb.get(this, "/" + item.optString("type") + "/" + item.optInt("id") + "?append_to_response=images&include_image_language=null,es,en");
+                    h.post(() -> renderThird(item, media));
+                } catch (Exception ignored) { }
             });
         });
         imgs.submit(() -> {
-            String path = item.optString("backdrop").isEmpty() ? item.optString("poster") : item.optString("backdrop");
+            String chosen = Store.s(this, "bg_" + Store.key(item));
+            String path = !chosen.isEmpty() ? chosen : item.optString("backdrop").isEmpty() ? item.optString("poster") : item.optString("backdrop");
             Bitmap bm = Img.get(this, path, "w1280", 1080);
             h.post(() -> { if (item == cur && bm != null) backdrop.setImageBitmap(bm); });
         });
@@ -316,6 +319,151 @@ public class MainActivity extends Activity {
             String u = providerUrl(n, cur.optString("title"));
             String fallback = d.optString("provLink");
             t.setOnClickListener(v -> { String go = u != null ? u : fallback; if (!go.isEmpty()) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(go))); });
+        }
+    }
+
+    /** Third tab: Episodios for series (by season), Imágenes for films (saga + backdrops). Tap an image to make it the background. */
+    void renderThird(JSONObject item, JSONObject media) {
+        if (item != cur) return;
+        boolean tv = Pick.tv(item);
+        ((TextView) findViewById(R.id.tab_rev)).setText(tv ? "EPISODIOS" : "IMÁGENES");
+        LinearLayout box = findViewById(R.id.reviews);
+        box.removeAllViews();
+        if (tv) {
+            org.json.JSONArray seasons = media.optJSONArray("seasons");
+            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+            hs.setHorizontalScrollBarEnabled(false);
+            LinearLayout chips = new LinearLayout(this);
+            hs.addView(chips);
+            hs.setPadding(0, dp(14), 0, dp(6));
+            box.addView(hs);
+            LinearLayout eps = new LinearLayout(this);
+            eps.setOrientation(LinearLayout.VERTICAL);
+            box.addView(eps);
+            int last = -1;
+            java.util.List<TextView> all = new java.util.ArrayList<>();
+            for (int i = 0; seasons != null && i < seasons.length(); i++) {
+                JSONObject se = seasons.optJSONObject(i);
+                int n = se.optInt("season_number");
+                if (n == 0 && seasons.length() > 1) continue;
+                TextView c = Ui.text(this, n == 0 ? "Especiales" : "Temporada " + n, 13, Ui.FG);
+                c.setPadding(dp(14), dp(7), dp(14), dp(7));
+                c.setBackground(Ui.outline(this, 16));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.rightMargin = dp(8);
+                chips.addView(c, lp);
+                all.add(c);
+                c.setOnClickListener(v -> {
+                    for (TextView o : all) o.setBackground(Ui.outline(this, 16));
+                    c.setBackground(Ui.round(0xFF166534, dp(16)));
+                    loadSeason(item, n, eps);
+                });
+                if (!se.optString("air_date").isEmpty() && se.optString("air_date").compareTo(java.time.LocalDate.now().toString()) <= 0) last = all.size() - 1;
+            }
+            if (!all.isEmpty()) all.get(Math.max(0, last)).performClick();
+        } else {
+            JSONObject col = media.optJSONObject("belongs_to_collection");
+            if (col != null) {
+                TextView sh = Ui.mono(this, "Saga · " + col.optString("name"));
+                sh.setPadding(0, dp(16), 0, dp(8));
+                box.addView(sh);
+                LinearLayout row = new LinearLayout(this);
+                box.addView(row);
+                work.submit(() -> {
+                    try {
+                        org.json.JSONArray parts = Tmdb.get(this, "/collection/" + col.optInt("id")).optJSONArray("parts");
+                        java.util.List<JSONObject> l = new java.util.ArrayList<>();
+                        for (int i = 0; parts != null && i < parts.length(); i++) if (!parts.getJSONObject(i).optString("poster_path").isEmpty()) l.add(Tmdb.item("movie", parts.getJSONObject(i)));
+                        l.sort((a, b) -> a.optString("year").compareTo(b.optString("year")));
+                        h.post(() -> { if (item == cur) row.addView(Ui.posterRow(this, imgs, h, l, 96, it -> select(it))); });
+                    } catch (Exception ignored) { }
+                });
+            }
+        }
+        gallery(item, media, box);
+    }
+
+    void loadSeason(JSONObject item, int n, LinearLayout eps) {
+        eps.removeAllViews();
+        eps.addView(Ui.mono(this, "Cargando…"));
+        work.submit(() -> {
+            try {
+                org.json.JSONArray a = Tmdb.get(this, "/tv/" + item.optInt("id") + "/season/" + n).optJSONArray("episodes");
+                h.post(() -> {
+                    if (item != cur) return;
+                    eps.removeAllViews();
+                    String today = java.time.LocalDate.now().toString();
+                    for (int i = 0; a != null && i < a.length(); i++) {
+                        JSONObject e = a.optJSONObject(i);
+                        LinearLayout r = new LinearLayout(this);
+                        r.setPadding(0, dp(10), 0, dp(10));
+                        ImageView still = new ImageView(this);
+                        still.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        still.setBackground(Ui.round(Ui.CARD, dp(8)));
+                        still.setClipToOutline(true);
+                        r.addView(still, new LinearLayout.LayoutParams(dp(120), dp(68)));
+                        LinearLayout col = new LinearLayout(this);
+                        col.setOrientation(LinearLayout.VERTICAL);
+                        col.setPadding(dp(12), 0, 0, 0);
+                        TextView t = Ui.bold(this, e.optInt("episode_number") + ". " + e.optString("name"), 14);
+                        t.setMaxLines(2);
+                        col.addView(t);
+                        String date = e.optString("air_date");
+                        boolean future = !date.isEmpty() && date.compareTo(today) > 0;
+                        String meta = (date.isEmpty() ? "" : DiaryActivity.MONTHS[Integer.parseInt(date.substring(5, 7)) - 1].substring(0, 3).toLowerCase() + " " + Integer.parseInt(date.substring(8)) + ", " + date.substring(0, 4))
+                                + (e.optInt("runtime") > 0 ? " · " + e.optInt("runtime") + " min" : "")
+                                + (e.optDouble("vote_average") > 0 && !future ? " · ★ " + String.format(java.util.Locale.US, "%.1f", e.optDouble("vote_average")) : "");
+                        col.addView(Ui.text(this, future ? "Sale el " + meta : meta, 12, future ? Ui.LIVE : Ui.DIM));
+                        TextView ov = Ui.text(this, e.optString("overview"), 12, Ui.SOFT);
+                        ov.setMaxLines(2);
+                        ov.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        ov.setOnClickListener(v -> ov.setMaxLines(ov.getMaxLines() == 2 ? 40 : 2));
+                        if (!e.optString("overview").isEmpty()) col.addView(ov);
+                        r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+                        eps.addView(r);
+                        String sp = e.optString("still_path");
+                        if (!sp.isEmpty()) imgs.submit(() -> { Bitmap b = Img.get(this, sp, "w300", dp(120)); h.post(() -> { if (b != null) still.setImageBitmap(b); }); });
+                    }
+                    if (a == null || a.length() == 0) eps.addView(Ui.text(this, "Sin episodios publicados todavía.", 13, Ui.SOFT));
+                });
+            } catch (Exception e) { h.post(() -> { eps.removeAllViews(); eps.addView(Ui.text(this, "No se pudieron cargar los episodios.", 13, Ui.SOFT)); }); }
+        });
+    }
+
+    /** Backdrops of the title; tap one to use it as the background of this title (kept), tap «Original» to go back. */
+    void gallery(JSONObject item, JSONObject media, LinearLayout box) {
+        JSONObject im = media.optJSONObject("images");
+        org.json.JSONArray bds = im == null ? null : im.optJSONArray("backdrops");
+        if (bds == null || bds.length() < 2) return;
+        TextView gh = Ui.mono(this, "Fondos · toca uno para usarlo");
+        gh.setPadding(0, dp(20), 0, dp(8));
+        box.addView(gh);
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        hs.addView(row);
+        box.addView(hs);
+        String k = "bg_" + Store.key(item);
+        for (int i = 0; i < Math.min(20, bds.length()); i++) {
+            String path = bds.optJSONObject(i).optString("file_path");
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackground(Ui.round(Ui.CARD, dp(10)));
+            iv.setClipToOutline(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(176), dp(99));
+            lp.rightMargin = dp(10);
+            row.addView(iv, lp);
+            iv.setOnClickListener(v -> {
+                Store.put(this, k, path);
+                imgs.submit(() -> { Bitmap b = Img.get(this, path, "w1280", 1080); h.post(() -> { if (item == cur && b != null) { backdrop.setImageBitmap(b); scroll.smoothScrollTo(0, 0); } }); });
+            });
+            imgs.submit(() -> { Bitmap b = Img.get(this, path, "w300", dp(176)); h.post(() -> { if (b != null) iv.setImageBitmap(b); }); });
+        }
+        if (!Store.s(this, k).isEmpty()) {
+            TextView reset = Ui.text(this, "Volver al fondo original", 13, Ui.LIVE);
+            reset.setPadding(0, dp(10), 0, 0);
+            reset.setOnClickListener(v -> { Store.put(this, k, ""); select(item); });
+            box.addView(reset);
         }
     }
 

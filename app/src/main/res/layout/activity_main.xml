@@ -38,7 +38,7 @@
                 <TextView android:id="@+id/tab_cast" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center"
                     android:text="REPARTO" android:fontFamily="monospace" android:letterSpacing="0.12" android:textSize="12sp" android:textColor="@color/dim"/>
                 <TextView android:id="@+id/tab_rev" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center"
-                    android:text="CRÍTICAS" android:fontFamily="monospace" android:letterSpacing="0.12" android:textSize="12sp" android:textColor="@color/dim"/>
+                    android:text="MÁS" android:fontFamily="monospace" android:letterSpacing="0.12" android:textSize="12sp" android:textColor="@color/dim"/>
             </LinearLayout>
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line"/>
             <LinearLayout android:id="@+id/info_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">

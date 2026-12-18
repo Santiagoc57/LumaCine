@@ -1,5 +1,5 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="250dp" android:minHeight="110dp" android:minResizeWidth="200dp" android:minResizeHeight="100dp"
-    android:targetCellWidth="4" android:targetCellHeight="2" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
-    android:initialLayout="@layout/widget_empty" android:previewLayout="@layout/widget_empty" android:updatePeriodMillis="0"
+    android:minWidth="250dp" android:minHeight="50dp" android:minResizeWidth="200dp" android:minResizeHeight="40dp"
+    android:targetCellWidth="4" android:targetCellHeight="1" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
+    android:initialLayout="@layout/widget_empty" android:previewLayout="@layout/widget_empty" android:updatePeriodMillis="14400000"
     android:description="@string/widget_desc" android:configure="com.lumacontrol.cine.WidgetSettingsActivity" android:widgetFeatures="reconfigurable|configuration_optional"/>

@@ -85,6 +85,13 @@ public class CineWidget extends AppWidgetProvider {
         }
         int[] ids = m.getAppWidgetIds(new ComponentName(c, CineWidget.class));
         if (ids.length == 0) return;
+        // new pick every 4 hours unless one is pinned
+        long now = System.currentTimeMillis(), at = 0;
+        try { at = Long.parseLong(Store.s(c, "w_rot", "0")); } catch (Exception ignored) { }
+        if (now - at > 4 * 3600_000L) {
+            Store.put(c, "w_rot", String.valueOf(now));
+            if (at > 0) { Store.put(c, "w_pinned", ""); Store.put(c, "w_pinned_json", ""); if (Store.s(c, "w_source").isEmpty()) Pick.next(c); else widgetNext(c); }
+        }
         JSONObject it = widgetPick(c);
         if (it != null) {
             try { Tmdb.details(c, it); } catch (Exception ignored) { }
@@ -146,7 +153,8 @@ public class CineWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.w_over, it.optString("overview"));
             v.setViewVisibility(R.id.w_over, opt(c, "w_over", false) ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.w_buttons, opt(c, "w_buttons", true) ? View.VISIBLE : View.GONE);
-            v.setViewVisibility(R.id.w_label, opt(c, "w_label", true) ? View.VISIBLE : View.GONE);
+            v.setOnClickPendingIntent(R.id.w_edit, PendingIntent.getActivity(c, 7, new Intent(c, WidgetSettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             v.setOnClickPendingIntent(R.id.w_backdrop, open(c, key, false));
             v.setOnClickPendingIntent(R.id.w_narrate, open(c, key, true));
             JSONObject d = it.optJSONObject("details");
@@ -164,8 +172,10 @@ public class CineWidget extends AppWidgetProvider {
 
     static RemoteViews grid(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_grid);
-        List<JSONObject> l = Pick.explore(c);
+        List<JSONObject> l = new java.util.ArrayList<>(Pick.explore(c));
         String q = Store.s(c, "query").trim(), chip = Store.s(c, "chip");
+        // different nine every 4 hours
+        if (q.isEmpty() && l.size() > 9) java.util.Collections.rotate(l, -(int) ((System.currentTimeMillis() / (4 * 3600_000L) * 9) % l.size()));
         v.setTextViewText(R.id.w_label, (Math.min(9, l.size()) + " de " + l.size() + (q.isEmpty() ? " en tu lista" : " · " + q)).toUpperCase());
         for (int i = 0; i < CELLS.length; i++) {
             if (i < l.size()) {

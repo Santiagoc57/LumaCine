@@ -69,11 +69,19 @@ final class Ui {
             case "tmdb": s = "TMDB"; bg = 0xFF0D253F; fg = 0xFF90CEA1; break;
             case "imdb": s = "IMDb"; bg = 0xFFF5C518; break;
             case "rt": s = "🍅"; bg = 0x00000000; t.setTextSize(20); break;
-            case "meta": {
+            case "meta": case "fa": {
+                // logo-style icon instead of letters: Metacritic dial coloured by score, FilmAffinity film reel in its blue
                 int v = 0;
-                try { v = Integer.parseInt(value); } catch (Exception ignored) { }
-                s = "M"; fg = 0xFFFFFFFF; bg = v >= 61 ? 0xFF66CC33 : v >= 40 ? 0xFFFFCC33 : v > 0 ? 0xFFFF0000 : 0xFF3F3F46;
-                break;
+                try { v = Integer.parseInt(value.replace(",", "").replace(".", "")); } catch (Exception ignored) { }
+                boolean meta = kind.equals("meta");
+                int col = meta ? (v >= 61 ? 0xFF66CC33 : v >= 40 ? 0xFFFFCC33 : v > 0 ? 0xFFFF5252 : 0xFF71717A) : 0xFF3B82F6;
+                android.graphics.drawable.Drawable d = c.getDrawable(meta ? R.drawable.ic_meta : R.drawable.ic_fa).mutate();
+                d.setTint(col);
+                d.setBounds(0, 0, dp(c, 24), dp(c, 24));
+                t.setCompoundDrawables(d, null, null, null);
+                t.setText("");
+                t.setPadding(0, 0, 0, 0);
+                return t;
             }
             default: s = "FA"; bg = 0xFF2E5D9F; fg = 0xFFFFFFFF; break;
         }
