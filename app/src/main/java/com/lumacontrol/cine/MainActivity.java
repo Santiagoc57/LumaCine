@@ -32,7 +32,9 @@ public class MainActivity extends Activity {
     TextToSpeech tts;
     ScrollView scroll;
     ImageView backdrop;
-    TextView title, label, meta, people, providers, overview, status, gridLabel, moreHead;
+    TextView title, label, meta, people, overview,
+    LinearLayout providers;
+    TextView status, gridLabel, moreHead;
     LinearLayout facts;
     ImageView bNarrate;
     LinearLayout cast, more;
@@ -66,11 +68,7 @@ public class MainActivity extends Activity {
         search = findViewById(R.id.search);
         bNarrate = findViewById(R.id.b_narrate);
         findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        findViewById(R.id.top_search).setOnClickListener(v -> {
-            scroll.smoothScrollTo(0, findViewById(R.id.explore_head).getTop());
-            search.requestFocus();
-            ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search, 0);
-        });
+        findViewById(R.id.top_search).setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search")));
         findViewById(R.id.fab).setOnClickListener(v -> toggleFab());
         findViewById(R.id.fab_shade).setOnClickListener(v -> toggleFab());
         findViewById(R.id.m_list).setOnClickListener(v -> { toggleFab(); if (cur != null) pickList(cur); });
@@ -81,13 +79,17 @@ public class MainActivity extends Activity {
         findViewById(R.id.tab_info).setOnClickListener(v -> tab(true));
         findViewById(R.id.tab_cast).setOnClickListener(v -> tab(false));
         findViewById(R.id.b_trailer).setOnClickListener(v -> trailer());
-        findViewById(R.id.b_other).setOnClickListener(v -> { stopVoice(); select(Pick.next(this)); });
-        findViewById(R.id.b_fa).setOnClickListener(v -> {
-            if (cur == null) return;
-            JSONObject fa = cur.optJSONObject("fa");
-            String u = fa != null && !fa.optString("url").isEmpty() ? fa.optString("url") : Ratings.searchUrl(cur);
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
+        findViewById(R.id.tab_rev).setOnClickListener(v -> tab(2));
+        android.view.GestureDetector gd = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+            @Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
+                if (e1 == null || Math.abs(vx) < Math.abs(vy) * 1.5f || Math.abs(e2.getX() - e1.getX()) < dp(60)) return false;
+                stopVoice();
+                select(Pick.next(MainActivity.this));
+                return true;
+            }
         });
+        ((View) backdrop.getParent()).setOnTouchListener((v, e) -> gd.onTouchEvent(e));
         bNarrate.setOnClickListener(v -> narrate());
         search.setText(Store.s(this, "query"));
         search.addTextChangedListener(new TextWatcher() {
@@ -167,6 +169,8 @@ public class MainActivity extends Activity {
             loadState(item);
             org.json.JSONArray m = Tmdb.moreBy(this, item);
             h.post(() -> renderMore(item, m));
+            org.json.JSONArray rv = Tmdb.reviews(this, item);
+            h.post(() -> renderReviews(item, rv));
             CineWidget.refresh(this);
         });
         imgs.submit(() -> {
@@ -185,8 +189,10 @@ public class MainActivity extends Activity {
         title.setText(cur.optString("title"));
         label.setText(Pick.label(cur));
         meta.setText(Pick.meta(cur));
-        people.setText(Pick.people(cur));
-        providers.setText(Pick.providers(cur));
+        JSONObject dd = cur.optJSONObject("details");
+        String dir = dd == null ? "" : dd.optString("director");
+        people.setText(dir.isEmpty() ? "" : (Pick.tv(cur) ? "Creada por " : "Dirigida por ") + dir);
+        renderProviders(dd);
         overview.setText(cur.optString("overview"));
         ratings.removeAllViews();
         String[] r = Pick.rates(cur);
@@ -199,7 +205,12 @@ public class MainActivity extends Activity {
         String[] vals = {mine, tv > 0 ? String.format(java.util.Locale.ROOT, "%.1f", tv).replace('.', ',') : "—", r[0], r[1], r[2], r[3]};
         String[] kinds = {"mine", "tmdb", "imdb", "rt", "meta", "fa"};
         for (int i = 0; i < vals.length; i++)
-            ratings.addView(Ui.rating(this, kinds[i], vals[i]), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        {
+            LinearLayout col = Ui.rating(this, kinds[i], vals[i]);
+            ratings.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            final String k = kinds[i];
+            col.setOnClickListener(v -> openRating(k));
+        }
         renderFacts(cur.optJSONObject("details"));
         JSONObject d = cur.optJSONObject("details");
         findViewById(R.id.b_trailer).setVisibility(d != null && !d.optString("trailer").isEmpty() ? View.VISIBLE : View.GONE);
@@ -234,7 +245,91 @@ public class MainActivity extends Activity {
         }
     }
 
-    void tab(boolean info) {
+    void openRating(String k) {
+        if (cur == null) return;
+        JSONObject d = cur.optJSONObject("details");
+        String u = null;
+        if (k.equals("fa")) { JSONObject fa = cur.optJSONObject("fa"); u = fa != null && !fa.optString("url").isEmpty() ? fa.optString("url") : Ratings.searchUrl(cur); }
+        else if (k.equals("imdb") && d != null && !d.optString("imdb").isEmpty()) u = "https://www.imdb.com/title/" + d.optString("imdb") + "/";
+        else if (k.equals("tmdb")) u = "https://www.themoviedb.org/" + cur.optString("type") + "/" + cur.optInt("id");
+        else if (k.equals("rt") || k.equals("meta")) { tab(2); scroll.smoothScrollTo(0, findViewById(R.id.tab_info).getTop()); return; }
+        else if (k.equals("mine")) { askSeen(); return; }
+        if (u != null) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
+    }
+
+    static String providerUrl(String name, String title) {
+        String q = Uri.encode(title), n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("netflix")) return "https://www.netflix.com/search?q=" + q;
+        if (n.contains("amazon") || n.contains("prime")) return "https://www.primevideo.com/search/ref=atv_nb_sug?phrase=" + q;
+        if (n.contains("disney")) return "https://www.disneyplus.com/search?q=" + q;
+        if (n.equals("max") || n.contains("hbo")) return "https://play.max.com/search?q=" + q;
+        if (n.contains("apple")) return "https://tv.apple.com/search?term=" + q;
+        if (n.contains("mubi")) return "https://mubi.com/search/films?query=" + q;
+        if (n.contains("paramount")) return "https://www.paramountplus.com/search/?q=" + q;
+        if (n.contains("claro")) return "https://www.clarovideo.com/colombia/search?q=" + q;
+        if (n.contains("google")) return "https://play.google.com/store/search?c=movies&q=" + q;
+        if (n.contains("youtube")) return "https://www.youtube.com/results?search_query=" + q;
+        return null;
+    }
+
+    void renderProviders(JSONObject d) {
+        providers.removeAllViews();
+        org.json.JSONArray a = d == null ? null : d.optJSONArray("providers");
+        if (a == null) return;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject x = a.optJSONObject(i);
+            String n = x.optString("name");
+            TextView t = Ui.text(this, "▶  " + n + ("incluida".equals(x.optString("kind")) ? "" : " · " + x.optString("kind")), 13, "incluida".equals(x.optString("kind")) ? Ui.LIVE : Ui.SOFT);
+            t.setBackground(Ui.round(Ui.CARD, dp(18)));
+            t.setPadding(dp(14), dp(8), dp(14), dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = dp(8);
+            providers.addView(t, lp);
+            String u = providerUrl(n, cur.optString("title"));
+            String fallback = d.optString("provLink");
+            t.setOnClickListener(v -> { String go = u != null ? u : fallback; if (!go.isEmpty()) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(go))); });
+        }
+    }
+
+    void renderReviews(JSONObject item, org.json.JSONArray a) {
+        if (item != cur) return;
+        LinearLayout box = findViewById(R.id.reviews);
+        box.removeAllViews();
+        String[] r = Pick.rates(item);
+        TextView sum = Ui.text(this, "Rotten Tomatoes " + r[1] + "  ·  Metascore " + r[2] + "  ·  FilmAffinity " + r[3], 13, Ui.DIM);
+        sum.setPadding(0, dp(14), 0, dp(6));
+        box.addView(sum);
+        if (a.length() == 0) { box.addView(Ui.text(this, "Aún no hay críticas en TMDB para este título.", 14, Ui.SOFT)); return; }
+        for (int i = 0; i < Math.min(8, a.length()); i++) {
+            JSONObject x = a.optJSONObject(i);
+            JSONObject ad = x.optJSONObject("author_details");
+            double rating = ad == null ? 0 : ad.optDouble("rating", 0);
+            TextView who = Ui.bold(this, x.optString("author") + (rating > 0 ? "   ★ " + String.valueOf(rating).replace(".0", "") : ""), 14);
+            who.setPadding(0, dp(16), 0, dp(4));
+            box.addView(who);
+            TextView body = Ui.text(this, x.optString("content").replaceAll("<[^>]+>", "").replaceAll("[*_]{1,3}", ""), 13, Ui.SOFT);
+            body.setLineSpacing(0, 1.2f);
+            body.setMaxLines(5);
+            body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            body.setOnClickListener(v -> body.setMaxLines(body.getMaxLines() == 5 ? 400 : 5));
+            box.addView(body);
+        }
+    }
+
+    void tab(boolean info) { tab(info ? 0 : 1); }
+
+    void tab(int which) {
+        int[] ids = {R.id.tab_info, R.id.tab_cast, R.id.tab_rev};
+        View[] boxes = {findViewById(R.id.info_box), cast, findViewById(R.id.reviews)};
+        for (int i = 0; i < 3; i++) {
+            boxes[i].setVisibility(i == which ? View.VISIBLE : View.GONE);
+            TextView t = findViewById(ids[i]);
+            t.setTextColor(i == which ? Ui.FG : Ui.DIM);
+            t.setBackgroundResource(i == which ? R.drawable.tab_on : 0);
+        }
+    }
+
+    void tabOld(boolean info) {
         findViewById(R.id.info_box).setVisibility(info ? View.VISIBLE : View.GONE);
         cast.setVisibility(info ? View.GONE : View.VISIBLE);
         TextView ti = findViewById(R.id.tab_info), tc = findViewById(R.id.tab_cast);

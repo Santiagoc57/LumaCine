@@ -89,11 +89,14 @@ final class Ui {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView b = badge(c, kind, value);
-        col.addView(b, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 26)));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 26));
+        bl.gravity = Gravity.CENTER_HORIZONTAL;
+        col.addView(b, bl);
         TextView v = bold(c, value, 16);
+        v.setGravity(Gravity.CENTER);
         v.setPadding(0, dp(c, 6), 0, 0);
         if (kind.equals("mine") && !value.equals("—")) v.setTextColor(LIVE);
-        col.addView(v);
+        col.addView(v, new LinearLayout.LayoutParams(-1, -2));
         return col;
     }
 
@@ -118,16 +121,7 @@ final class Ui {
             iv.setBackground(round(CARD, dp(a, 8)));
             iv.setClipToOutline(true);
             fr.addView(iv, new android.widget.FrameLayout.LayoutParams(w, w * 3 / 2));
-            double score = it.has("mine") ? it.optDouble("mine") : it.optDouble("tmdbVote", 0);
-            if (score > 0) {
-                TextView sc = text(a, (it.has("mine") ? "★ " : "") + String.format(Locale.ROOT, "%.1f", score).replace('.', ',').replace(",0", ""), 11, it.has("mine") ? LIVE : FG);
-                sc.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-                sc.setBackground(round(0xCC0B0B0C, dp(a, 6)));
-                sc.setPadding(dp(a, 6), dp(a, 2), dp(a, 6), dp(a, 2));
-                android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT);
-                lp.setMargins(0, dp(a, 6), dp(a, 6), 0);
-                fr.addView(sc, lp);
-            }
+            decorate(a, fr, it);
             col.addView(fr);
             TextView t = text(a, it.optString("title"), 12, FG);
             t.setMaxLines(1);
@@ -142,6 +136,82 @@ final class Ui {
             imgs.submit(() -> { Bitmap bm = Img.get(a, it.optString("poster"), "w342", w); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
         }
         return sv;
+    }
+
+    /** Your ratings by "type:id", filled in the background from TMDB. */
+    static final java.util.Map<String, Double> MINE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static void loadMine(Context c) {
+        try { for (JSONObject x : Tmdb.rated(c)) MINE.put(Store.key(x), x.optDouble("mine")); } catch (Exception ignored) { }
+    }
+
+    static String num(double v) { return String.format(Locale.ROOT, "%.1f", v).replace('.', ',').replace(",0", ""); }
+
+    /** Poster corners: TMDB score in green on the left, your score in yellow on the right, an eye if it's in your lists. */
+    static void decorate(Context a, android.widget.FrameLayout fr, JSONObject it) {
+        if ("person".equals(it.optString("type"))) return;
+        double tv = it.optDouble("tmdbVote", 0);
+        Double mine = it.has("mine") ? Double.valueOf(it.optDouble("mine")) : MINE.get(Store.key(it));
+        if (tv > 0) fr.addView(chip(a, num(tv), LIVE), corner(a, Gravity.TOP | Gravity.LEFT));
+        if (mine != null && mine > 0) fr.addView(chip(a, "★ " + num(mine), 0xFFFACC15), corner(a, Gravity.TOP | Gravity.RIGHT));
+        if (Store.find(a, Store.key(it)) != null) {
+            ImageView eye = new ImageView(a);
+            eye.setImageResource(R.drawable.ic_eye);
+            eye.setBackground(round(0xCC0B0B0C, dp(a, 12)));
+            int p = dp(a, 4);
+            eye.setPadding(p, p, p, p);
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(a, 24), dp(a, 24), Gravity.BOTTOM | Gravity.RIGHT);
+            lp.setMargins(0, 0, dp(a, 6), dp(a, 6));
+            fr.addView(eye, lp);
+        }
+    }
+
+    static TextView chip(Context a, String s, int color) {
+        TextView sc = text(a, s, 11, color);
+        sc.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        sc.setBackground(round(0xCC0B0B0C, dp(a, 6)));
+        sc.setPadding(dp(a, 6), dp(a, 2), dp(a, 6), dp(a, 2));
+        return sc;
+    }
+
+    static android.widget.FrameLayout.LayoutParams corner(Context a, int g) {
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2, g);
+        lp.setMargins(dp(a, 6), dp(a, 6), dp(a, 6), 0);
+        return lp;
+    }
+
+    /** One poster tile (used by rows and grids); people show as a round photo. */
+    static LinearLayout tile(Activity a, ExecutorService imgs, Handler h, JSONObject it, int w, Consumer<JSONObject> click) {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        boolean person = "person".equals(it.optString("type"));
+        android.widget.FrameLayout fr = new android.widget.FrameLayout(a);
+        ImageView iv = new ImageView(a);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setBackground(person ? null : round(CARD, dp(a, 8)));
+        if (person) iv.setBackgroundResource(R.drawable.circle_bg);
+        iv.setClipToOutline(true);
+        fr.addView(iv, new android.widget.FrameLayout.LayoutParams(w, person ? w : w * 3 / 2));
+        decorate(a, fr, it);
+        col.addView(fr);
+        TextView t = text(a, it.optString("title"), 12, FG);
+        t.setMaxLines(1);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setPadding(0, dp(a, 6), 0, 0);
+        if (person) t.setGravity(Gravity.CENTER);
+        col.addView(t, new LinearLayout.LayoutParams(w, -2));
+        TextView y = text(a, it.optString("year"), 11, DIM);
+        if (person) y.setGravity(Gravity.CENTER);
+        col.addView(y, new LinearLayout.LayoutParams(w, -2));
+        col.setOnClickListener(v -> click.accept(it));
+        String path = it.optString("poster");
+        if (!path.isEmpty()) imgs.submit(() -> { Bitmap bm = Img.get(a, path, person ? "w185" : "w342", w); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
+        return col;
+    }
+
+    static void go(Activity a, JSONObject it) {
+        if ("person".equals(it.optString("type"))) a.startActivity(new Intent(a, PersonActivity.class).putExtra("id", it.optInt("id")));
+        else open(a, it);
     }
 
     static View space(Context c, int dpH) { View v = new View(c); v.setMinimumHeight(dp(c, dpH)); return v; }

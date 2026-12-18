@@ -186,12 +186,12 @@ final class Tmdb {
     /** Runtime, director, cast, IMDb id and where to watch it, fetched once per title. */
     static void details(Context c, JSONObject it) throws Exception {
         JSONObject have = it.optJSONObject("details");
-        if (have != null && have.optInt("v") >= 3) return;
+        if (have != null && have.optInt("v") >= 4) return;
         String type = it.getString("type");
         boolean movie = type.equals("movie");
         JSONObject d = get(c, "/" + type + "/" + it.getInt("id") + "?append_to_response=credits,watch/providers,external_ids,videos&include_video_language=es,en,null");
         JSONObject out = new JSONObject();
-        out.put("v", 3);
+        out.put("v", 4);
         int rt = movie ? d.optInt("runtime", 0) : 0;
         if (!movie) { JSONArray e = d.optJSONArray("episode_run_time"); if (e != null && e.length() > 0) rt = e.optInt(0); }
         out.put("runtime", rt);
@@ -265,6 +265,7 @@ final class Tmdb {
         JSONObject cc = res == null ? null : res.optJSONObject(Store.s(c, "country", "CO").toUpperCase(Locale.ROOT));
         if (cc != null) { addProv(prov, cc.optJSONArray("flatrate"), "incluida"); addProv(prov, cc.optJSONArray("rent"), "alquiler"); addProv(prov, cc.optJSONArray("buy"), "compra"); }
         out.put("providers", prov);
+        out.put("provLink", cc == null ? "" : s(cc, "link"));
         it.put("details", out);
         if (it.optString("overview").isEmpty()) it.put("overview", s(d, "overview"));
         if (it.optString("backdrop").isEmpty()) it.put("backdrop", s(d, "backdrop_path"));
@@ -338,6 +339,79 @@ final class Tmdb {
         String q = "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc";
         List<JSONObject> out = section(c, "rated_m", "/account/" + Store.s(c, "account") + "/rated/movies" + q, "movie");
         out.addAll(section(c, "rated_t", "/account/" + Store.s(c, "account") + "/rated/tv" + q, "tv"));
+        return out;
+    }
+
+    /** Critics' and users' reviews: Spanish first, then English. */
+    static JSONArray reviews(Context c, JSONObject it) {
+        JSONArray out = new JSONArray();
+        for (String lang : new String[]{"es-ES", "en-US"}) {
+            try {
+                JSONObject r = new JSONObject(Net.get(API + "/" + it.optString("type") + "/" + it.optInt("id") + "/reviews?api_key=" + Store.s(c, "tmdb") + "&language=" + lang));
+                JSONArray a = r.optJSONArray("results");
+                if (a != null) for (int i = 0; i < a.length(); i++) out.put(a.getJSONObject(i));
+            } catch (Exception ignored) { }
+            if (out.length() >= 3) break;
+        }
+        return out;
+    }
+
+    /** Several pages of a listing, for the full grid. */
+    static List<JSONObject> pages(Context c, String name, String path, String type, int n) {
+        List<JSONObject> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (int p = 1; p <= n; p++) {
+            List<JSONObject> l = section(c, name + "_p" + p, path + (path.contains("?") ? "&" : "?") + "page=" + p, type);
+            for (JSONObject x : l) if (seen.add(Store.key(x))) out.add(x);
+            if (l.size() < 15) break;
+        }
+        return out;
+    }
+
+    static List<JSONObject> listItems(Context c, String id, int page) {
+        List<JSONObject> out = new ArrayList<>();
+        try {
+            JSONArray a = get(c, "/list/" + id + "?session_id=" + Store.s(c, "session") + "&page=" + page).optJSONArray("items");
+            if (a != null) for (int i = 0; i < a.length(); i++) {
+                JSONObject x = a.getJSONObject(i);
+                String t = s(x, "media_type");
+                if (t.isEmpty()) t = x.has("first_air_date") ? "tv" : "movie";
+                out.add(item(t, x));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    static String acct(Context c, String what) { return "/account/" + Store.s(c, "account") + "/" + what + "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc"; }
+
+    static List<JSONObject> people(Context c, String path) {
+        List<JSONObject> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONObject(Net.get(url(c, path))).optJSONArray("results");
+            if (a != null) for (int i = 0; i < a.length(); i++) {
+                JSONObject x = a.getJSONObject(i);
+                if (!"person".equals(x.optString("media_type", "person"))) continue;
+                out.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path"))
+                        .put("year", s(x, "known_for_department").replace("Acting", "Actuación").replace("Directing", "Dirección")));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** Everything on TMDB: films, series and people. */
+    static List<JSONObject> searchAll(Context c, String q) {
+        List<JSONObject> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONObject(Net.get(url(c, "/search/multi?include_adult=false&query=" + Net.enc(q)))).optJSONArray("results");
+            if (a != null) for (int i = 0; i < a.length(); i++) {
+                JSONObject x = a.getJSONObject(i);
+                String t = s(x, "media_type");
+                if (t.equals("person")) {
+                    if (s(x, "profile_path").isEmpty()) continue;
+                    out.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path")).put("year", "Persona"));
+                } else if ((t.equals("movie") || t.equals("tv")) && !s(x, "poster_path").isEmpty()) out.add(item(t, x));
+            }
+        } catch (Exception ignored) { }
         return out;
     }
 

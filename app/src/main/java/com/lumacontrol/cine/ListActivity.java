@@ -1,0 +1,198 @@
+package com.lumacontrol.cine;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Full grid for any home row, account list or TMDB list, with sorting; also the worldwide search. */
+public class ListActivity extends Activity {
+    final Handler h = new Handler(Looper.getMainLooper());
+    final ExecutorService work = Executors.newFixedThreadPool(2), imgs = Executors.newFixedThreadPool(4);
+    GridLayout grid;
+    TextView count;
+    LinearLayout sorts;
+    List<JSONObject> items = new ArrayList<>();
+    int sort = 0, gen = 0;
+    static final String[] SORTS = {"Aleatorio", "Mejor nota", "Más nuevas", "Más antiguas", "Más cortas", "A–Z"};
+
+    static Intent of(Context c, String title, String src, String path, String type) {
+        return new Intent(c, ListActivity.class).putExtra("title", title).putExtra("src", src).putExtra("path", path).putExtra("type", type);
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(Ui.BG);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 40));
+        sv.addView(box);
+        setContentView(sv);
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView back = new ImageView(this);
+        back.setImageResource(R.drawable.ic_back);
+        int p = Ui.dp(this, 10);
+        back.setPadding(p, p, p, p);
+        back.setOnClickListener(v -> finish());
+        bar.addView(back, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+        String src = getIntent().getStringExtra("src");
+        boolean search = "search".equals(src);
+        if (search) {
+            EditText q = new EditText(this);
+            q.setHint("Película, serie o persona…");
+            q.setHintTextColor(Ui.DIM);
+            q.setTextColor(Ui.FG);
+            q.setTextSize(16);
+            q.setSingleLine(true);
+            q.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 22)));
+            q.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 18), 0);
+            bar.addView(q, new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1));
+            q.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
+                public void onTextChanged(CharSequence s, int a, int c, int d) { }
+                public void afterTextChanged(Editable s) {
+                    int my = ++gen;
+                    h.postDelayed(() -> { if (my == gen) runSearch(s.toString().trim(), my); }, 350);
+                }
+            });
+            q.requestFocus();
+            h.postDelayed(() -> ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(q, 0), 200);
+        } else {
+            TextView t = Ui.bold(this, getIntent().getStringExtra("title"), 22);
+            t.setPadding(Ui.dp(this, 6), 0, 0, 0);
+            bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        box.addView(bar);
+
+        if (!search && !"people".equals(src)) {
+            HorizontalScrollView hs = new HorizontalScrollView(this);
+            hs.setHorizontalScrollBarEnabled(false);
+            sorts = new LinearLayout(this);
+            hs.addView(sorts);
+            hs.setPadding(0, Ui.dp(this, 10), 0, 0);
+            box.addView(hs);
+            buildSorts();
+        }
+        count = Ui.mono(this, "Cargando…");
+        count.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), 0, Ui.dp(this, 8));
+        box.addView(count);
+        grid = new GridLayout(this);
+        grid.setColumnCount(3);
+        box.addView(grid);
+        if (!search) work.submit(() -> {
+            if (Ui.MINE.isEmpty()) Ui.loadMine(this);
+            List<JSONObject> l = load(src);
+            h.post(() -> { items = l; if ("mine".equals(src)) sort = 0; else sort = -1; render(); });
+        });
+        else count.setText("");
+    }
+
+    @Override protected void onDestroy() { work.shutdownNow(); imgs.shutdownNow(); super.onDestroy(); }
+
+    List<JSONObject> load(String src) {
+        String path = getIntent().getStringExtra("path"), type = getIntent().getStringExtra("type");
+        switch (src) {
+            case "mine": return new ArrayList<>(Store.list(this));
+            case "people": return Tmdb.people(this, path);
+            case "acct": {
+                List<JSONObject> l = Tmdb.pages(this, "acct_" + path + "_m", Tmdb.acct(this, path + "/movies"), "movie", 5);
+                l.addAll(Tmdb.pages(this, "acct_" + path + "_t", Tmdb.acct(this, path + "/tv"), "tv", 5));
+                return l;
+            }
+            case "rated": return Tmdb.rated(this);
+            case "list": {
+                List<JSONObject> out = new ArrayList<>();
+                for (int pg = 1; pg <= 20; pg++) {
+                    List<JSONObject> l = Tmdb.listItems(this, path, pg);
+                    int before = out.size();
+                    for (JSONObject x : l) { boolean dup = false; for (JSONObject o : out) if (Store.key(o).equals(Store.key(x))) { dup = true; break; } if (!dup) out.add(x); }
+                    if (out.size() == before || l.size() < 20) break;
+                }
+                return out;
+            }
+            default: return Tmdb.pages(this, "grid_" + Integer.toHexString(path.hashCode()), path, type, 4);
+        }
+    }
+
+    void runSearch(String q, int my) {
+        if (q.length() < 2) { grid.removeAllViews(); count.setText(""); return; }
+        count.setText("Buscando…");
+        work.submit(() -> {
+            List<JSONObject> out = new ArrayList<>();
+            for (JSONObject it : Store.list(this)) if (Pick.matches(it, q)) out.add(it);
+            if (out.size() > 9) out = out.subList(0, 9);
+            List<JSONObject> world = Tmdb.searchAll(this, q);
+            for (JSONObject w : world) { boolean dup = false; for (JSONObject o : out) if (Store.key(o).equals(Store.key(w))) dup = true; if (!dup) out.add(w); }
+            List<JSONObject> f = out;
+            h.post(() -> { if (my != gen) return; items = f; sort = -1; render(); count.setText(f.isEmpty() ? "Sin resultados" : f.size() + " resultados · tus listas primero"); });
+        });
+    }
+
+    void buildSorts() {
+        sorts.removeAllViews();
+        for (int i = 0; i < SORTS.length; i++) {
+            TextView c = Ui.text(this, SORTS[i], 13, i == sort ? Ui.BG : Ui.FG);
+            c.setBackground(i == sort ? Ui.round(Ui.FG, Ui.dp(this, 16)) : Ui.round(Ui.CARD, Ui.dp(this, 16)));
+            c.setPadding(Ui.dp(this, 14), Ui.dp(this, 7), Ui.dp(this, 14), Ui.dp(this, 7));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Ui.dp(this, 8);
+            final int k = i;
+            c.setOnClickListener(v -> { sort = k; render(); });
+            sorts.addView(c, lp);
+        }
+    }
+
+    static int runtime(JSONObject it) {
+        JSONObject d = it.optJSONObject("details");
+        int r = d == null ? 0 : d.optInt("runtime");
+        return r <= 0 ? 9999 : r;
+    }
+
+    void render() {
+        List<JSONObject> l = new ArrayList<>(items);
+        switch (sort) {
+            case 0: Collections.shuffle(l, new Random(System.currentTimeMillis() / 60000)); break;
+            case 1: l.sort(Comparator.comparingDouble((JSONObject x) -> -x.optDouble("tmdbVote", 0))); break;
+            case 2: l.sort(Comparator.comparing((JSONObject x) -> x.optString("year")).reversed()); break;
+            case 3: l.sort(Comparator.comparing((JSONObject x) -> x.optString("year").isEmpty() ? "9999" : x.optString("year"))); break;
+            case 4: l.sort(Comparator.comparingInt(ListActivity::runtime)); break;
+            case 5: l.sort(Comparator.comparing((JSONObject x) -> x.optString("title").toLowerCase())); break;
+            default: break;
+        }
+        if (sorts != null) buildSorts();
+        if (!"search".equals(getIntent().getStringExtra("src"))) count.setText(l.size() + " títulos");
+        grid.removeAllViews();
+        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24) - Ui.dp(this, 20)) / 3;
+        for (int i = 0; i < Math.min(300, l.size()); i++) {
+            LinearLayout t = Ui.tile(this, imgs, h, l.get(i), w, it -> Ui.go(this, it));
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = w;
+            lp.setMargins(i % 3 == 0 ? 0 : Ui.dp(this, 10), 0, 0, Ui.dp(this, 14));
+            grid.addView(t, lp);
+        }
+    }
+}
