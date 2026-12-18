@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     TextToSpeech tts;
     ScrollView scroll;
     ImageView backdrop;
-    TextView title, label, meta, people, overview,
+    TextView title, label, meta, people, overview;
     LinearLayout providers;
     TextView status, gridLabel, moreHead;
     LinearLayout facts;
