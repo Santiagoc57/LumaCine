@@ -50,7 +50,7 @@ public class HomeActivity extends Activity {
             Store.put(this, "asked_notif", "1");
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
-        NotifyJob.schedule(this);
+        try { NotifyJob.schedule(this); } catch (Exception ignored) { }
         if (!Tmdb.connected(this)) { startActivity(new Intent(this, MainActivity.class)); finish(); return; }
         long now = System.currentTimeMillis();
         if (built == 0 || now - built > 30 * 60_000L || box.getChildCount() == 0) { built = now; build(); }
