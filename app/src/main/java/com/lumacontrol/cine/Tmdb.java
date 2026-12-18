@@ -150,7 +150,7 @@ final class Tmdb {
         int id = it.optInt("id");
         StringBuilder problems = new StringBuilder();
         try {
-            if (score > 0) Net.post(url(c, "/" + type + "/" + id + "/rating?session_id=" + sid), new JSONObject().put("value", score).toString());
+            if (score > 0) { Net.post(url(c, "/" + type + "/" + id + "/rating?session_id=" + sid), new JSONObject().put("value", score).toString()); Ui.MINE.put(Store.key(it), (double) score); }
         } catch (Exception e) { problems.append(" calificación"); }
         String seenList = Store.s(c, "seen_list");
         if (!seenList.isEmpty() && type.equals("movie")) {
@@ -383,8 +383,9 @@ final class Tmdb {
     /** What you rated (movies and series), newest first. */
     static List<JSONObject> rated(Context c) {
         String q = "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc";
-        List<JSONObject> out = section(c, "rated_m", "/account/" + Store.s(c, "account") + "/rated/movies" + q, "movie");
-        out.addAll(section(c, "rated_t", "/account/" + Store.s(c, "account") + "/rated/tv" + q, "tv"));
+        // every page, not only the first 20 of each
+        List<JSONObject> out = pages(c, "rated_m", "/account/" + Store.s(c, "account") + "/rated/movies" + q, "movie", 60);
+        out.addAll(pages(c, "rated_t", "/account/" + Store.s(c, "account") + "/rated/tv" + q, "tv", 30));
         return out;
     }
 

@@ -51,7 +51,8 @@ final class Ratings {
      */
     static void filmaffinity(Context c, JSONObject it) {
         JSONObject fa = it.optJSONObject("fa");
-        if (fa != null && "rapid".equals(fa.optString("src")) && System.currentTimeMillis() - fa.optLong("t") < MONTH) return;
+        // found: keep a month; not found: try again after 3 days
+        if (fa != null && "rapid".equals(fa.optString("src")) && System.currentTimeMillis() - fa.optLong("t") < (fa.optString("v").isEmpty() ? 3 * 86400_000L : MONTH)) return;
         String key = Store.s(c, "rapid");
         if (key.isEmpty()) return;
         try {
@@ -66,7 +67,8 @@ final class Ratings {
                 out.put("v", v.replace('.', ',')).put("url", best.isNull("fa_url") ? "" : best.optString("fa_url"));
             }
             it.put("fa", out);
-        } catch (Exception ignored) { }
+            Store.put(c, "fa_err", best == null ? "sin resultado: " + it.optString("title") : "");
+        } catch (Exception e) { Store.put(c, "fa_err", String.valueOf(e.getMessage()).replaceAll("(?i)key[^,]*", "key")); }
     }
 
     static final JSONObject WARMING = new JSONObject();
