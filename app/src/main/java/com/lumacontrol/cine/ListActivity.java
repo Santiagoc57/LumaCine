@@ -688,7 +688,7 @@ public class ListActivity extends Activity {
             default: break;
         }
         if (sorts != null) buildSorts();
-        count.setText(search ? (items.isEmpty() ? count.getText() : l.size() + (peopleTab ? " personas" : " títulos · tus listas primero")) : l.size() + " títulos");
+        count.setText(search ? (items.isEmpty() ? count.getText() : l.size() + (peopleTab ? " personas" : " títulos · tus listas primero")) : l.size() + " títulos" + ("rated".equals(getIntent().getStringExtra("src")) && l.size() == items.size() ? split(l) : ""));
         grid.removeAllViews();
         grid.setColumnCount(cols);
         int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24) - Ui.dp(this, 10) * (cols - 1)) / cols;
@@ -712,6 +712,13 @@ public class ListActivity extends Activity {
             grid.addView(t, lp);
         }
         if (isList() && grid.getChildCount() == l.size()) plusTile(l.size());
+    }
+
+    /** « · 900 películas y 50 series», to compare with Cinematics. */
+    static String split(List<JSONObject> l) {
+        int tv = 0;
+        for (JSONObject x : l) if (Pick.tv(x)) tv++;
+        return " · " + (l.size() - tv) + " películas y " + tv + " series";
     }
 
     boolean isList() { String s = getIntent().getStringExtra("src"); return "list".equals(s) || "smart".equals(s); }

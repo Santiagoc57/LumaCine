@@ -186,7 +186,7 @@ public class MainActivity extends Activity {
                 int n = Tmdb.sync(this);
                 h.post(() -> {
                     status.setText(n + " títulos en tu lista · " + Store.s(this, "user"));
-                    if (cur == null || Store.find(this, Store.key(cur)) == null) select(Pick.tonight(this));
+                    if (cur == null) select(Pick.tonight(this));
                     buildChips();
                     renderGrid();
                 });
@@ -994,7 +994,8 @@ public class MainActivity extends Activity {
                         h.post(() -> {
                             status.setText(p.isEmpty() ? "Listo: «" + item.optString("title") + "» pasó a vistas" + (score > 0 ? " con " + score : "") + "."
                                     : "Guardado, pero falló:" + " " + p);
-                            select(Pick.next(this));
+                            // stay on the film you just rated
+                            if (item == cur) { show(); extra.submit(() -> loadState(item)); }
                             renderGrid();
                         });
                         CineWidget.refresh(this);

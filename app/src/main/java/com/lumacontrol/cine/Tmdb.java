@@ -150,7 +150,7 @@ final class Tmdb {
         int id = it.optInt("id");
         StringBuilder problems = new StringBuilder();
         try {
-            if (score > 0) { Net.post(url(c, "/" + type + "/" + id + "/rating?session_id=" + sid), new JSONObject().put("value", score).toString()); Ui.MINE.put(Store.key(it), (double) score); }
+            if (score > 0) { Net.post(url(c, "/" + type + "/" + id + "/rating?session_id=" + sid), new JSONObject().put("value", score).toString()); Ui.MINE.put(Store.key(it), (double) score); it.put("mine", score); ratedChanged(c); }
         } catch (Exception e) { problems.append(" calificación"); }
         String seenList = Store.s(c, "seen_list");
         if (!seenList.isEmpty() && type.equals("movie")) {
@@ -400,12 +400,51 @@ final class Tmdb {
         return out;
     }
 
-    static List<JSONObject> rated(Context c) {
-        String q = "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc";
-        // every page, not only the first 20 of each
-        List<JSONObject> out = pages(c, "rated_m", "/account/" + Store.s(c, "account") + "/rated/movies" + q, "movie", 500);
-        out.addAll(pages(c, "rated_t", "/account/" + Store.s(c, "account") + "/rated/tv" + q, "tv", 500));
-        return out;
+    static java.io.File ratedFile(Context c) { return new java.io.File(c.getFilesDir(), "rated.json"); }
+
+    /** After rating something: ask TMDB again next time. */
+    static void ratedChanged(Context c) {
+        ratedFile(c).setLastModified(0);
+        new java.io.File(c.getCacheDir(), "sec_rated_m_p1.json").delete();
+        new java.io.File(c.getCacheDir(), "sec_rated_t_p1.json").delete();
+    }
+
+    /** Every rating in your TMDB account (that's where Cinematics leaves them), asked again if older than 10 minutes. Offline, what was saved stays. */
+    static synchronized List<JSONObject> rated(Context c) {
+        java.io.File f = ratedFile(c);
+        if (f.exists() && System.currentTimeMillis() - f.lastModified() < 600_000L) return Smart.saved(f);
+        Map<String, JSONObject> out = new LinkedHashMap<>();
+        boolean whole = true;
+        long asked = System.currentTimeMillis();
+        for (String type : new String[]{"movie", "tv"}) {
+            String path = "/account/" + Store.s(c, "account") + "/rated/" + (type.equals("movie") ? "movies" : "tv") + "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc&page=";
+            try {
+                JSONObject first = get(c, path + 1);
+                addRated(first, type, out);
+                List<java.util.concurrent.Future<JSONObject>> fs = new ArrayList<>();
+                for (int p = 2; p <= first.optInt("total_pages", 1); p++) {
+                    int pg = p;
+                    fs.add(PAGES.submit(() -> { try { return get(c, path + pg); } catch (Exception e) { Thread.sleep(1000); return get(c, path + pg); } }));
+                }
+                for (java.util.concurrent.Future<JSONObject> x : fs) try { addRated(x.get(), type, out); } catch (java.util.concurrent.ExecutionException e) { whole = false; }
+            } catch (Exception e) { whole = false; }
+        }
+        // something didn't arrive: complete it with what was saved, and try again next time
+        if (!whole) for (JSONObject x : Smart.saved(f)) out.putIfAbsent(Store.key(x), x);
+        List<JSONObject> l = new ArrayList<>(out.values());
+        if (!l.isEmpty() || whole) try {
+            Store.write(f, new JSONArray(l).toString());
+            f.setLastModified(whole ? asked : 0);
+        } catch (Exception ignored) { }
+        return l;
+    }
+
+    static void addRated(JSONObject r, String type, Map<String, JSONObject> out) throws Exception {
+        JSONArray a = r.optJSONArray("results");
+        if (a != null) for (int i = 0; i < a.length(); i++) {
+            JSONObject x = a.getJSONObject(i), o = item(type, x).put("mine", x.optDouble("rating"));
+            out.putIfAbsent(Store.key(o), o);
+        }
     }
 
     /** Critics' and users' reviews: Spanish first, then English. */
@@ -588,6 +627,7 @@ final class Tmdb {
 
     static void rate(Context c, String type, int id, double score) throws Exception {
         Net.post(url(c, "/" + type + "/" + id + "/rating?session_id=" + Store.s(c, "session")), new JSONObject().put("value", score).toString());
+        ratedChanged(c);
     }
 
     static JSONObject byImdb(Context c, String imdb) {
