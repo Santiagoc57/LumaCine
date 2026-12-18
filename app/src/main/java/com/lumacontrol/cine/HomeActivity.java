@@ -274,7 +274,7 @@ public class HomeActivity extends Activity {
             trow.setGravity(android.view.Gravity.CENTER_VERTICAL);
             ImageView ai = new ImageView(this);
             ai.setImageResource(R.drawable.ic_sparkle);
-            ai.setBackgroundResource(R.drawable.glass);
+            ai.setBackgroundResource(R.drawable.fab_bg);
             int pd = Ui.dp(this, 4);
             ai.setPadding(pd, pd, pd, pd);
             ai.setContentDescription("¿Por qué verla?");
