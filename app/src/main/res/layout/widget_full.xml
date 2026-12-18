@@ -35,6 +35,7 @@
             <TextView android:id="@+id/w_narrate" style="@style/PillOn" android:text="▶  Narrar"/>
             <TextView android:id="@+id/w_explore" style="@style/Pill" android:text="Explorar"/>
             <TextView android:id="@+id/w_other" style="@style/Pill" android:text="Otra"/>
+            <TextView android:id="@+id/w_seen" style="@style/Pill" android:text="✓"/>
             <ImageView android:id="@+id/w_search" style="@style/Icon" android:src="@drawable/ic_search"/>
         </LinearLayout>
     </LinearLayout>

@@ -96,6 +96,7 @@ public class CineWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.w_prov, Pick.providers(it));
             v.setTextViewText(R.id.w_over, it.optString("overview"));
             v.setOnClickPendingIntent(R.id.w_narrate, open(c, key, true));
+            v.setOnClickPendingIntent(R.id.w_seen, openSeen(c, key));
             v.setOnClickPendingIntent(R.id.w_backdrop, open(c, key, false));
         } else {
             Bitmap b = Img.get(c, it.optString("poster"), "w342", 240);
@@ -127,11 +128,16 @@ public class CineWidget extends AppWidgetProvider {
                 v.setViewVisibility(CELLS[i], View.INVISIBLE);
             }
         }
+        List<String[]> chips = Pick.chips(c);
         for (int i = 0; i < CHIP_IDS.length; i++) {
-            boolean on = Pick.CHIPS[i][0].equals(chip) && q.isEmpty();
+            if (i >= chips.size()) { v.setViewVisibility(CHIP_IDS[i], View.GONE); continue; }
+            String[] ch = chips.get(i);
+            boolean on = ch[0].equals(chip) && q.isEmpty();
+            v.setViewVisibility(CHIP_IDS[i], View.VISIBLE);
+            v.setTextViewText(CHIP_IDS[i], ch[1]);
             v.setInt(CHIP_IDS[i], "setBackgroundResource", on ? R.drawable.pill_on : R.drawable.pill);
             v.setTextColor(CHIP_IDS[i], on ? 0xFF0B0B0C : 0xFFF4F4F5);
-            v.setOnClickPendingIntent(CHIP_IDS[i], action(c, CHIP, Pick.CHIPS[i][0], 10 + i));
+            v.setOnClickPendingIntent(CHIP_IDS[i], action(c, CHIP, ch[0], 10 + i));
         }
         v.setOnClickPendingIntent(R.id.w_search, search(c));
         v.setOnClickPendingIntent(R.id.w_back, action(c, BACK, null, 3));
@@ -147,6 +153,12 @@ public class CineWidget extends AppWidgetProvider {
     static PendingIntent search(Context c) {
         Intent i = new Intent(c, SearchActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         return PendingIntent.getActivity(c, 4, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent openSeen(Context c, String key) {
+        Intent i = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("key", key).putExtra("seen", true);
+        return PendingIntent.getActivity(c, 5, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     static PendingIntent open(Context c, String key, boolean narrate) {

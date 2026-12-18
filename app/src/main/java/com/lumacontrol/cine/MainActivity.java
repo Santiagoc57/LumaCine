@@ -72,13 +72,7 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
         });
         bNarrate.setOnClickListener(v -> narrate());
-        for (String[] ch : Pick.CHIPS) {
-            TextView t = new TextView(this, null, 0, R.style.Pill);
-            t.setText(ch[1]);
-            t.setTag(ch[0]);
-            t.setOnClickListener(v -> { Store.put(this, "chip", (String) v.getTag()); renderGrid(); });
-            chips.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        }
+        findViewById(R.id.b_seen).setOnClickListener(v -> askSeen());
         search.setText(Store.s(this, "query"));
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
@@ -99,14 +93,17 @@ public class MainActivity extends Activity {
         }
         Intent i = getIntent();
         String key = i.getStringExtra("key");
-        boolean narrate = i.getBooleanExtra("narrate", false);
+        boolean narrate = i.getBooleanExtra("narrate", false), seenAsk = i.getBooleanExtra("seen", false);
+        i.removeExtra("seen");
         i.removeExtra("key");
         i.removeExtra("narrate");
         if (key != null) Store.put(this, "current", key);
+        buildChips();
         if (key != null || cur == null) select(Pick.tonight(this));
         else show();
         renderGrid();
         if (narrate) narrate();
+        if (seenAsk) askSeen();
         if (Tmdb.stale(this) || Store.list(this).isEmpty()) sync();
     }
 
@@ -120,6 +117,7 @@ public class MainActivity extends Activity {
                 h.post(() -> {
                     status.setText(n + " títulos en tu lista · " + Store.s(this, "user"));
                     if (cur == null || Store.find(this, Store.key(cur)) == null) select(Pick.tonight(this));
+                    buildChips();
                     renderGrid();
                 });
                 CineWidget.refresh(this);
@@ -187,7 +185,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    void buildChips() {
+        chips.removeAllViews();
+        for (String[] ch : Pick.chips(this)) {
+            TextView t = new TextView(this, null, 0, R.style.Pill);
+            t.setText(ch[1]);
+            t.setTag(ch[0]);
+            t.setOnClickListener(v -> { Store.put(this, "chip", (String) v.getTag()); renderGrid(); });
+            chips.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+    }
+
     void renderGrid() {
+        if (chips.getChildCount() == 0) buildChips();
         String chip = Store.s(this, "chip"), q = Store.s(this, "query").trim();
         for (int i = 0; i < chips.getChildCount(); i++) {
             TextView t = (TextView) chips.getChildAt(i);
@@ -276,6 +286,31 @@ public class MainActivity extends Activity {
             tts.setLanguage(new Locale("es", "CO"));
             tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cine");
         });
+    }
+
+    void askSeen() {
+        if (cur == null) return;
+        final JSONObject item = cur;
+        String[] opts = {"10 · Obra maestra", "9", "8", "7", "6", "5", "4", "3", "2", "1", "Sin calificar"};
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Ya vi «" + item.optString("title") + "». ¿Qué nota le das?")
+                .setItems(opts, (d, which) -> {
+                    int score = which == 10 ? 0 : 10 - which;
+                    status.setText("Guardando en TMDB…");
+                    stopVoice();
+                    work.submit(() -> {
+                        String p = Tmdb.markSeen(this, item, score);
+                        h.post(() -> {
+                            status.setText(p.isEmpty() ? "Listo: «" + item.optString("title") + "» pasó a vistas" + (score > 0 ? " con " + score : "") + "."
+                                    : "Guardado, pero falló:" + " " + p);
+                            select(Pick.next(this));
+                            renderGrid();
+                        });
+                        CineWidget.refresh(this);
+                    });
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     void stopVoice() {

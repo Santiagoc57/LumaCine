@@ -3,22 +3,24 @@ package com.lumacontrol.cine;
 import android.content.Context;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** IMDb, Rotten Tomatoes and Metascore from OMDb; FilmAffinity read from its page, one title at a time, cached a week. */
 final class Ratings {
     static final long WEEK = 7L * 86400_000L;
 
+    static final long MONTH = 30L * 86400_000L;
+    static final String FA_HOST = "filmaffinity-data-api.p.rapidapi.com";
+
     static void fill(Context c, JSONObject it) {
         omdb(c, it);
-        filmaffinity(it);
+        filmaffinity(c, it);
     }
 
     static void omdb(Context c, JSONObject it) {
         JSONObject d = it.optJSONObject("details");
         String key = Store.s(c, "omdb");
-        if (it.has("ratings") || d == null || key.isEmpty() || d.optString("imdb").isEmpty()) return;
+        JSONObject old = it.optJSONObject("ratings");
+        if ((old != null && old.length() > 0) || d == null || key.isEmpty() || d.optString("imdb").isEmpty()) return;
         try {
             JSONObject r = new JSONObject(Net.get("https://www.omdbapi.com/?i=" + d.optString("imdb") + "&apikey=" + Net.enc(key)));
             JSONObject out = new JSONObject();
@@ -30,40 +32,63 @@ final class Ratings {
                 else if (src.startsWith("Rotten")) out.put("rt", v);
                 else if (src.startsWith("Metacritic")) out.put("meta", v.replace("/100", ""));
             }
+            if (out.length() == 0 && !r.optString("imdbRating").isEmpty() && !"N/A".equals(r.optString("imdbRating")))
+                out.put("imdb", r.optString("imdbRating").replace('.', ','));
             it.put("ratings", out);
         } catch (Exception ignored) { }
     }
 
     static String searchUrl(JSONObject it) {
+        JSONObject fa = it.optJSONObject("fa");
+        if (fa != null && !fa.optString("url").isEmpty() && !fa.optString("url").contains("search.php")) return fa.optString("url");
         return "https://www.filmaffinity.com/es/search.php?stype=title&stext=" + Net.enc(it.optString("title") + " " + it.optString("year"));
     }
 
-    static void filmaffinity(JSONObject it) {
+    /**
+     * FilmAffinity blocks direct reads, so the rating comes from the "FilmAffinity Data API" on RapidAPI
+     * (free plan: 200 requests a month). One search per title, cached 30 days, only for titles you open or the widget shows.
+     */
+    static void filmaffinity(Context c, JSONObject it) {
         JSONObject fa = it.optJSONObject("fa");
-        if (fa != null && System.currentTimeMillis() - fa.optLong("t") < WEEK) return;
-        JSONObject out = new JSONObject();
+        if (fa != null && "rapid".equals(fa.optString("src")) && System.currentTimeMillis() - fa.optLong("t") < MONTH) return;
+        String key = Store.s(c, "rapid");
+        if (key.isEmpty()) return;
         try {
-            String search = searchUrl(it);
-            out.put("url", search).put("t", System.currentTimeMillis()).put("v", "");
-            String html = Net.get(search);
-            String v = rating(html);
-            if (v == null) {
-                Matcher m = Pattern.compile("/es/film(\\d+)\\.html").matcher(html);
-                if (m.find()) {
-                    String u = "https://www.filmaffinity.com/es/film" + m.group(1) + ".html";
-                    out.put("url", u);
-                    v = rating(Net.get(u));
-                }
+            JSONObject best = search(key, it.optString("title"), it);
+            JSONObject d = it.optJSONObject("details");
+            String orig = d == null ? "" : d.optString("original");
+            if (best == null && !orig.isEmpty() && !orig.equalsIgnoreCase(it.optString("title"))) best = search(key, orig, it);
+            if (best == WARMING) return;
+            JSONObject out = new JSONObject().put("src", "rapid").put("t", System.currentTimeMillis()).put("v", "").put("url", "");
+            if (best != null) {
+                String v = best.isNull("rating") ? "" : best.optString("rating");
+                out.put("v", v.replace('.', ',')).put("url", best.isNull("fa_url") ? "" : best.optString("fa_url"));
             }
-            if (v != null) out.put("v", v.replace('.', ','));
+            it.put("fa", out);
         } catch (Exception ignored) { }
-        try { it.put("fa", out); } catch (Exception ignored) { }
     }
 
-    static String rating(String html) {
-        Matcher m = Pattern.compile("id=\"movie-rat-avg\"[^>]*content=\"([0-9]+[.,]?[0-9]*)\"").matcher(html);
-        if (m.find()) return m.group(1);
-        m = Pattern.compile("id=\"movie-rat-avg\"[^>]*>\\s*([0-9]+[.,][0-9])").matcher(html);
-        return m.find() ? m.group(1) : null;
+    static final JSONObject WARMING = new JSONObject();
+
+    private static JSONObject search(String key, String q, JSONObject it) throws Exception {
+        JSONObject r = new JSONObject(Net.get("https://" + FA_HOST + "/v1/search?lang=es&cache_bd=true&search=" + Net.enc(q),
+                "X-RapidAPI-Key", key, "X-RapidAPI-Host", FA_HOST));
+        if (r.optBoolean("warming")) return WARMING;
+        JSONArray res = r.optJSONArray("results");
+        if (res == null || res.length() == 0) return null;
+        int year = 0;
+        try { year = Integer.parseInt(it.optString("year")); } catch (Exception ignored) { }
+        String want = Pick.norm(q);
+        JSONObject best = null;
+        int bs = -1;
+        for (int i = 0; i < res.length(); i++) {
+            JSONObject x = res.getJSONObject(i);
+            int s = 0, y = 0;
+            try { y = Integer.parseInt(x.optString("year").replaceAll("[^0-9]", "").substring(0, 4)); } catch (Exception ignored) { }
+            if (year > 0 && y == year) s += 4; else if (year > 0 && Math.abs(y - year) == 1) s += 2;
+            if (Pick.norm(x.optString("title")).equals(want)) s += 3;
+            if (s > bs) { bs = s; best = x; }
+        }
+        return bs >= 3 || res.length() == 1 ? best : null;
     }
 }

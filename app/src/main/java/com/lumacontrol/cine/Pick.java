@@ -18,7 +18,21 @@ final class Pick {
                 10767, "Talk show", 10768, "Bélica y política"};
         for (int i = 0; i < g.length; i += 2) G.put((Integer) g[i], (String) g[i + 1]);
     }
-    static final String[][] CHIPS = {{"", "Todo"}, {"corta", "Corta"}, {"intensa", "Intensa"}, {"docu", "Docu"}, {"series", "Series"}, {"pelis", "Pelis"}};
+    static final String[][] FILTERS = {{"corta", "Corta"}, {"intensa", "Intensa"}, {"docu", "Docu"}, {"series", "Series"}, {"pelis", "Pelis"}};
+
+    /** Chips: "Todas", then each chosen list ("l:<id>"), then the quick filters. */
+    static List<String[]> chips(Context c) {
+        List<String[]> out = new ArrayList<>();
+        out.add(new String[]{"", "Todas"});
+        List<String> src = Tmdb.sources(c);
+        if (src.size() > 1) for (String id : src) {
+            if (id.equals(Store.s(c, "seen_list"))) continue;
+            String n = Tmdb.listName(c, id);
+            out.add(new String[]{"l:" + id, n.length() > 16 ? n.substring(0, 15) + "…" : n});
+        }
+        for (String[] f : FILTERS) out.add(f);
+        return out;
+    }
 
     static boolean tv(JSONObject it) { return "tv".equals(it.optString("type")); }
 
@@ -42,6 +56,11 @@ final class Pick {
     }
 
     static boolean chip(JSONObject it, String chip) {
+        if (chip.startsWith("l:")) {
+            JSONArray ls = it.optJSONArray("lists");
+            if (ls != null) for (int i = 0; i < ls.length(); i++) if (chip.substring(2).equals(ls.optString(i))) return true;
+            return false;
+        }
         switch (chip) {
             case "corta": int rt = runtime(it); return tv(it) || (rt > 0 && rt <= 100);
             case "intensa": return has(it, 53, 10752, 80, 27, 9648, 10759, 10768);
