@@ -62,6 +62,7 @@ public class ListActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 40));
+        box.setClipToPadding(false);
         sv.addView(box);
         String nav = getIntent().getStringExtra("nav");
         root = Ui.withNav(this, sv, nav == null ? "" : nav);
@@ -141,7 +142,7 @@ public class ListActivity extends Activity {
         grid.setColumnCount(3);
         box.addView(grid);
         if (!search) work.submit(() -> {
-            if (Ui.MINE.isEmpty()) new Thread(() -> Ui.loadMine(this)).start();
+            new Thread(() -> { Ui.loadMine(this); runOnUiThread(() -> Ui.redecorate(grid)); }).start();
             List<JSONObject> l = load(src);
             h.post(() -> { items = l; if ("mine".equals(src)) sort = 0; else sort = -1; render(); });
         });
@@ -415,6 +416,28 @@ public class ListActivity extends Activity {
 
     /** Re-asks TMDB with the chosen order and genres (server-side, so it covers everything, not just what's loaded). */
     /** Big cover for a list: backdrop of its first titles, name, description and «show on home». */
+    void rename(String id, TextView name) {
+        EditText e = new EditText(this);
+        e.setText(name.getText());
+        e.setSelectAllOnFocus(true);
+        e.setTextColor(Ui.FG);
+        LinearLayout f = new LinearLayout(this);
+        f.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
+        f.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        Ui.dialog(this, "Nombre de la lista").setView(f).setPositiveButton("Guardar", (x, w) -> {
+            String n = e.getText().toString().trim();
+            if (n.isEmpty()) return;
+            JSONObject sm = Smart.is(id) ? Smart.get(this, id) : null;
+            if (sm != null) {
+                org.json.JSONArray a = Smart.all(this);
+                for (int i = 0; i < a.length(); i++) if (id.equals(a.optJSONObject(i).optString("id"))) try { a.optJSONObject(i).put("name", n); } catch (Exception ignored) { }
+                Store.put(this, "smart_lists", a.toString());
+            } else Store.put(this, "lname_" + id, n);
+            Store.put(this, "home_built", "");
+            name.setText(n);
+        }).setNegativeButton("Cancelar", null).show();
+    }
+
     void listHeader(LinearLayout box, String id) {
         android.widget.FrameLayout f = new android.widget.FrameLayout(this);
         ImageView img = new ImageView(this);
@@ -426,10 +449,30 @@ public class ListActivity extends Activity {
         LinearLayout txt = new LinearLayout(this);
         txt.setOrientation(LinearLayout.VERTICAL);
         txt.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 14));
-        TextView name = Ui.bold(this, niceName(getIntent().getStringExtra("title")), 26);
+        TextView name = Ui.bold(this, shown(this, id, getIntent().getStringExtra("title")), 26);
         TextView desc = Ui.text(this, "", 13, Ui.SOFT);
         desc.setMaxLines(3);
-        txt.addView(name);
+        LinearLayout nameRow = new LinearLayout(this);
+        nameRow.setGravity(Gravity.CENTER_VERTICAL);
+        nameRow.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView pen = new ImageView(this);
+        pen.setImageResource(R.drawable.ic_edit);
+        pen.setBackgroundResource(R.drawable.glass);
+        int pp = Ui.dp(this, 7);
+        pen.setPadding(pp, pp, pp, pp);
+        pen.setContentDescription("Cambiar el nombre");
+        pen.setOnClickListener(v -> rename(id, name));
+        nameRow.addView(pen, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+        ImageView shr = new ImageView(this);
+        shr.setImageResource(R.drawable.ic_share);
+        shr.setBackgroundResource(R.drawable.glass);
+        shr.setPadding(pp, pp, pp, pp);
+        shr.setContentDescription("Compartir la lista");
+        shr.setOnClickListener(v -> ShareCard.shareList(this, name.getText().toString(), id, items));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30));
+        sl.leftMargin = Ui.dp(this, 10);
+        nameRow.addView(shr, sl);
+        txt.addView(nameRow);
         txt.addView(desc);
         android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         f.addView(txt, tl);
@@ -472,7 +515,7 @@ public class ListActivity extends Activity {
             // its own thread: the list keeps loading meanwhile
             new Thread(() -> {
                 try {
-                    android.graphics.Bitmap bm = Narrator.cover(this, niceName(getIntent().getStringExtra("title")), id);
+                    android.graphics.Bitmap bm = Narrator.cover(this, shown(this, id, getIntent().getStringExtra("title")), id);
                     h.post(() -> { an.cancel(); img.setAlpha(1f); img.setImageBitmap(bm); cover.setText("✨ Otra portada"); });
                 } catch (Exception e) { h.post(() -> { an.cancel(); img.setAlpha(1f); cover.setText("✨ Portada con IA"); note.setText("No se pudo crear la portada: " + e.getMessage()); note.setVisibility(View.VISIBLE); }); }
             }).start();
@@ -523,6 +566,12 @@ public class ListActivity extends Activity {
     }
 
     /** «Por ver - WWII» → «WWII»: the list name without the pending prefix. */
+    /** The name you gave a list in the app (pencil), else its TMDB name without «Por ver -». */
+    static String shown(android.content.Context c, String id, String fallback) {
+        String own = Store.s(c, "lname_" + id);
+        return own.isEmpty() ? niceName(fallback) : own;
+    }
+
     static String niceName(String n) { return n == null ? "" : n.replaceFirst("(?i)^\\s*por\\s+ver\\s*[-–:·]\\s*", "").trim(); }
 
     void askPerson() {

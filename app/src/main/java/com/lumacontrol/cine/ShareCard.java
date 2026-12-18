@@ -29,6 +29,105 @@ final class ShareCard {
         }).start();
     }
 
+    /** A list as one image (cover + posters) plus its titles as text, ready for WhatsApp. */
+    static void shareList(Activity a, String name, String id, java.util.List<JSONObject> items) {
+        if (items == null || items.isEmpty()) { android.widget.Toast.makeText(a, "La lista aún está cargando", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        java.util.List<JSONObject> l = new java.util.ArrayList<>(items);
+        android.widget.Toast.makeText(a, "Preparando la imagen…", android.widget.Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                Bitmap card = drawList(a, name, id, l);
+                File dir = new File(a.getCacheDir(), "share");
+                dir.mkdirs();
+                File f = new File(dir, "lista_" + Math.abs(id.hashCode()) + ".png");
+                try (FileOutputStream o = new FileOutputStream(f)) { card.compress(Bitmap.CompressFormat.PNG, 100, o); }
+                StringBuilder t = new StringBuilder("🎬 " + name + " (" + l.size() + " títulos)\n\n");
+                for (int i = 0; i < Math.min(40, l.size()); i++) {
+                    JSONObject x = l.get(i);
+                    t.append(i + 1).append(". ").append(x.optString("title")).append(x.optString("year").isEmpty() ? "" : " (" + x.optString("year") + ")").append("\n");
+                }
+                if (l.size() > 40) t.append("… y ").append(l.size() - 40).append(" más\n");
+                if (!Smart.is(id)) t.append("\nhttps://www.themoviedb.org/list/").append(id);
+                Uri u = Uri.parse("content://" + ShareProvider.AUTH + "/" + f.getName());
+                Intent s = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u)
+                        .putExtra(Intent.EXTRA_TEXT, t.toString()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                a.runOnUiThread(() -> a.startActivity(Intent.createChooser(s, "Compartir lista")));
+            } catch (Exception e) {
+                a.runOnUiThread(() -> android.widget.Toast.makeText(a, "No se pudo crear la imagen", android.widget.Toast.LENGTH_SHORT).show());
+            }
+        }).start();
+    }
+
+    static Bitmap drawList(Activity a, String name, String id, java.util.List<JSONObject> l) {
+        int W = 1080, H = 1350;
+        Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        c.drawColor(0xFF0B0B0C);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        File ai = new File(a.getFilesDir(), "cover_" + id + ".png");
+        Bitmap cov = ai.exists() ? BitmapFactory.decodeFile(ai.getPath()) : null;
+        if (cov == null) for (JSONObject x : l) if (!x.optString("backdrop").isEmpty()) { cov = Img.load(a, x.optString("backdrop"), "w1280", 1280); if (cov != null) break; }
+        int ch = 520;
+        if (cov != null) {
+            float sc = Math.max((float) W / cov.getWidth(), (float) ch / cov.getHeight());
+            int bw = (int) (cov.getWidth() * sc), bh = (int) (cov.getHeight() * sc);
+            c.save();
+            c.clipRect(0, 0, W, ch);
+            c.drawBitmap(cov, null, new Rect((W - bw) / 2, (ch - bh) / 2, (W + bw) / 2, (ch + bh) / 2), p);
+            c.restore();
+        }
+        Paint g = new Paint();
+        g.setShader(new LinearGradient(0, 200, 0, ch, 0x000B0B0C, 0xFF0B0B0C, Shader.TileMode.CLAMP));
+        c.drawRect(0, 200, W, ch + 1, g);
+        Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        t.setColor(0xFFF5F5F4);
+        t.setTextSize(76);
+        t.setShadowLayer(12, 0, 4, 0x99000000);
+        java.util.List<String> lines = wrap(name, t, W - 128, 2);
+        float y = ch - 40 - (lines.size() - 1) * 84;
+        for (String line : lines) { c.drawText(line, 64, y, t); y += 84; }
+        t.clearShadowLayer();
+        t.setTypeface(Typeface.DEFAULT);
+        t.setTextSize(32);
+        t.setColor(0xFF22C55E);
+        c.drawText(l.size() + " títulos", 64, ch + 20, t);
+        // 4×2 posters
+        int cols = 4, gap = 20, pw = (W - 128 - gap * (cols - 1)) / cols, ph = pw * 3 / 2;
+        float top = ch + 60;
+        for (int i = 0; i < Math.min(8, l.size()); i++) {
+            Bitmap po = Img.load(a, l.get(i).optString("poster"), "w342", 342);
+            float x = 64 + (i % cols) * (pw + gap), yy = top + (i / cols) * (ph + gap);
+            RectF r = new RectF(x, yy, x + pw, yy + ph);
+            Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bg.setColor(0xFF1C1C1F);
+            c.drawRoundRect(r, 18, 18, bg);
+            if (po != null) {
+                Path clip = new Path();
+                clip.addRoundRect(r, 18, 18, Path.Direction.CW);
+                c.save();
+                c.clipPath(clip);
+                c.drawBitmap(po, null, r, p);
+                c.restore();
+            }
+        }
+        Paint line = new Paint();
+        line.setColor(0x22FFFFFF);
+        c.drawRect(64, H - 96, W - 64, H - 94, line);
+        t.setTextSize(28);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        t.setLetterSpacing(0.3f);
+        c.drawText("LUMA CINE", 64, H - 46, t);
+        if (l.size() > 8) {
+            t.setLetterSpacing(0f);
+            t.setTypeface(Typeface.DEFAULT);
+            t.setColor(0xFFA8A29E);
+            String more = "+" + (l.size() - 8) + " más";
+            c.drawText(more, W - 64 - t.measureText(more), H - 46, t);
+        }
+        return out;
+    }
+
     static Bitmap draw(Activity a, JSONObject it) {
         int W = 1080, H = 1350;
         Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);

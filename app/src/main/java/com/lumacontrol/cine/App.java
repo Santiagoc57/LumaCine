@@ -8,6 +8,7 @@ import java.io.StringWriter;
 public class App extends Application {
     @Override public void onCreate() {
         super.onCreate();
+        Ui.loadSaved(this);
         Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try {

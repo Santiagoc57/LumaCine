@@ -184,11 +184,38 @@ final class Ui {
     /** Titles in your TMDB watchlist: they get the red eye everywhere, like the ones in your lists. */
     static final java.util.Set<String> WATCH = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
+    /** Last known ratings and watchlist, so the marks show at once when the app opens. */
+    static void loadSaved(Context c) {
+        try {
+            JSONObject m = new JSONObject(Store.s(c, "cache_mine", "{}"));
+            for (java.util.Iterator<String> k = m.keys(); k.hasNext(); ) { String x = k.next(); MINE.put(x, m.optDouble(x)); }
+            for (String x : Store.s(c, "cache_watch").split(",")) if (!x.isEmpty()) WATCH.add(x);
+        } catch (Exception ignored) { }
+    }
+
+    /** Marks again (score, your score, eye) every poster on screen, after ratings/watchlist arrive. */
+    static void redecorate(View v) {
+        if (v instanceof LinearLayout && v.getTag() instanceof JSONObject && ((LinearLayout) v).getChildCount() > 0 && ((LinearLayout) v).getChildAt(0) instanceof android.widget.FrameLayout) {
+            android.widget.FrameLayout fr = (android.widget.FrameLayout) ((LinearLayout) v).getChildAt(0);
+            for (int i = fr.getChildCount() - 1; i >= 0; i--) if ("deco".equals(fr.getChildAt(i).getTag())) fr.removeViewAt(i);
+            decorate(v.getContext(), fr, (JSONObject) v.getTag());
+            return;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) redecorate(g.getChildAt(i));
+        }
+    }
+
     static void loadMine(Context c) {
         try { for (JSONObject x : Tmdb.rated(c)) MINE.put(Store.key(x), x.optDouble("mine")); } catch (Exception ignored) { }
         try {
             for (JSONObject x : Tmdb.pages(c, "acct_watchlist_m", Tmdb.acct(c, "watchlist/movies"), "movie", 5)) WATCH.add(Store.key(x));
             for (JSONObject x : Tmdb.pages(c, "acct_watchlist_t", Tmdb.acct(c, "watchlist/tv"), "tv", 5)) WATCH.add(Store.key(x));
+        } catch (Exception ignored) { }
+        try {
+            Store.put(c, "cache_mine", new JSONObject(new java.util.HashMap<>(MINE)).toString());
+            Store.put(c, "cache_watch", android.text.TextUtils.join(",", WATCH));
         } catch (Exception ignored) { }
     }
 
@@ -199,10 +226,11 @@ final class Ui {
         if ("person".equals(it.optString("type"))) return;
         double tv = it.optDouble("tmdbVote", 0);
         Double mine = it.has("mine") ? Double.valueOf(it.optDouble("mine")) : MINE.get(Store.key(it));
-        if (tv > 0) fr.addView(chip(a, num(tv), LIVE), corner(a, Gravity.TOP | Gravity.LEFT));
-        if (mine != null && mine > 0) fr.addView(chip(a, "★ " + num(mine), 0xFFFACC15), corner(a, Gravity.TOP | Gravity.RIGHT));
+        if (tv > 0) { View c1 = chip(a, num(tv), LIVE); c1.setTag("deco"); fr.addView(c1, corner(a, Gravity.TOP | Gravity.LEFT)); }
+        if (mine != null && mine > 0) { View c2 = chip(a, "★ " + num(mine), 0xFFFACC15); c2.setTag("deco"); fr.addView(c2, corner(a, Gravity.TOP | Gravity.RIGHT)); }
         if (WATCH.contains(Store.key(it)) || Store.find(a, Store.key(it)) != null) {
             ImageView eye = new ImageView(a);
+            eye.setTag("deco");
             eye.setImageResource(R.drawable.ic_eye_red);
             eye.setBackground(round(0xCC0B0B0C, dp(a, 12)));
             int p = dp(a, 4);

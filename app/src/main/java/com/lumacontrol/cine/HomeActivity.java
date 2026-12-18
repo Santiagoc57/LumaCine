@@ -88,7 +88,7 @@ public class HomeActivity extends Activity {
 
     void build() {
         box.removeAllViews();
-        new Thread(() -> Ui.loadMine(this)).start();
+        new Thread(() -> { Ui.loadMine(this); runOnUiThread(() -> Ui.redecorate(box)); }).start();
         topBar();
         if (!App.online(this)) {
             TextView off = Ui.text(this, "Sin conexión · te muestro lo último guardado", 13, 0xFFFACC15);
@@ -116,7 +116,7 @@ public class HomeActivity extends Activity {
                         row(sn, null, () -> Smart.items(this, sm, false), ListActivity.of(this, sn, "smart", lid, ""));
                         continue;
                     }
-                    String n = Tmdb.listName(this, lid);
+                    String n = ListActivity.shown(this, lid, Tmdb.listName(this, lid));
                     row(n, null, () -> Tmdb.listItems(this, lid, 1), ListActivity.of(this, n, "list", lid, ""));
                 }
                 break;
@@ -412,6 +412,8 @@ public class HomeActivity extends Activity {
         hd.setPadding(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), Ui.dp(this, 10));
         TextView t = Ui.mono(this, name);
         t.setTextColor(Ui.SOFT);
+        // tap the name: sort and filter this row
+        t.setOnClickListener(v -> editRow(name));
         hd.addView(t);
         // keep it pressed to sort or filter this row
         hd.setOnLongClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); editRow(name); return true; });
@@ -419,7 +421,7 @@ public class HomeActivity extends Activity {
         if (more != null) {
             TextView all = Ui.text(this, "Ver todo ›", 13, Ui.LIVE);
             hd.addView(all);
-            hd.setOnClickListener(v -> startActivity(more));
+            all.setOnClickListener(v -> startActivity(more));
         }
         sec.addView(hd);
     }
