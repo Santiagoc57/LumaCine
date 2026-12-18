@@ -31,7 +31,7 @@ public class CineWidget extends AppWidgetProvider {
         String a = i.getAction();
         if (a == null) return;
         switch (a) {
-            case OTHER: Store.put(c, "mode", "one"); Pick.next(c); refresh(c); break;
+            case OTHER: Store.put(c, "mode", "one"); widgetNext(c); refresh(c); break;
             case EXPLORE: Store.put(c, "mode", "grid"); Store.put(c, "shuffle", String.valueOf(System.nanoTime())); refresh(c); break;
             case BACK: Store.put(c, "mode", "one"); Store.put(c, "query", ""); refresh(c); break;
             case CHIP:
@@ -49,25 +49,51 @@ public class CineWidget extends AppWidgetProvider {
         new Thread(() -> { try { render(app); } catch (Exception ignored) { } }).start();
     }
 
+    /** What the main widget shows: from the source chosen in its options (all lists, one list or a filter). */
+    static JSONObject widgetPick(Context c) {
+        String src = Store.s(c, "w_source");
+        if (src.isEmpty()) return Pick.tonight(c);
+        JSONObject cur = Store.find(c, Store.s(c, "w_current"));
+        if (cur != null && Pick.chip(cur, src)) return cur;
+        return widgetNext(c);
+    }
+
+    static JSONObject widgetNext(Context c) {
+        String src = Store.s(c, "w_source");
+        if (src.isEmpty()) return Pick.next(c);
+        java.util.List<JSONObject> l = new java.util.ArrayList<>();
+        String now = Store.s(c, "w_current");
+        for (JSONObject it : Store.list(c)) if (Pick.chip(it, src) && !Store.key(it).equals(now)) l.add(it);
+        if (l.isEmpty()) return Store.find(c, now);
+        JSONObject it = l.get(new java.util.Random().nextInt(l.size()));
+        Store.put(c, "w_current", Store.key(it));
+        return it;
+    }
+
+    static boolean opt(Context c, String k, boolean def) { String v = Store.s(c, k); return v.isEmpty() ? def : v.equals("1"); }
+
     static synchronized void render(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
+        int[] gridIds = m.getAppWidgetIds(new ComponentName(c, CineGridWidget.class));
+        if (gridIds.length > 0) {
+            RemoteViews g = Tmdb.connected(c) ? grid(c) : new RemoteViews(c.getPackageName(), R.layout.widget_empty);
+            if (Tmdb.connected(c)) g.setViewVisibility(R.id.w_back, View.GONE);
+            for (int id : gridIds) m.updateAppWidget(id, g);
+        }
         int[] ids = m.getAppWidgetIds(new ComponentName(c, CineWidget.class));
         if (ids.length == 0) return;
-        boolean grid = "grid".equals(Store.s(c, "mode"));
-        JSONObject it = grid ? null : Pick.tonight(c);
+        JSONObject it = widgetPick(c);
         if (it != null) {
             try { Tmdb.details(c, it); } catch (Exception ignored) { }
             Ratings.fill(c, it);
             Store.saveItem(c, it);
         }
-        RemoteViews gridView = grid ? grid(c) : null, small = null, full = null;
+        RemoteViews small = null, full = null;
         for (int id : ids) {
             RemoteViews v;
-            if (!Tmdb.connected(c) || (!grid && it == null)) {
+            if (!Tmdb.connected(c) || it == null) {
                 v = new RemoteViews(c.getPackageName(), R.layout.widget_empty);
                 v.setOnClickPendingIntent(R.id.w_root, open(c, null, false));
-            } else if (grid) {
-                v = gridView;
             } else {
                 boolean tall = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) >= 330;
                 if (tall) { if (full == null) full = one(c, it, true); v = full; }
@@ -80,7 +106,10 @@ public class CineWidget extends AppWidgetProvider {
     static RemoteViews one(Context c, JSONObject it, boolean full) {
         RemoteViews v = new RemoteViews(c.getPackageName(), full ? R.layout.widget_full : R.layout.widget_one);
         String key = Store.key(it);
-        v.setTextViewText(R.id.w_label, Pick.label(it));
+        String src = Store.s(c, "w_source");
+        String srcName = "";
+        for (String[] ch : Pick.chips(c)) if (ch[0].equals(src)) srcName = ch[1];
+        v.setTextViewText(R.id.w_label, src.isEmpty() || srcName.isEmpty() ? Pick.label(it) : ("Esta noche · " + srcName).toUpperCase());
         v.setTextViewText(R.id.w_title, it.optString("title"));
         v.setTextViewText(R.id.w_meta, Pick.meta(it));
         if (full) {
@@ -104,14 +133,27 @@ public class CineWidget extends AppWidgetProvider {
                     new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + tr)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             v.setOnClickPendingIntent(R.id.w_backdrop, open(c, key, false));
+            v.setOnClickPendingIntent(R.id.w_explore, action(c, EXPLORE, null, 1));
         } else {
-            Bitmap b = Img.get(c, it.optString("poster"), "w342", 240);
-            if (b != null) v.setImageViewBitmap(R.id.w_poster, b);
+            String bd = it.optString("backdrop").isEmpty() ? it.optString("poster") : it.optString("backdrop");
+            Bitmap b = Img.get(c, bd, "w780", 720);
+            if (b != null) v.setImageViewBitmap(R.id.w_backdrop, b);
             v.setTextViewText(R.id.w_rates, Pick.rateLine(it));
-            v.setOnClickPendingIntent(R.id.w_poster, open(c, key, false));
+            v.setViewVisibility(R.id.w_rates, opt(c, "w_rates", true) ? View.VISIBLE : View.GONE);
+            v.setTextViewText(R.id.w_over, it.optString("overview"));
+            v.setViewVisibility(R.id.w_over, opt(c, "w_over", false) ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.w_buttons, opt(c, "w_buttons", true) ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.w_label, opt(c, "w_label", true) ? View.VISIBLE : View.GONE);
+            v.setOnClickPendingIntent(R.id.w_backdrop, open(c, key, false));
+            v.setOnClickPendingIntent(R.id.w_narrate, open(c, key, true));
+            JSONObject d = it.optJSONObject("details");
+            String tr = d == null ? "" : d.optString("trailer");
+            v.setViewVisibility(R.id.w_trailer, tr.isEmpty() ? View.GONE : View.VISIBLE);
+            if (!tr.isEmpty()) v.setOnClickPendingIntent(R.id.w_trailer, PendingIntent.getActivity(c, 6,
+                    new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + tr)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         v.setOnClickPendingIntent(R.id.w_title, open(c, key, false));
-        v.setOnClickPendingIntent(R.id.w_explore, action(c, EXPLORE, null, 1));
         v.setOnClickPendingIntent(R.id.w_other, action(c, OTHER, null, 2));
         v.setOnClickPendingIntent(R.id.w_search, search(c));
         return v;

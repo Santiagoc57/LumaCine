@@ -1,0 +1,5 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp" android:minHeight="250dp" android:minResizeWidth="200dp" android:minResizeHeight="200dp"
+    android:targetCellWidth="3" android:targetCellHeight="3" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
+    android:initialLayout="@layout/widget_empty" android:previewLayout="@layout/widget_empty" android:updatePeriodMillis="0"
+    android:description="@string/widget_grid_desc" android:configure="com.lumacontrol.cine.WidgetSettingsActivity" android:widgetFeatures="reconfigurable|configuration_optional"/>

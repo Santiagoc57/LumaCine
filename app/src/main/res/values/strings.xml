@@ -1,3 +1,4 @@
 <resources>
     <string name="widget_desc">Qué ver esta noche, de tu lista de Cinematics. Estíralo para verlo completo.</string>
+    <string name="widget_grid_desc">Cuadrícula 3×3 de tus listas, con chips para filtrar.</string>
 </resources>
