@@ -189,12 +189,16 @@ public class MainActivity extends Activity {
         }
         title.setText(cur.optString("title"));
         label.setText(Pick.label(cur));
-        meta.setText(Pick.meta(cur));
+        meta.setText(Pick.meta(cur) + "   ⓘ");
+        meta.setOnClickListener(v -> infoSheet());
         JSONObject dd = cur.optJSONObject("details");
         String dir = dd == null ? "" : dd.optString("director");
         people.setText(dir.isEmpty() ? "" : (Pick.tv(cur) ? "Creada por " : "Dirigida por ") + dir);
-        renderProviders(dd);
+        providers.removeAllViews();
         overview.setText(cur.optString("overview"));
+        overview.setMaxLines(4);
+        overview.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        overview.setOnClickListener(v -> overview.setMaxLines(overview.getMaxLines() == 4 ? 100 : 4));
         ratings.removeAllViews();
         String[] r = Pick.rates(cur);
         String mine = "—";
@@ -364,13 +368,171 @@ public class MainActivity extends Activity {
         if (!d.optString("tagline").isEmpty()) {
             TextView t = Ui.text(this, "“" + d.optString("tagline") + "”", 14, Ui.SOFT);
             t.setTypeface(null, Typeface.ITALIC);
-            t.setPadding(0, 0, 0, dp(8));
+            t.setPadding(0, 0, 0, dp(4));
             facts.addView(t);
         }
-        fact(Pick.tv(cur) ? "Creada por" : "Dirección", d.optString("director"));
-        fact("Presupuesto", money(d.optLong("budget")));
-        fact("Taquilla", money(d.optLong("revenue")));
-        if (Pick.tv(cur)) { fact("Temporadas", String.valueOf(d.optInt("seasons"))); fact("Episodios", String.valueOf(d.optInt("episodes"))); fact("Cadena", Pick.join(d.optJSONArray("networks"), ", ")); }
+        org.json.JSONArray prov = d.optJSONArray("providers");
+        if (prov != null && prov.length() > 0) {
+            facts.addView(head("Dónde ver"));
+            HorizontalScrollView hs = new HorizontalScrollView(this);
+            hs.setHorizontalScrollBarEnabled(false);
+            LinearLayout row = new LinearLayout(this);
+            hs.addView(row);
+            for (int i = 0; i < prov.length(); i++) {
+                JSONObject x = prov.optJSONObject(i);
+                LinearLayout col = new LinearLayout(this);
+                col.setOrientation(LinearLayout.VERTICAL);
+                col.setGravity(Gravity.CENTER_HORIZONTAL);
+                ImageView iv = new ImageView(this);
+                iv.setBackground(Ui.round(Ui.CARD, dp(12)));
+                iv.setClipToOutline(true);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                col.addView(iv, new LinearLayout.LayoutParams(dp(52), dp(52)));
+                boolean inc = "incluida".equals(x.optString("kind"));
+                TextView k = Ui.text(this, inc ? "Incluida" : x.optString("kind"), 10, inc ? Ui.LIVE : Ui.DIM);
+                k.setPadding(0, dp(4), 0, 0);
+                col.addView(k);
+                row.addView(col, new LinearLayout.LayoutParams(dp(66), -2));
+                String u = providerUrl(x.optString("name"), cur.optString("title")), fb = d.optString("provLink");
+                col.setOnClickListener(v -> { String go = u != null ? u : fb; if (!go.isEmpty()) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(go))); });
+                String logo = x.optString("logo");
+                if (!logo.isEmpty()) imgs.submit(() -> { Bitmap bm = Img.get(this, logo, "w92", dp(52)); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
+            }
+            facts.addView(hs);
+        }
+        org.json.JSONArray crew = d.optJSONArray("crew");
+        if (crew != null && crew.length() > 0) {
+            facts.addView(head("Equipo destacado"));
+            GridLayout g = new GridLayout(this);
+            g.setColumnCount(2);
+            int w = (getResources().getDisplayMetrics().widthPixels - dp(32)) / 2;
+            for (int i = 0; i < crew.length(); i++) {
+                JSONObject x = crew.optJSONObject(i);
+                LinearLayout c = new LinearLayout(this);
+                c.setOrientation(LinearLayout.VERTICAL);
+                c.setPadding(0, dp(6), dp(8), dp(6));
+                c.addView(Ui.bold(this, x.optString("name"), 14));
+                c.addView(Ui.text(this, x.optString("job"), 12, Ui.DIM));
+                int pid = x.optInt("id");
+                if (pid > 0) c.setOnClickListener(v -> startActivity(new Intent(this, PersonActivity.class).putExtra("id", pid)));
+                GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+                lp.width = w;
+                g.addView(c, lp);
+            }
+            facts.addView(g);
+        }
+        org.json.JSONArray recs = d.optJSONArray("recs");
+        if (recs != null && recs.length() > 0) {
+            facts.addView(head("Relacionadas"));
+            java.util.List<JSONObject> l = new java.util.ArrayList<>();
+            for (int i = 0; i < recs.length(); i++) l.add(recs.optJSONObject(i));
+            HorizontalScrollView row = Ui.posterRow(this, imgs, h, l, 104, it -> { stopVoice(); JSONObject mine = Store.find(this, Store.key(it)); select(mine != null ? mine : it); scroll.smoothScrollTo(0, 0); });
+            row.setPadding(0, 0, 0, 0);
+            ((LinearLayout) row.getChildAt(0)).setPadding(0, 0, 0, 0);
+            facts.addView(row);
+        }
+    }
+
+    TextView head(String t) {
+        TextView v = Ui.bold(this, t, 17);
+        v.setPadding(0, dp(22), 0, dp(10));
+        return v;
+    }
+
+    static final java.util.Map<String, String> LANGS = new java.util.HashMap<>();
+    static { String[] l = {"en", "Inglés", "es", "Español", "fr", "Francés", "it", "Italiano", "de", "Alemán", "ja", "Japonés", "ko", "Coreano", "pt", "Portugués", "zh", "Chino", "ru", "Ruso", "sv", "Sueco", "da", "Danés", "no", "Noruego", "hi", "Hindi", "pl", "Polaco", "tr", "Turco"}; for (int i = 0; i < l.length; i += 2) LANGS.put(l[i], l[i + 1]); }
+    static final java.util.Map<String, String> FLAGS = new java.util.HashMap<>();
+    static { FLAGS.put("CO", "🇨🇴 Colombia"); FLAGS.put("US", "🇺🇸 Estados Unidos"); FLAGS.put("ES", "🇪🇸 España"); FLAGS.put("MX", "🇲🇽 México"); }
+
+    static String niceDate(String iso) {
+        try { java.time.LocalDate d = java.time.LocalDate.parse(iso); return d.getDayOfMonth() + " de " + d.getMonth().getDisplayName(java.time.format.TextStyle.FULL, new java.util.Locale("es")) + " de " + d.getYear(); }
+        catch (Exception e) { return iso; }
+    }
+
+    /** ⓘ sheet: technical data, release dates by country, studios. */
+    void infoSheet() {
+        if (cur == null) return;
+        JSONObject d = cur.optJSONObject("details");
+        if (d == null) return;
+        ScrollView sv = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(16), dp(20), dp(20));
+        sv.addView(box);
+        TextView t = Ui.bold(this, cur.optString("title"), 18);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, 0, 0, dp(10));
+        box.addView(t);
+        int rt = Pick.runtime(cur);
+        infoRow(box, "Duración", rt > 0 ? (rt / 60 > 0 ? rt / 60 + "h " : "") + rt % 60 + "m" : "");
+        infoRow(box, "Idioma original", LANGS.getOrDefault(d.optString("lang"), d.optString("lang").toUpperCase()));
+        infoRow(box, "Título original", d.optString("original"));
+        infoRow(box, "País", Pick.join(d.optJSONArray("countries"), ", "));
+        infoRow(box, "Presupuesto", money(d.optLong("budget")));
+        infoRow(box, "Recaudación", money(d.optLong("revenue")));
+        if (Pick.tv(cur)) { infoRow(box, "Temporadas", String.valueOf(d.optInt("seasons"))); infoRow(box, "Episodios", String.valueOf(d.optInt("episodes"))); infoRow(box, "Cadena", Pick.join(d.optJSONArray("networks"), ", ")); }
+        infoRow(box, "Estado", d.optString("status").replace("Released", "Estrenada").replace("Ended", "Terminada").replace("Returning Series", "En emisión").replace("Canceled", "Cancelada").replace("In Production", "En producción").replace("Post Production", "Posproducción"));
+        org.json.JSONArray rel = d.optJSONArray("releases");
+        if (rel != null && rel.length() > 0) {
+            box.addView(head("Estrenos"));
+            HorizontalScrollView hs = new HorizontalScrollView(this);
+            hs.setHorizontalScrollBarEnabled(false);
+            LinearLayout row = new LinearLayout(this);
+            hs.addView(row);
+            java.util.Set<String> shown = new java.util.HashSet<>();
+            for (int i = 0; i < rel.length(); i++) {
+                JSONObject x = rel.optJSONObject(i);
+                if (!shown.add(x.optString("country") + x.optString("kind"))) continue;
+                LinearLayout c = new LinearLayout(this);
+                c.setOrientation(LinearLayout.VERTICAL);
+                c.setBackground(Ui.round(Ui.CARD, dp(12)));
+                c.setPadding(dp(14), dp(10), dp(14), dp(10));
+                c.addView(Ui.text(this, FLAGS.getOrDefault(x.optString("country"), x.optString("country")), 12, Ui.DIM));
+                c.addView(Ui.bold(this, niceDate(x.optString("date")), 15));
+                c.addView(Ui.text(this, x.optString("kind"), 12, Ui.DIM));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.rightMargin = dp(8);
+                row.addView(c, lp);
+            }
+            box.addView(hs);
+        }
+        org.json.JSONArray comp = d.optJSONArray("companies");
+        if (comp != null && comp.length() > 0) {
+            box.addView(head("Estudios"));
+            HorizontalScrollView hs = new HorizontalScrollView(this);
+            hs.setHorizontalScrollBarEnabled(false);
+            LinearLayout row = new LinearLayout(this);
+            hs.addView(row);
+            for (int i = 0; i < comp.length(); i++) {
+                TextView c = Ui.text(this, comp.optString(i), 13, Ui.FG);
+                c.setBackground(Ui.round(Ui.CARD, dp(8)));
+                c.setPadding(dp(12), dp(7), dp(12), dp(7));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.rightMargin = dp(8);
+                row.addView(c, lp);
+            }
+            box.addView(hs);
+        }
+        android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        sv.setBackground(Ui.round(0xFF141416, dp(20)));
+        dlg.setContentView(sv);
+        dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dlg.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(24), -2);
+        dlg.show();
+    }
+
+    void infoRow(LinearLayout box, String k, String v) {
+        if (v == null || v.isEmpty() || v.equals("0")) return;
+        LinearLayout r = new LinearLayout(this);
+        r.setPadding(0, dp(12), 0, dp(12));
+        r.addView(Ui.text(this, k, 14, Ui.DIM), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView b = Ui.bold(this, v, 14);
+        b.setGravity(Gravity.RIGHT);
+        r.addView(b, new LinearLayout.LayoutParams(0, -2, 1.3f));
+        box.addView(r);
+        View line = new View(this);
+        line.setBackgroundColor(0xFF27272A);
+        box.addView(line, new LinearLayout.LayoutParams(-1, 1));
     }
 
     void renderMore(JSONObject item, org.json.JSONArray a) {
@@ -426,7 +588,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new android.webkit.WebChromeClient());
         web.setBackgroundColor(0xFF000000);
         String html = "<html><body style='margin:0;background:#000'><iframe width='100%' height='100%' style='position:absolute;inset:0;border:0' "
-                + "src='https://www.youtube.com/embed/" + key + "?autoplay=1&playsinline=1&rel=0' allow='autoplay; encrypted-media; picture-in-picture' allowfullscreen></iframe></body></html>";
+                + "src='https://www.youtube.com/embed/" + key + "?autoplay=1&playsinline=1&rel=0&hl=es&cc_lang_pref=es&cc_load_policy=1' allow='autoplay; encrypted-media; picture-in-picture' allowfullscreen></iframe></body></html>";
         web.loadDataWithBaseURL("https://lumacine.app", html, "text/html", "utf-8", null);
         int w = getResources().getDisplayMetrics().widthPixels - dp(32);
         android.widget.FrameLayout box = new android.widget.FrameLayout(this);
@@ -621,7 +783,7 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    static final String[] MOODS = {"❤️ La amé", "😂 Divertida", "🤯 Wow", "😢 Triste", "😱 Tensa", "🤔 Me dejó pensando", "😌 Reconfortante", "🥱 Aburrida"};
+    static final String[] MOODS = {"❤️ La amé", "😂 Divertida", "🤯 Wow", "😢 Triste", "😱 Tensa", "🤔 Me dejó pensando", "😌 Reconfortante", "😐 Indiferente", "🥱 Aburrida"};
 
     /** Like Cinematics' private notes: how the film made you feel, kept on the phone. */
     void askMood(JSONObject item) {

@@ -32,7 +32,12 @@ public class ListActivity extends Activity {
     final ExecutorService work = Executors.newFixedThreadPool(2), imgs = Executors.newFixedThreadPool(4);
     GridLayout grid;
     android.widget.FrameLayout root;
-    int filter = 0;
+    int filter = 0, dsort = 0;
+    final java.util.Set<Integer> genres = new java.util.TreeSet<>();
+    static final String[] DSORT = {"Popularidad", "Fecha de estreno", "Valoración", "Número de votos", "Recaudación", "Alfabético"};
+    static final String[] DSORT_KEY = {"popularity.desc", "primary_release_date.desc", "vote_average.desc", "vote_count.desc", "revenue.desc", "title.asc"};
+    static final int[] GID = {28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37};
+    static final String[] GNAME = {"Acción", "Aventura", "Animación", "Comedia", "Crimen", "Documental", "Drama", "Familia", "Fantasía", "Historia", "Terror", "Música", "Misterio", "Romance", "Ciencia ficción", "Suspenso", "Bélica", "Western"};
     static final String[] FILTERS = {"Todo", "Películas", "Series", "Documentales", "Animación"};
     TextView count;
     LinearLayout sorts;
@@ -167,10 +172,31 @@ public class ListActivity extends Activity {
             final int k = i;
             pill(FILTERS[i], i == filter, v -> { filter = k; render(); });
         }
-        pill("↕  " + (sort < 0 ? "Relevancia" : SORTS[sort]) + "  ▾", false, v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Ordenar por")
-                .setItems(withRelevance(), (d, w) -> { sort = w - 1; render(); })
-                .show());
+        if (discover()) {
+            pill("↕  " + DSORT[dsort] + "  ▾", false, v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Ordenar por")
+                    .setSingleChoiceItems(DSORT, dsort, (d, w) -> { dsort = w; d.dismiss(); reload(); })
+                    .show());
+        } else {
+            pill("↕  " + (sort < 0 ? "Relevancia" : SORTS[sort]) + "  ▾", false, v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Ordenar por")
+                    .setItems(withRelevance(), (d, w) -> { sort = w - 1; render(); })
+                    .show());
+        }
+        pill("Géneros" + (genres.isEmpty() ? "" : " · " + genres.size()) + "  ▾", !genres.isEmpty(), v -> {
+            boolean[] on = new boolean[GID.length];
+            for (int i = 0; i < GID.length; i++) on[i] = genres.contains(GID[i]);
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Géneros")
+                    .setMultiChoiceItems(GNAME, on, (d, w, c) -> on[w] = c)
+                    .setPositiveButton("Aplicar", (d, w) -> {
+                        genres.clear();
+                        for (int i = 0; i < GID.length; i++) if (on[i]) genres.add(GID[i]);
+                        if (discover()) reload(); else render();
+                    })
+                    .setNeutralButton("Limpiar", (d, w) -> { genres.clear(); if (discover()) reload(); else render(); })
+                    .show();
+        });
     }
 
     static String[] withRelevance() {
@@ -190,7 +216,30 @@ public class ListActivity extends Activity {
         sorts.addView(c, lp);
     }
 
+    boolean discover() {
+        String p = getIntent().getStringExtra("path");
+        return "section".equals(getIntent().getStringExtra("src")) && p != null && p.startsWith("/discover/");
+    }
+
+    /** Re-asks TMDB with the chosen order and genres (server-side, so it covers everything, not just what's loaded). */
+    void reload() {
+        String base = getIntent().getStringExtra("path").replaceAll("[&?]sort_by=[^&]*", "").replaceAll("[&?]with_genres=[^&]*", "");
+        String key = DSORT_KEY[dsort];
+        if (key.equals("primary_release_date.desc") && base.contains("/tv")) key = "first_air_date.desc";
+        if (key.equals("title.asc") && base.contains("/tv")) key = "name.asc";
+        String path = base + (base.contains("?") ? "&" : "?") + "sort_by=" + key + (key.startsWith("vote_average") ? "&vote_count.gte=300" : "")
+                + (genres.isEmpty() ? "" : "&with_genres=" + android.text.TextUtils.join("|", genres));
+        String type = getIntent().getStringExtra("type");
+        count.setText("Cargando…");
+        buildSorts();
+        work.submit(() -> {
+            List<JSONObject> l = Tmdb.pages(this, "grid_" + Integer.toHexString(path.hashCode()), path, type, 4);
+            h.post(() -> { items = l; sort = -1; render(); });
+        });
+    }
+
     boolean passes(JSONObject x) {
+        if (!discover() && !genres.isEmpty()) { boolean any = false; for (int g : genres) if (Pick.has(x, g)) any = true; if (!any) return false; }
         switch (filter) {
             case 1: return !Pick.tv(x);
             case 2: return Pick.tv(x);

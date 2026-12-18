@@ -186,12 +186,12 @@ final class Tmdb {
     /** Runtime, director, cast, IMDb id and where to watch it, fetched once per title. */
     static void details(Context c, JSONObject it) throws Exception {
         JSONObject have = it.optJSONObject("details");
-        if (have != null && have.optInt("v") >= 4) return;
+        if (have != null && have.optInt("v") >= 5) return;
         String type = it.getString("type");
         boolean movie = type.equals("movie");
-        JSONObject d = get(c, "/" + type + "/" + it.getInt("id") + "?append_to_response=credits,watch/providers,external_ids,videos&include_video_language=es,en,null");
+        JSONObject d = get(c, "/" + type + "/" + it.getInt("id") + "?append_to_response=credits,watch/providers,external_ids,videos,release_dates,recommendations&include_video_language=es,en,null");
         JSONObject out = new JSONObject();
-        out.put("v", 4);
+        out.put("v", 5);
         int rt = movie ? d.optInt("runtime", 0) : 0;
         if (!movie) { JSONArray e = d.optJSONArray("episode_run_time"); if (e != null && e.length() > 0) rt = e.optInt(0); }
         out.put("runtime", rt);
@@ -240,6 +240,43 @@ final class Tmdb {
             if (sc > best) { best = sc; trailer = x.optString("key"); }
         }
         out.put("trailer", trailer);
+        JSONArray crewOut = new JSONArray();
+        JSONArray crewAll = cr == null ? null : cr.optJSONArray("crew");
+        String[] jobs = {"Director", "Screenplay", "Writer", "Novel", "Producer", "Original Music Composer", "Director of Photography", "Editor"};
+        String[] es = {"Dirección", "Guion", "Guion", "Novela", "Producción", "Música", "Fotografía", "Montaje"};
+        if (!movie) { JSONArray cb = d.optJSONArray("created_by"); if (cb != null) for (int i = 0; i < cb.length(); i++) crewOut.put(new JSONObject().put("name", s(cb.getJSONObject(i), "name")).put("job", "Creación").put("id", cb.getJSONObject(i).optInt("id"))); }
+        for (int j = 0; j < jobs.length && crewAll != null; j++) {
+            int n = 0;
+            for (int i = 0; i < crewAll.length() && crewOut.length() < 10 && n < 2; i++) {
+                JSONObject x = crewAll.getJSONObject(i);
+                if (jobs[j].equals(x.optString("job"))) { crewOut.put(new JSONObject().put("name", s(x, "name")).put("job", es[j]).put("id", x.optInt("id"))); n++; }
+            }
+        }
+        out.put("crew", crewOut);
+        out.put("lang", s(d, "original_language"));
+        JSONArray countries = new JSONArray();
+        JSONArray pcs = d.optJSONArray(movie ? "production_countries" : "origin_country");
+        if (pcs != null) for (int i = 0; i < pcs.length(); i++) countries.put(pcs.opt(i) instanceof JSONObject ? pcs.getJSONObject(i).optString("name") : pcs.optString(i));
+        out.put("countries", countries);
+        JSONArray rel = new JSONArray();
+        JSONObject rd = d.optJSONObject("release_dates");
+        JSONArray rr = rd == null ? null : rd.optJSONArray("results");
+        if (rr != null) for (String cc : new String[]{"CO", "US", "ES", "MX"}) for (int i = 0; i < rr.length(); i++) {
+            JSONObject x = rr.getJSONObject(i);
+            if (!cc.equals(x.optString("iso_3166_1"))) continue;
+            JSONArray l = x.optJSONArray("release_dates");
+            if (l != null) for (int k = 0; k < l.length(); k++) {
+                int t = l.getJSONObject(k).optInt("type");
+                if (t == 3 || t == 4 || t == 2) { rel.put(new JSONObject().put("country", cc).put("date", l.getJSONObject(k).optString("release_date").substring(0, 10)).put("kind", t == 4 ? "Digital" : "Cine")); }
+            }
+        }
+        out.put("releases", rel);
+        if (!movie) out.put("firstAir", s(d, "first_air_date")).put("lastAir", s(d, "last_air_date"));
+        JSONArray recs = new JSONArray();
+        JSONObject rc = d.optJSONObject("recommendations");
+        JSONArray rcl = rc == null ? null : rc.optJSONArray("results");
+        if (rcl != null) for (int i = 0; i < Math.min(12, rcl.length()); i++) { JSONObject x = rcl.getJSONObject(i); if (!s(x, "poster_path").isEmpty()) recs.put(item(movie ? "movie" : "tv", x)); }
+        out.put("recs", recs);
         out.put("budget", d.optLong("budget")).put("revenue", d.optLong("revenue")).put("homepage", s(d, "homepage")).put("status", s(d, "status"));
         out.put("tagline", s(d, "tagline"));
         JSONArray comp = new JSONArray();
@@ -396,6 +433,24 @@ final class Tmdb {
         } catch (Exception e) { return null; }
     }
 
+    /** "Para ti": TMDB recommendations from what you rated highest, minus what you've rated. */
+    static List<JSONObject> forYou(Context c) {
+        List<JSONObject> rated = rated(c);
+        rated.sort((a, b) -> Double.compare(b.optDouble("mine"), a.optDouble("mine")));
+        Set<String> skip = new HashSet<>();
+        for (JSONObject r : rated) skip.add(Store.key(r));
+        List<JSONObject> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (JSONObject r : rated.subList(0, Math.min(5, rated.size()))) {
+            for (JSONObject x : section(c, "rec_" + Store.key(r).replace(':', '_'), "/" + r.optString("type") + "/" + r.optInt("id") + "/recommendations", r.optString("type"))) {
+                String k = Store.key(x);
+                if (!skip.contains(k) && seen.add(k)) out.add(x);
+            }
+        }
+        Collections.shuffle(out, new Random(java.time.LocalDate.now().toEpochDay()));
+        return out.subList(0, Math.min(20, out.size()));
+    }
+
     static String acct(Context c, String what) { return "/account/" + Store.s(c, "account") + "/" + what + "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc"; }
 
     static List<JSONObject> people(Context c, String path) {
@@ -443,7 +498,7 @@ final class Tmdb {
         for (int i = 0; i < a.length(); i++) {
             String n = a.getJSONObject(i).optString("provider_name");
             for (int j = 0; j < out.length(); j++) if (out.getJSONObject(j).optString("name").equals(n)) continue outer;
-            out.put(new JSONObject().put("name", n).put("kind", kind));
+            out.put(new JSONObject().put("name", n).put("kind", kind).put("logo", a.getJSONObject(i).optString("logo_path")));
         }
     }
 }

@@ -63,6 +63,7 @@ public class HomeActivity extends Activity {
             Collections.shuffle(mine, new Random(LocalDate.now().toEpochDay()));
             return mine.subList(0, Math.min(20, mine.size()));
         }, ListActivity.of(this, "Pendientes por ver", "mine", "", ""));
+        row("Para ti", null, () -> Tmdb.forYou(this), null);
         sec("En cines en Colombia", "/movie/now_playing?region=" + region, "movie");
         sec("Próximamente en cines", "/movie/upcoming?region=" + region, "movie");
         sec("Nuevo en plataformas", "/discover/movie?watch_region=" + region + "&with_watch_monetization_types=flatrate&sort_by=popularity.desc&primary_release_date.gte="
@@ -73,6 +74,9 @@ public class HomeActivity extends Activity {
         sec("Mejores documentales", "/discover/movie?with_genres=99&sort_by=vote_average.desc&vote_count.gte=400", "movie");
         sec("Mejores series", "/tv/top_rated", "tv");
         sec("Mejores películas", "/movie/top_rated", "movie");
+        int y = LocalDate.now().getYear();
+        sec("Éxitos de taquilla " + y, "/discover/movie?sort_by=revenue.desc&primary_release_year=" + y, "movie");
+        sec("Lo más visto del mes", "/discover/movie?sort_by=popularity.desc&primary_release_date.gte=" + LocalDate.now().minusDays(30) + "&primary_release_date.lte=" + today, "movie");
     }
 
     void sec(String name, String path, String type) {
@@ -80,10 +84,6 @@ public class HomeActivity extends Activity {
     }
 
     void topBar() {
-        TextView brand = Ui.mono(this, "Luma Cine");
-        brand.setTextColor(Ui.FG);
-        brand.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), 0, 0);
-        box.addView(brand);
         TextView search = Ui.text(this, "Busca películas, series o actores", 14, Ui.DIM);
         search.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 22)));
         search.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
@@ -91,7 +91,7 @@ public class HomeActivity extends Activity {
         search.setCompoundDrawablePadding(Ui.dp(this, 10));
         search.setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search")));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16), 0);
+        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), 0);
         box.addView(search, lp);
     }
 
@@ -152,39 +152,65 @@ public class HomeActivity extends Activity {
         });
     }
 
-    /** Tonight's pick from your lists, as a compact card. */
+    /** Up to three picks for tonight from your lists, each with the ✨ button (AI tells you why). */
     void tonight() {
-        JSONObject it = Pick.tonight(this);
-        if (it == null) return;
+        List<JSONObject> picks = Pick.three(this);
+        if (picks.isEmpty()) return;
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
         box.addView(sec);
         header(sec, "Para esta noche", null);
-        LinearLayout card = new LinearLayout(this);
-        card.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 12)));
-        card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView p = new ImageView(this);
-        p.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        p.setBackground(Ui.round(Ui.BG, Ui.dp(this, 8)));
-        p.setClipToOutline(true);
-        card.addView(p, new LinearLayout.LayoutParams(Ui.dp(this, 70), Ui.dp(this, 105)));
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        col.addView(Ui.bold(this, it.optString("title"), 18));
-        col.addView(Ui.text(this, Pick.meta(it), 13, Ui.SOFT));
-        TextView why = Ui.text(this, it.optString("overview"), 12, Ui.DIM);
-        why.setMaxLines(3);
-        why.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        why.setPadding(0, Ui.dp(this, 4), 0, 0);
-        col.addView(why);
-        card.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
-        sec.addView(card, lp);
-        card.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class).putExtra("key", Store.key(it))));
-        imgs.submit(() -> { android.graphics.Bitmap bm = Img.get(this, it.optString("poster"), "w342", Ui.dp(this, 70)); h.post(() -> { if (bm != null) p.setImageBitmap(bm); }); });
+        TextView crit = Ui.text(this, Pick.why(this), 12, Ui.DIM);
+        crit.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 10));
+        sec.addView(crit);
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 6), 0);
+        hs.addView(row);
+        int w = getResources().getDisplayMetrics().widthPixels * 80 / 100;
+        for (JSONObject it : picks) {
+            LinearLayout card = new LinearLayout(this);
+            card.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 14)));
+            card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+            ImageView p = new ImageView(this);
+            p.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            p.setBackground(Ui.round(Ui.BG, Ui.dp(this, 8)));
+            p.setClipToOutline(true);
+            card.addView(p, new LinearLayout.LayoutParams(Ui.dp(this, 70), Ui.dp(this, 105)));
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(Ui.dp(this, 12), 0, 0, 0);
+            TextView t = Ui.bold(this, it.optString("title"), 16);
+            t.setMaxLines(2);
+            col.addView(t);
+            col.addView(Ui.text(this, Pick.meta(it), 12, Ui.SOFT));
+            TextView ov = Ui.text(this, it.optString("overview"), 12, Ui.DIM);
+            ov.setMaxLines(2);
+            ov.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            ov.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 6));
+            col.addView(ov);
+            LinearLayout btns = new LinearLayout(this);
+            ImageView ai = new ImageView(this);
+            ai.setImageResource(R.drawable.ic_sparkle);
+            ai.setBackgroundResource(R.drawable.fab_bg);
+            int pd = Ui.dp(this, 6);
+            ai.setPadding(pd, pd, pd, pd);
+            ai.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class).putExtra("key", Store.key(it)).putExtra("narrate", true)));
+            btns.addView(ai, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+            TextView why = Ui.text(this, "  ¿Por qué verla?", 12, Ui.LIVE);
+            why.setOnClickListener(v -> ai.performClick());
+            btns.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            btns.addView(why);
+            col.addView(btns);
+            card.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(picks.size() == 1 ? getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 32) : w, -2);
+            lp.rightMargin = Ui.dp(this, 10);
+            row.addView(card, lp);
+            card.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class).putExtra("key", Store.key(it))));
+            imgs.submit(() -> { android.graphics.Bitmap bm = Img.get(this, it.optString("poster"), "w342", Ui.dp(this, 70)); h.post(() -> { if (bm != null) p.setImageBitmap(bm); }); });
+        }
+        sec.addView(hs);
     }
 
     void header(LinearLayout sec, String name, Intent more) {

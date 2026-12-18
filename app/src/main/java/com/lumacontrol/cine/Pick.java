@@ -140,6 +140,47 @@ final class Pick {
         return best;
     }
 
+    /** Three picks for tonight, stable for the day: the current one plus two more that fit the night. */
+    static List<JSONObject> three(Context c) {
+        List<JSONObject> out = new ArrayList<>();
+        JSONObject first = tonight(c);
+        if (first == null) return out;
+        out.add(first);
+        Calendar k = Calendar.getInstance();
+        int dow = k.get(Calendar.DAY_OF_WEEK);
+        boolean weekend = dow == Calendar.FRIDAY || dow == Calendar.SATURDAY || (dow == Calendar.SUNDAY && k.get(Calendar.HOUR_OF_DAY) < 18);
+        Random r = new Random(java.time.LocalDate.now().toEpochDay());
+        List<String> recent = Arrays.asList(Store.s(c, "recent").split(","));
+        List<double[]> scored = new ArrayList<>();
+        List<JSONObject> l = Store.list(c);
+        for (int i = 0; i < l.size(); i++) {
+            JSONObject it = l.get(i);
+            double s = r.nextDouble() * 2 + it.optDouble("tmdbVote", 6) / 5;
+            int rt = runtime(it);
+            if (!weekend && (tv(it) || (rt > 0 && rt <= 115))) s += 1;
+            if (weekend && rt >= 120) s += 0.7;
+            if (recent.contains(Store.key(it))) s -= 3;
+            scored.add(new double[]{s, i});
+        }
+        scored.sort((a, b) -> Double.compare(b[0], a[0]));
+        for (double[] x : scored) {
+            JSONObject it = l.get((int) x[1]);
+            if (out.size() >= 3) break;
+            boolean dup = false;
+            for (JSONObject o : out) if (Store.key(o).equals(Store.key(it))) dup = true;
+            if (!dup) out.add(it);
+        }
+        return out;
+    }
+
+    static String why(Context c) {
+        Calendar k = Calendar.getInstance();
+        int dow = k.get(Calendar.DAY_OF_WEEK);
+        boolean weekend = dow == Calendar.FRIDAY || dow == Calendar.SATURDAY || (dow == Calendar.SUNDAY && k.get(Calendar.HOUR_OF_DAY) < 18);
+        return weekend ? "Fin de semana: películas largas, de tus listas, con buena nota y que no te haya mostrado hace poco."
+                : "Entre semana: series o películas de menos de 2 horas, de tus listas, con buena nota y que no te haya mostrado hace poco.";
+    }
+
     // ---- texts ----
 
     static String join(JSONArray a, String sep) {

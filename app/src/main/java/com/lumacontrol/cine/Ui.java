@@ -227,18 +227,17 @@ final class Ui {
             LinearLayout b = new LinearLayout(a);
             b.setGravity(Gravity.CENTER);
             b.setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
-            if (on) b.setBackground(round(0xFF27272A, dp(a, 22)));
+            if (on) b.setBackground(round(0xFF14532D, dp(a, 22)));
             ImageView ic = new ImageView(a);
             ic.setImageResource(icons[i]);
-            ic.setColorFilter(on ? LIVE : DIM);
+            ic.setColorFilter(on ? LIVE : 0xFFD4D4D8);
             b.addView(ic, new LinearLayout.LayoutParams(dp(a, 22), dp(a, 22)));
-            if (on) {
-                TextView t = text(a, NAV[i][0], 13, FG);
-                t.setPadding(dp(a, 8), 0, 0, 0);
-                b.addView(t);
-            }
+            b.setContentDescription(NAV[i][0]);
             b.setOnClickListener(v -> nav(a, id));
-            bar.addView(b, new LinearLayout.LayoutParams(on ? -2 : 0, -2, on ? 0 : 1));
+            b.setPadding(0, dp(a, 10), 0, dp(a, 10));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, -2, 1);
+            blp.setMargins(dp(a, 4), 0, dp(a, 4), 0);
+            bar.addView(b, blp);
         }
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         lp.setMargins(dp(a, 16), 0, dp(a, 16), dp(a, 14));
