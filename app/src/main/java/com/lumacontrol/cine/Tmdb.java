@@ -570,20 +570,31 @@ final class Tmdb {
     }
 
     /** Everything on TMDB: films, series and people. */
+    /** Worldwide search: movies and series (2 pages each, most popular first) plus people. */
     static List<JSONObject> searchAll(Context c, String q) {
-        List<JSONObject> out = new ArrayList<>();
+        List<JSONObject> titles = new ArrayList<>(), people = new ArrayList<>();
+        for (String t : new String[]{"movie", "tv"}) for (int pg = 1; pg <= 2; pg++) {
+            try {
+                JSONObject r = new JSONObject(Net.get(url(c, "/search/" + t + "?include_adult=false&page=" + pg + "&query=" + Net.enc(q))));
+                JSONArray a = r.optJSONArray("results");
+                if (a != null) for (int i = 0; i < a.length(); i++) {
+                    JSONObject x = a.getJSONObject(i);
+                    if (!s(x, "poster_path").isEmpty()) titles.add(item(t, x).put("pop", x.optDouble("popularity")));
+                }
+                if (pg >= r.optInt("total_pages", 1)) break;
+            } catch (Exception ignored) { }
+        }
+        titles.sort((x, y) -> Double.compare(y.optDouble("pop"), x.optDouble("pop")));
         try {
-            JSONArray a = new JSONObject(Net.get(url(c, "/search/multi?include_adult=false&query=" + Net.enc(q)))).optJSONArray("results");
+            JSONArray a = new JSONObject(Net.get(url(c, "/search/person?include_adult=false&query=" + Net.enc(q)))).optJSONArray("results");
             if (a != null) for (int i = 0; i < a.length(); i++) {
                 JSONObject x = a.getJSONObject(i);
-                String t = s(x, "media_type");
-                if (t.equals("person")) {
-                    if (s(x, "profile_path").isEmpty()) continue;
-                    out.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path")).put("year", "Persona"));
-                } else if ((t.equals("movie") || t.equals("tv")) && !s(x, "poster_path").isEmpty()) out.add(item(t, x));
+                if (s(x, "profile_path").isEmpty()) continue;
+                people.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path")).put("year", "Persona"));
             }
         } catch (Exception ignored) { }
-        return out;
+        titles.addAll(people);
+        return titles;
     }
 
     static JSONObject person(Context c, int id) throws Exception {

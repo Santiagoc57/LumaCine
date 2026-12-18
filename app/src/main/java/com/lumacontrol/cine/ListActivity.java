@@ -168,7 +168,7 @@ public class ListActivity extends Activity {
         work.submit(() -> {
             List<JSONObject> out = new ArrayList<>();
             for (JSONObject it : Store.list(this)) if (Pick.matches(it, q)) out.add(it);
-            if (out.size() > 9) out = out.subList(0, 9);
+            if (out.size() > 12) out = new ArrayList<>(out.subList(0, 12));
             List<JSONObject> world = Tmdb.searchAll(this, q);
             for (JSONObject w : world) { boolean dup = false; for (JSONObject o : out) if (Store.key(o).equals(Store.key(w))) dup = true; if (!dup) out.add(w); }
             List<JSONObject> f = out;
@@ -223,6 +223,13 @@ public class ListActivity extends Activity {
         i.setOnClickListener(l);
         i.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
         return i;
+    }
+
+    static String[] withRelevance() {
+        String[] o = new String[SORTS.length + 1];
+        o[0] = "Relevancia";
+        System.arraycopy(SORTS, 0, o, 1, SORTS.length);
+        return o;
     }
 
     void askSort() {
