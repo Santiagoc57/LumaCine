@@ -81,6 +81,7 @@ public class CineWidget extends AppWidgetProvider {
         if (l.isEmpty()) return Store.find(c, now);
         JSONObject it = l.get(new java.util.Random().nextInt(l.size()));
         Store.put(c, "w_current", Store.key(it));
+        Store.put(c, "w_current_json", it.toString());
         return it;
     }
 
@@ -127,6 +128,7 @@ public class CineWidget extends AppWidgetProvider {
     static RemoteViews one(Context c, JSONObject it, boolean full) {
         RemoteViews v = new RemoteViews(c.getPackageName(), full ? R.layout.widget_full : R.layout.widget_one);
         String key = Store.key(it);
+        Store.put(c, "w_shown_json", it.toString());
         String src = Store.s(c, "w_source");
         String srcName = "";
         for (String[] ch : Pick.chips(c)) if (ch[0].equals(src)) srcName = ch[1];

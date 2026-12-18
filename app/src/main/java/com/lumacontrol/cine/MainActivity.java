@@ -138,6 +138,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** The title the widget showed: from your list, or the one the widget kept (pinned or from another source). */
+    JSONObject byKey(String key) {
+        JSONObject m = Store.find(this, key);
+        if (m != null) return m;
+        for (String p : new String[]{"w_shown_json", "w_current_json", "w_pinned_json"}) {
+            try { JSONObject x = new JSONObject(Store.s(this, p, "{}")); if (key.equals(Store.key(x))) return x; } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
     @Override protected void onResume() {
         super.onResume();
         if (!Tmdb.connected(this)) {
@@ -157,6 +167,7 @@ public class MainActivity extends Activity {
         JSONObject given = null;
         try { if (itemJson != null) { given = new JSONObject(itemJson); JSONObject mine = Store.find(this, Store.key(given)); if (mine != null) given = mine; } } catch (Exception ignored) { }
         if (given != null) { tab(true); select(given); }
+        else if (key != null && byKey(key) != null) { tab(true); select(byKey(key)); }
         else if (key != null || cur == null) select(Pick.tonight(this));
         else show();
         renderGrid();
