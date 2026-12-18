@@ -32,7 +32,10 @@ public class MainActivity extends Activity {
     TextToSpeech tts;
     ScrollView scroll;
     ImageView backdrop;
-    TextView title, label, meta, people, providers, overview, why, status, gridLabel, bNarrate;
+    TextView title, label, meta, people, providers, overview, status, gridLabel, moreHead, castHead;
+    ImageView bNarrate;
+    LinearLayout cast, more;
+    JSONObject state;
     LinearLayout ratings, chips;
     GridLayout grid;
     EditText search;
@@ -50,7 +53,10 @@ public class MainActivity extends Activity {
         people = findViewById(R.id.people);
         providers = findViewById(R.id.providers);
         overview = findViewById(R.id.overview);
-        why = findViewById(R.id.why);
+        cast = findViewById(R.id.cast);
+        more = findViewById(R.id.more);
+        moreHead = findViewById(R.id.more_head);
+        castHead = findViewById(R.id.cast_head);
         status = findViewById(R.id.status);
         gridLabel = findViewById(R.id.grid_label);
         ratings = findViewById(R.id.ratings);
@@ -59,6 +65,13 @@ public class MainActivity extends Activity {
         search = findViewById(R.id.search);
         bNarrate = findViewById(R.id.b_narrate);
         findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.top_search).setOnClickListener(v -> {
+            scroll.smoothScrollTo(0, findViewById(R.id.explore_head).getTop());
+            search.requestFocus();
+            ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search, 0);
+        });
+        findViewById(R.id.fab).setOnClickListener(v -> menu());
+        findViewById(R.id.b_trailer).setOnClickListener(v -> trailer());
         findViewById(R.id.b_other).setOnClickListener(v -> { stopVoice(); select(Pick.next(this)); });
         findViewById(R.id.b_explore).setOnClickListener(v -> {
             Store.put(this, "shuffle", String.valueOf(System.nanoTime()));
@@ -129,7 +142,10 @@ public class MainActivity extends Activity {
 
     void select(JSONObject it) {
         cur = it;
-        if (it != null) Store.put(this, "current", Store.key(it));
+        state = null;
+        more.removeAllViews();
+        moreHead.setVisibility(View.GONE);
+        if (it != null && Store.find(this, Store.key(it)) != null) Store.put(this, "current", Store.key(it));
         backdrop.setImageDrawable(null);
         show();
         scroll.smoothScrollTo(0, 0);
@@ -138,8 +154,11 @@ public class MainActivity extends Activity {
         work.submit(() -> {
             try { Tmdb.details(this, item); } catch (Exception e) { h.post(() -> status.setText("Sin detalles: " + e.getMessage())); }
             Ratings.fill(this, item);
-            Store.saveItem(this, item);
+            if (Store.find(this, Store.key(item)) != null) Store.saveItem(this, item);
             h.post(() -> { if (item == cur) show(); });
+            loadState(item);
+            org.json.JSONArray m = Tmdb.moreBy(this, item);
+            h.post(() -> renderMore(item, m));
             CineWidget.refresh(this);
         });
         imgs.submit(() -> {
@@ -161,28 +180,166 @@ public class MainActivity extends Activity {
         people.setText(Pick.people(cur));
         providers.setText(Pick.providers(cur));
         overview.setText(cur.optString("overview"));
-        String w = cur.optString("why");
-        why.setText(w);
-        why.setVisibility(w.isEmpty() ? View.GONE : View.VISIBLE);
         ratings.removeAllViews();
-        String[] r = Pick.rates(cur), names = {"IMDb", "R. Tomatoes", "Metascore", "FilmAffinity"};
-        for (int i = 0; i < 4; i++) {
+        String[] r = Pick.rates(cur);
+        String mine = "—";
+        if (state != null && state.optInt("id") == cur.optInt("id")) {
+            Object rated = state.opt("rated");
+            if (rated instanceof JSONObject) mine = String.valueOf(((JSONObject) rated).optDouble("value")).replace(".0", "").replace('.', ',');
+        }
+        double tv = cur.optDouble("tmdbVote", 0);
+        String[] vals = {mine, tv > 0 ? String.format(java.util.Locale.ROOT, "%.1f", tv).replace('.', ',') : "—", r[0], r[1], r[2], r[3]};
+        String[] names = {"Tu nota", "TMDB", "IMDb", "R. Tomatoes", "Metascore", "FilmAffinity"};
+        for (int i = 0; i < vals.length; i++) {
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER_HORIZONTAL);
             TextView v = new TextView(this);
-            v.setText(r[i]);
-            v.setTextColor(0xFFF4F4F5);
-            v.setTextSize(20);
+            v.setText(i == 0 && !mine.equals("—") ? "★ " + mine : vals[i]);
+            v.setTextColor(i == 0 && !mine.equals("—") ? 0xFF22C55E : 0xFFF4F4F5);
+            v.setTextSize(18);
             v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             TextView n = new TextView(this);
             n.setText(names[i]);
             n.setTextColor(0xFFA1A1AA);
-            n.setTextSize(11);
+            n.setTextSize(10);
+            n.setMaxLines(1);
             col.addView(v);
             col.addView(n);
             ratings.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         }
+        JSONObject d = cur.optJSONObject("details");
+        findViewById(R.id.b_trailer).setVisibility(d != null && !d.optString("trailer").isEmpty() ? View.VISIBLE : View.GONE);
+        renderCast(d == null ? null : d.optJSONArray("people"));
+    }
+
+    void renderCast(org.json.JSONArray a) {
+        cast.removeAllViews();
+        castHead.setVisibility(a == null || a.length() == 0 ? View.GONE : View.VISIBLE);
+        if (a == null) return;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject p = a.optJSONObject(i);
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            ImageView iv = new ImageView(this);
+            iv.setBackgroundResource(R.drawable.circle_bg);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setClipToOutline(true);
+            col.addView(iv, new LinearLayout.LayoutParams(dp(72), dp(72)));
+            TextView n = new TextView(this);
+            n.setText(p.optString("name"));
+            n.setTextColor(0xFFF4F4F5);
+            n.setTextSize(12);
+            n.setGravity(Gravity.CENTER);
+            n.setMaxLines(2);
+            TextView role = new TextView(this);
+            role.setText(p.optString("role"));
+            role.setTextColor(0xFFA1A1AA);
+            role.setTextSize(11);
+            role.setGravity(Gravity.CENTER);
+            role.setMaxLines(1);
+            role.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            col.addView(n, new LinearLayout.LayoutParams(dp(88), LinearLayout.LayoutParams.WRAP_CONTENT));
+            col.addView(role, new LinearLayout.LayoutParams(dp(88), LinearLayout.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(92), LinearLayout.LayoutParams.WRAP_CONTENT);
+            cast.addView(col, lp);
+            String photo = p.optString("photo");
+            if (!photo.isEmpty()) imgs.submit(() -> { Bitmap bm = Img.get(this, photo, "w185", dp(72)); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
+        }
+    }
+
+    void renderMore(JSONObject item, org.json.JSONArray a) {
+        if (item != cur) return;
+        more.removeAllViews();
+        JSONObject d = item.optJSONObject("details");
+        String who = d == null ? "" : d.optString("director").split(",")[0];
+        moreHead.setText(a.length() == 0 || who.isEmpty() ? "" : "Más de " + who);
+        moreHead.setVisibility(a.length() == 0 ? View.GONE : View.VISIBLE);
+        int w = dp(104);
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject it = a.optJSONObject(i);
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            ImageView iv = new ImageView(this);
+            iv.setBackgroundResource(R.drawable.poster_bg);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setClipToOutline(true);
+            col.addView(iv, new LinearLayout.LayoutParams(w, w * 3 / 2));
+            TextView t = new TextView(this);
+            t.setText(it.optString("title"));
+            t.setTextColor(0xFFF4F4F5);
+            t.setTextSize(12);
+            t.setMaxLines(1);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            TextView y = new TextView(this);
+            y.setText(it.optString("year"));
+            y.setTextColor(0xFFA1A1AA);
+            y.setTextSize(11);
+            col.addView(t, new LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT));
+            col.addView(y);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(10);
+            more.addView(col, lp);
+            col.setOnClickListener(v -> {
+                JSONObject mine = Store.find(this, Store.key(it));
+                stopVoice();
+                select(mine != null ? mine : it);
+            });
+            imgs.submit(() -> { Bitmap bm = Img.get(this, it.optString("poster"), "w342", w); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
+        }
+    }
+
+    void trailer() {
+        JSONObject d = cur == null ? null : cur.optJSONObject("details");
+        if (d == null || d.optString("trailer").isEmpty()) return;
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=" + d.optString("trailer"))));
+    }
+
+    /** Like Cinematics' + button: add to one of your lists, favourites, watchlist, or mark as seen. */
+    void menu() {
+        if (cur == null) return;
+        final JSONObject item = cur;
+        boolean fav = state != null && state.optBoolean("favorite"), wl = state != null && state.optBoolean("watchlist");
+        String[] opts = {"Añadir a una lista…", fav ? "Quitar de favoritos" : "Añadir a favoritos", wl ? "Quitar de la watchlist" : "Añadir a la watchlist", "✓ Ya la vi"};
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(item.optString("title"))
+                .setItems(opts, (dl, which) -> {
+                    if (which == 0) pickList(item);
+                    else if (which == 3) askSeen();
+                    else work.submit(() -> {
+                        try {
+                            if (which == 1) Tmdb.favorite(this, item, !fav); else Tmdb.watchlist(this, item, !wl);
+                            loadState(item);
+                            h.post(() -> status.setText("Listo."));
+                        } catch (Exception e) { h.post(() -> status.setText("No se pudo: " + e.getMessage())); }
+                    });
+                }).show();
+    }
+
+    void pickList(JSONObject item) {
+        org.json.JSONArray a;
+        try { a = new org.json.JSONArray(Store.s(this, "lists_json", "[]")); } catch (Exception e) { a = new org.json.JSONArray(); }
+        if (a.length() == 0) { status.setText("No tienes listas en TMDB."); return; }
+        String[] names = new String[a.length()], ids = new String[a.length()];
+        for (int i = 0; i < a.length(); i++) { names[i] = a.optJSONObject(i).optString("name"); ids[i] = a.optJSONObject(i).optString("id"); }
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Añadir a…")
+                .setItems(names, (dl, which) -> work.submit(() -> {
+                    try {
+                        Tmdb.addToList(this, ids[which], item);
+                        h.post(() -> status.setText("Añadida a «" + names[which] + "»."));
+                    } catch (Exception e) {
+                        h.post(() -> status.setText(Pick.tv(item) ? "TMDB solo deja poner películas en listas." : "No se pudo (¿ya estaba?): " + e.getMessage()));
+                    }
+                })).show();
+    }
+
+    void loadState(JSONObject item) {
+        try {
+            JSONObject st = Tmdb.state(this, item);
+            h.post(() -> { if (item == cur) { state = st; show(); } });
+        } catch (Exception ignored) { }
     }
 
     void buildChips() {
@@ -248,20 +405,20 @@ public class MainActivity extends Activity {
         if (cur == null) return;
         if (player != null || (tts != null && tts.isSpeaking())) { stopVoice(); return; }
         final JSONObject item = cur;
-        bNarrate.setText("Preparando…");
+        bNarrate.setAlpha(0.5f);
         voice.submit(() -> {
             try {
                 File f = Narrator.audio(this, item);
                 h.post(() -> {
-                    if (item != cur) { bNarrate.setText("▶  Narrar"); return; }
-                    show();
+                    bNarrate.setAlpha(1f);
+                    if (item != cur) return;
                     try {
                         player = new MediaPlayer();
                         player.setDataSource(f.getPath());
                         player.prepare();
                         player.setOnCompletionListener(m -> stopVoice());
                         player.start();
-                        bNarrate.setText("■  Detener");
+                        bNarrate.setImageResource(R.drawable.ic_stop);
                     } catch (Exception e) { stopVoice(); status.setText("No se pudo reproducir"); }
                 });
             } catch (Exception e) {
@@ -270,8 +427,8 @@ public class MainActivity extends Activity {
                 try { t = Narrator.text(this, item); } catch (Exception e2) { t = ""; }
                 final String say = t;
                 h.post(() -> {
-                    if (say.isEmpty()) { bNarrate.setText("▶  Narrar"); status.setText(e.getMessage()); return; }
-                    show();
+                    bNarrate.setAlpha(1f);
+                    if (say.isEmpty()) { status.setText(e.getMessage()); return; }
                     speakLocal(say);
                 });
             }
@@ -279,7 +436,7 @@ public class MainActivity extends Activity {
     }
 
     void speakLocal(String t) {
-        bNarrate.setText("■  Detener");
+        bNarrate.setImageResource(R.drawable.ic_stop);
         if (tts != null) { tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cine"); return; }
         tts = new TextToSpeech(this, st -> {
             if (st != TextToSpeech.SUCCESS) { stopVoice(); return; }
@@ -316,6 +473,6 @@ public class MainActivity extends Activity {
     void stopVoice() {
         if (player != null) { try { player.release(); } catch (Exception ignored) { } player = null; }
         if (tts != null) tts.stop();
-        if (bNarrate != null) bNarrate.setText("▶  Narrar");
+        if (bNarrate != null) { bNarrate.setImageResource(R.drawable.ic_volume); bNarrate.setAlpha(1f); }
     }
 }

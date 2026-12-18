@@ -185,11 +185,13 @@ final class Tmdb {
 
     /** Runtime, director, cast, IMDb id and where to watch it, fetched once per title. */
     static void details(Context c, JSONObject it) throws Exception {
-        if (it.has("details")) return;
+        JSONObject have = it.optJSONObject("details");
+        if (have != null && have.optInt("v") >= 2) return;
         String type = it.getString("type");
         boolean movie = type.equals("movie");
-        JSONObject d = get(c, "/" + type + "/" + it.getInt("id") + "?append_to_response=credits,watch/providers,external_ids");
+        JSONObject d = get(c, "/" + type + "/" + it.getInt("id") + "?append_to_response=credits,watch/providers,external_ids,videos&include_video_language=es,en,null");
         JSONObject out = new JSONObject();
+        out.put("v", 2);
         int rt = movie ? d.optInt("runtime", 0) : 0;
         if (!movie) { JSONArray e = d.optJSONArray("episode_run_time"); if (e != null && e.length() > 0) rt = e.optInt(0); }
         out.put("runtime", rt);
@@ -211,6 +213,33 @@ final class Tmdb {
             if (cb != null) for (int i = 0; i < cb.length(); i++) { if (dir.length() > 0) dir.append(", "); dir.append(cb.getJSONObject(i).optString("name")); }
         }
         out.put("director", dir.toString());
+        int dirId = 0;
+        if (movie) {
+            JSONArray crew = cr == null ? null : cr.optJSONArray("crew");
+            if (crew != null) for (int i = 0; i < crew.length() && dirId == 0; i++) if ("Director".equals(crew.getJSONObject(i).optString("job"))) dirId = crew.getJSONObject(i).optInt("id");
+        } else {
+            JSONArray cb = d.optJSONArray("created_by");
+            if (cb != null && cb.length() > 0) dirId = cb.getJSONObject(0).optInt("id");
+        }
+        out.put("directorId", dirId);
+        JSONArray people = new JSONArray();
+        JSONArray cl = cr == null ? null : cr.optJSONArray("cast");
+        if (cl != null) for (int i = 0; i < Math.min(12, cl.length()); i++) {
+            JSONObject p = cl.getJSONObject(i);
+            people.put(new JSONObject().put("name", s(p, "name")).put("role", s(p, "character")).put("photo", s(p, "profile_path")));
+        }
+        out.put("people", people);
+        String trailer = "";
+        JSONObject vids = d.optJSONObject("videos");
+        JSONArray vr = vids == null ? null : vids.optJSONArray("results");
+        int best = -1;
+        if (vr != null) for (int i = 0; i < vr.length(); i++) {
+            JSONObject x = vr.getJSONObject(i);
+            if (!"YouTube".equals(x.optString("site"))) continue;
+            int sc = ("Trailer".equals(x.optString("type")) ? 4 : "Teaser".equals(x.optString("type")) ? 2 : 0) + ("es".equals(x.optString("iso_639_1")) ? 3 : 0) + (x.optBoolean("official") ? 1 : 0);
+            if (sc > best) { best = sc; trailer = x.optString("key"); }
+        }
+        out.put("trailer", trailer);
         JSONArray cast = new JSONArray();
         JSONArray ca = cr == null ? null : cr.optJSONArray("cast");
         if (ca != null) for (int i = 0; i < Math.min(4, ca.length()); i++) cast.put(ca.getJSONObject(i).optString("name"));
@@ -228,6 +257,47 @@ final class Tmdb {
         it.put("details", out);
         if (it.optString("overview").isEmpty()) it.put("overview", s(d, "overview"));
         if (it.optString("backdrop").isEmpty()) it.put("backdrop", s(d, "backdrop_path"));
+    }
+
+    /** Your own rating and whether it is in favourites / watchlist (Cinematics shows the same). Not cached. */
+    static JSONObject state(Context c, JSONObject it) throws Exception {
+        return get(c, "/" + it.optString("type") + "/" + it.optInt("id") + "/account_states?session_id=" + Store.s(c, "session"));
+    }
+
+    static void favorite(Context c, JSONObject it, boolean on) throws Exception {
+        Net.post(url(c, "/account/" + Store.s(c, "account") + "/favorite?session_id=" + Store.s(c, "session")),
+                new JSONObject().put("media_type", it.optString("type")).put("media_id", it.optInt("id")).put("favorite", on).toString());
+    }
+
+    static void watchlist(Context c, JSONObject it, boolean on) throws Exception {
+        Net.post(url(c, "/account/" + Store.s(c, "account") + "/watchlist?session_id=" + Store.s(c, "session")),
+                new JSONObject().put("media_type", it.optString("type")).put("media_id", it.optInt("id")).put("watchlist", on).toString());
+    }
+
+    static void addToList(Context c, String list, JSONObject it) throws Exception {
+        Net.post(url(c, "/list/" + list + "/add_item?session_id=" + Store.s(c, "session")), new JSONObject().put("media_id", it.optInt("id")).toString());
+    }
+
+    /** Other films by the same director (or series by the same creator), most popular first. */
+    static JSONArray moreBy(Context c, JSONObject it) {
+        JSONObject d = it.optJSONObject("details");
+        JSONArray out = new JSONArray();
+        if (d == null || d.optInt("directorId") == 0) return out;
+        try {
+            boolean movie = !Pick.tv(it);
+            JSONObject r = get(c, "/person/" + d.optInt("directorId") + "/" + (movie ? "movie" : "tv") + "_credits");
+            JSONArray crew = r.optJSONArray("crew");
+            List<JSONObject> l = new ArrayList<>();
+            Set<Integer> ids = new HashSet<>();
+            if (crew != null) for (int i = 0; i < crew.length(); i++) {
+                JSONObject x = crew.getJSONObject(i);
+                boolean ok = movie ? "Director".equals(x.optString("job")) : true;
+                if (ok && x.optInt("id") != it.optInt("id") && !s(x, "poster_path").isEmpty() && ids.add(x.optInt("id"))) l.add(x);
+            }
+            Collections.sort(l, (a, b) -> Double.compare(b.optDouble("popularity"), a.optDouble("popularity")));
+            for (int i = 0; i < Math.min(10, l.size()); i++) out.put(item(movie ? "movie" : "tv", l.get(i)));
+        } catch (Exception ignored) { }
+        return out;
     }
 
     private static void addProv(JSONArray out, JSONArray a, String kind) throws JSONException {

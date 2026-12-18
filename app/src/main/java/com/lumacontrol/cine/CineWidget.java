@@ -97,6 +97,12 @@ public class CineWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.w_over, it.optString("overview"));
             v.setOnClickPendingIntent(R.id.w_narrate, open(c, key, true));
             v.setOnClickPendingIntent(R.id.w_seen, openSeen(c, key));
+            JSONObject d = it.optJSONObject("details");
+            String tr = d == null ? "" : d.optString("trailer");
+            v.setViewVisibility(R.id.w_trailer, tr.isEmpty() ? View.GONE : View.VISIBLE);
+            if (!tr.isEmpty()) v.setOnClickPendingIntent(R.id.w_trailer, PendingIntent.getActivity(c, 6,
+                    new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + tr)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             v.setOnClickPendingIntent(R.id.w_backdrop, open(c, key, false));
         } else {
             Bitmap b = Img.get(c, it.optString("poster"), "w342", 240);

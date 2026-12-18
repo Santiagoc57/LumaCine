@@ -22,7 +22,7 @@ public class SettingsActivity extends Activity {
             {"country", "País para plataformas", "CO", ""},
             {"model", "Modelo de texto", "gpt-6-luna", ""},
             {"tts", "Modelo de voz", "gpt-4o-mini-tts", ""},
-            {"voice", "Voz (marin, cedar, coral, nova…)", "marin", ""}};
+            {"voice", "Voz (coral, marin, nova, shimmer…)", "coral", ""}};
     /** Values that were defaults before and are now discontinued: cleared so the new default applies. */
     static final java.util.List<String> OLD = java.util.Arrays.asList("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1");
     final EditText[] edits = new EditText[FIELDS.length];

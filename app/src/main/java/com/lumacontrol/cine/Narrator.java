@@ -47,7 +47,7 @@ final class Narrator {
 
     static String text(Context c, JSONObject it) throws Exception {
         if (!it.optString("why").isEmpty()) return it.optString("why");
-        String t = chat(c, "Eres un amigo cinéfilo que recomienda qué ver. Escribe en español latino, natural y cálido, para ser leído en voz alta. "
+        String t = chat(c, "Eres una amiga cinéfila colombiana que recomienda qué ver. Escribe en español de Colombia, natural y cálido, para ser leído en voz alta. "
                 + "En 4 o 5 frases: de qué va (sin spoilers) y por qué vale la pena verla. Menciona algo concreto (director, reparto, tono o una nota). "
                 + "Sin listas, sin emojis, sin títulos.", facts(it), false);
         it.put("why", t);
@@ -57,16 +57,16 @@ final class Narrator {
 
     static String voice(Context c) {
         String v = Store.s(c, "voice");
-        return v.isEmpty() || SettingsActivity.OLD.contains(v) ? "marin" : v;
+        return v.isEmpty() || SettingsActivity.OLD.contains(v) ? "coral" : v;
     }
 
     static File audio(Context c, JSONObject it) throws Exception {
-        File f = new File(c.getCacheDir(), "voz_" + Store.key(it).replace(':', '_') + ".mp3");
+        File f = new File(c.getCacheDir(), "voz2_" + voice(c) + "_" + Store.key(it).replace(':', '_') + ".mp3");
         if (f.exists() && f.length() > 0) return f;
         String t = text(c, it);
         JSONObject body = new JSONObject().put("model", Store.s(c, "tts", "gpt-4o-mini-tts")).put("voice", voice(c))
                 .put("input", t).put("response_format", "mp3")
-                .put("instructions", "Habla en español latino, tono cálido y cercano, como recomendando una película a un amigo.");
+                .put("instructions", "Voz de mujer colombiana, acento colombiano neutro (bogotano), cálida y cercana, ritmo pausado, como recomendándole una película a un amigo.");
         Store.write(f, Net.req("POST", API + "audio/speech", body.toString(), "Authorization", "Bearer " + key(c)));
         return f;
     }
