@@ -177,8 +177,15 @@ final class Ui {
     /** Your ratings by "type:id", filled in the background from TMDB. */
     static final java.util.Map<String, Double> MINE = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Titles in your TMDB watchlist: they get the red eye everywhere, like the ones in your lists. */
+    static final java.util.Set<String> WATCH = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
     static void loadMine(Context c) {
         try { for (JSONObject x : Tmdb.rated(c)) MINE.put(Store.key(x), x.optDouble("mine")); } catch (Exception ignored) { }
+        try {
+            for (JSONObject x : Tmdb.pages(c, "acct_watchlist_m", Tmdb.acct(c, "watchlist/movies"), "movie", 5)) WATCH.add(Store.key(x));
+            for (JSONObject x : Tmdb.pages(c, "acct_watchlist_t", Tmdb.acct(c, "watchlist/tv"), "tv", 5)) WATCH.add(Store.key(x));
+        } catch (Exception ignored) { }
     }
 
     static String num(double v) { return String.format(Locale.ROOT, "%.1f", v).replace('.', ',').replace(",0", ""); }
@@ -190,7 +197,7 @@ final class Ui {
         Double mine = it.has("mine") ? Double.valueOf(it.optDouble("mine")) : MINE.get(Store.key(it));
         if (tv > 0) fr.addView(chip(a, num(tv), LIVE), corner(a, Gravity.TOP | Gravity.LEFT));
         if (mine != null && mine > 0) fr.addView(chip(a, "★ " + num(mine), 0xFFFACC15), corner(a, Gravity.TOP | Gravity.RIGHT));
-        if (Store.find(a, Store.key(it)) != null) {
+        if (WATCH.contains(Store.key(it)) || Store.find(a, Store.key(it)) != null) {
             ImageView eye = new ImageView(a);
             eye.setImageResource(R.drawable.ic_eye_red);
             eye.setBackground(round(0xCC0B0B0C, dp(a, 12)));

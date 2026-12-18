@@ -809,7 +809,7 @@ public class MainActivity extends Activity {
         boolean on = state != null && state.optBoolean(favorite ? "favorite" : "watchlist");
         work.submit(() -> {
             try {
-                if (favorite) Tmdb.favorite(this, item, !on); else Tmdb.watchlist(this, item, !on);
+                if (favorite) Tmdb.favorite(this, item, !on); else { Tmdb.watchlist(this, item, !on); if (on) Ui.WATCH.remove(Store.key(item)); else Ui.WATCH.add(Store.key(item)); }
                 loadState(item);
                 h.post(() -> status.setText(favorite ? (on ? "Quitada de favoritos." : "Añadida a favoritos.") : (on ? "Quitada de la watchlist." : "Añadida a la watchlist.")));
             } catch (Exception e) { h.post(() -> status.setText("No se pudo: " + e.getMessage())); }

@@ -66,11 +66,11 @@ final class Selection {
             acts.setPadding(0, Ui.dp(a, 10), 0, 0);
             hs.addView(acts);
             bar.addView(hs);
-            act(acts, R.drawable.ic_eye, "Quiero verlas", () -> each(it -> Tmdb.watchlist(a, it, true)), "Añadidas a tu watchlist");
+            act(acts, R.drawable.ic_eye, "Quiero verlas", () -> each(it -> { Tmdb.watchlist(a, it, true); Ui.WATCH.add(Store.key(it)); }), "Añadidas a tu watchlist");
             act(acts, R.drawable.ic_heart, "Favoritas", () -> each(it -> Tmdb.favorite(a, it, true)), "Añadidas a favoritos");
             act(acts, R.drawable.ic_list, "A una lista…", this::toList, null);
             act(acts, R.drawable.ic_check, "Ya las vi", () -> each(it -> Tmdb.markSeen(a, it, 0)), "Marcadas como vistas");
-            act(acts, R.drawable.ic_close, "Quitar de watchlist", () -> each(it -> Tmdb.watchlist(a, it, false)), "Quitadas de la watchlist");
+            act(acts, R.drawable.ic_close, "Quitar de watchlist", () -> each(it -> { Tmdb.watchlist(a, it, false); Ui.WATCH.remove(Store.key(it)); }), "Quitadas de la watchlist");
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             lp.setMargins(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 90));
             root.addView(bar, lp);
