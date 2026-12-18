@@ -272,13 +272,47 @@ public class HomeActivity extends Activity {
         sec.addView(hs);
     }
 
+    static final String[] ROW_SORTS = {"Como viene", "Mejor nota", "Más nuevas", "Más antiguas", "Aleatorio", "A–Z", "Solo películas", "Solo series"};
+
+    static List<JSONObject> applySort(android.content.Context c, String name, List<JSONObject> in) {
+        List<JSONObject> l = new ArrayList<>(in);
+        switch (Store.s(c, "rowsort_" + name)) {
+            case "1": l.sort((a, b) -> Double.compare(b.optDouble("tmdbVote", 0), a.optDouble("tmdbVote", 0))); break;
+            case "2": l.sort((a, b) -> b.optString("year").compareTo(a.optString("year"))); break;
+            case "3": l.sort((a, b) -> a.optString("year").compareTo(b.optString("year"))); break;
+            case "4": Collections.shuffle(l); break;
+            case "5": l.sort((a, b) -> a.optString("title").compareToIgnoreCase(b.optString("title"))); break;
+            case "6": l.removeIf(Pick::tv); break;
+            case "7": l.removeIf(x -> !Pick.tv(x)); break;
+        }
+        return l;
+    }
+
+    void editRow(String name) {
+        int cur = 0;
+        try { cur = Integer.parseInt(Store.s(this, "rowsort_" + name)); } catch (Exception ignored) { }
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(name)
+                .setSingleChoiceItems(ROW_SORTS, cur, (d, w) -> { Store.put(this, "rowsort_" + name, String.valueOf(w)); d.dismiss(); build(); })
+                .setNeutralButton("Mover u ocultar secciones", (d, w) -> startActivity(new Intent(this, HomeSettingsActivity.class)))
+                .show();
+    }
+
     void header(LinearLayout sec, String name, Intent more) {
         LinearLayout hd = new LinearLayout(this);
         hd.setGravity(Gravity.CENTER_VERTICAL);
         hd.setPadding(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), Ui.dp(this, 10));
         TextView t = Ui.mono(this, name);
         t.setTextColor(Ui.SOFT);
-        hd.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        hd.addView(t);
+        ImageView ed = new ImageView(this);
+        ed.setImageResource(R.drawable.ic_edit);
+        int ep = Ui.dp(this, 6);
+        ed.setPadding(ep, ep, ep, ep);
+        ed.setContentDescription("Ordenar esta fila");
+        ed.setOnClickListener(v -> editRow(name));
+        hd.addView(ed, new LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28)));
+        hd.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         if (more != null) {
             TextView all = Ui.text(this, "Ver todo ›", 13, Ui.LIVE);
             hd.addView(all);
@@ -308,11 +342,13 @@ public class HomeActivity extends Activity {
             List<JSONObject> items;
             try { items = l.load(); } catch (Exception e) { return; }
             if (items == null || items.isEmpty()) return;
+            List<JSONObject> sorted = applySort(this, name, items);
+            if (sorted.isEmpty()) return;
             h.post(() -> {
                 header(sec, name, more);
                 String design = Store.s(this, "home_design", "normal");
-                if (design.equals("wide")) sec.addView(wideRow(items));
-                else sec.addView(Ui.posterRow(this, imgs, h, items, design.equals("big") ? 140 : design.equals("small") ? 92 : 112, it -> Ui.go(this, it)));
+                if (design.equals("wide")) sec.addView(wideRow(sorted));
+                else sec.addView(Ui.posterRow(this, imgs, h, sorted, design.equals("big") ? 140 : design.equals("small") ? 92 : 112, it -> Ui.go(this, it)));
                 sec.setVisibility(View.VISIBLE);
             });
         });
