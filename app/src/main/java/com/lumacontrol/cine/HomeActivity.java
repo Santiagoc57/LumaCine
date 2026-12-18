@@ -148,39 +148,38 @@ public class HomeActivity extends Activity {
         row(name, null, () -> Tmdb.section(this, "s" + Integer.toHexString(path.hashCode()), path, type), ListActivity.of(this, name, "section", path, type));
     }
 
+    /** One pill: search text on the left, camera and AI icons inside it on the right. */
     void topBar() {
-        TextView search = Ui.text(this, "Busca películas, series o actores", 14, Ui.DIM);
-        search.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 22)));
-        search.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
-        search.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0);
-        search.setCompoundDrawablePadding(Ui.dp(this, 10));
-        search.setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search")));
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 24)));
+        bar.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 6), 0);
+        Intent find = new Intent(this, ListActivity.class).putExtra("src", "search");
+        bar.setOnClickListener(v -> startActivity(find));
+        TextView search = Ui.text(this, "Busca películas, series o actores", 14, Ui.DIM);
+        search.setMaxLines(1);
+        search.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        search.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0);
+        search.setCompoundDrawablePadding(Ui.dp(this, 10));
+        search.setOnClickListener(v -> startActivity(find));
         bar.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
-        ImageView cam = new ImageView(this);
-        cam.setImageResource(R.drawable.ic_camera);
-        cam.setBackgroundResource(R.drawable.glass);
-        int cpd = Ui.dp(this, 11);
-        cam.setPadding(cpd, cpd, cpd, cpd);
-        cam.setContentDescription("Buscar con una foto");
-        cam.setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true)));
-        LinearLayout.LayoutParams cml = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
-        cml.leftMargin = Ui.dp(this, 10);
-        bar.addView(cam, cml);
-        ImageView ai = new ImageView(this);
-        ai.setImageResource(R.drawable.ic_sparkle);
-        ai.setBackgroundResource(R.drawable.glass);
-        int pd = Ui.dp(this, 11);
-        ai.setPadding(pd, pd, pd, pd);
-        ai.setContentDescription("¿Qué quieres ver? (IA)");
-        ai.setOnClickListener(v -> startActivity(new Intent(this, AskActivity.class)));
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
-        al.leftMargin = Ui.dp(this, 10);
-        bar.addView(ai, al);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        bar.addView(icon(R.drawable.ic_camera, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true))));
+        bar.addView(icon(R.drawable.ic_sparkle, "¿Qué quieres ver? (IA)", v -> startActivity(new Intent(this, AskActivity.class))));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
         lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), 0);
         box.addView(bar, lp);
+    }
+
+    ImageView icon(int res, String desc, View.OnClickListener l) {
+        ImageView i = new ImageView(this);
+        i.setImageResource(res);
+        i.setColorFilter(0xFFD4D4D8);
+        int p = Ui.dp(this, 10);
+        i.setPadding(p, p, p, p);
+        i.setContentDescription(desc);
+        i.setOnClickListener(l);
+        i.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        return i;
     }
 
     /** Wide backdrop cards you swipe sideways: the world's top 10 this week. */
