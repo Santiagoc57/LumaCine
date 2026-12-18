@@ -269,7 +269,7 @@ final class Ui {
     static Selection sel;
 
     /** Bottom navigation, Android-style (replaces the side menu). */
-    static final String[][] NAV = {{"Inicio", "home"}, {"Películas", "movie"}, {"Series", "tv"}, {"Mis listas", "lists"}, {"Biblioteca", "lib"}};
+    static final String[][] NAV = {{"Inicio", "home"}, {"Películas", "movie"}, {"Mis listas", "lists"}, {"Biblioteca", "lib"}};
 
     static android.widget.FrameLayout withNav(Activity a, View content, String current) {
         android.widget.FrameLayout root = new android.widget.FrameLayout(a);
@@ -281,7 +281,7 @@ final class Ui {
         bar.setBackground(round(0xFF19191C, dp(a, 28)));
         bar.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
         bar.setElevation(dp(a, 8));
-        int[] icons = {R.drawable.ic_home, R.drawable.ic_film, R.drawable.ic_tv, R.drawable.ic_list, R.drawable.ic_library};
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_film, R.drawable.ic_list, R.drawable.ic_library};
         for (int i : navOrder(a)) {
             final String id = NAV[i][1];
             boolean on = id.equals(current);

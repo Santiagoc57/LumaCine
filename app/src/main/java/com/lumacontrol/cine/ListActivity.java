@@ -77,7 +77,7 @@ public class ListActivity extends Activity {
         if (search) {
             EditText q = new EditText(this);
             qField = q;
-            q.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_film, 0);
+            fieldIcon(q, R.drawable.ic_film);
             q.setCompoundDrawablePadding(Ui.dp(this, 8));
             q.setHint("Película, serie o persona…");
             q.setHintTextColor(Ui.DIM);
@@ -87,16 +87,6 @@ public class ListActivity extends Activity {
             q.setBackground(Ui.outline(this, 22));
             q.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 18), 0);
             bar.addView(q, new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1));
-            ImageView cam = new ImageView(this);
-            cam.setImageResource(R.drawable.ic_camera);
-            cam.setBackgroundResource(R.drawable.glass);
-            int cp = Ui.dp(this, 10);
-            cam.setPadding(cp, cp, cp, cp);
-            cam.setContentDescription("Buscar con una foto");
-            cam.setOnClickListener(v -> photoMenu());
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
-            cl.leftMargin = Ui.dp(this, 8);
-            bar.addView(cam, cl);
             q.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
                 public void onTextChanged(CharSequence s, int a, int c, int d) { }
@@ -120,7 +110,8 @@ public class ListActivity extends Activity {
             HorizontalScrollView hs = new HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
             sorts = new LinearLayout(this);
-            hs.addView(sorts);
+            hs.setFillViewport(true);
+            hs.addView(sorts, new android.widget.FrameLayout.LayoutParams(-1, -2));
             hs.setPadding(0, Ui.dp(this, 12), 0, 0);
             box.addView(hs);
             buildSorts();
@@ -198,21 +189,21 @@ public class ListActivity extends Activity {
         if (search) {
             segItem(seg, "Títulos", !peopleTab, () -> { peopleTab = false; render(); });
             segItem(seg, "Personas", peopleTab, () -> { peopleTab = true; render(); });
-            if (qField != null) qField.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, peopleTab ? R.drawable.ic_person : R.drawable.ic_film, 0);
+            if (qField != null) fieldIcon(qField, peopleTab ? R.drawable.ic_person : R.drawable.ic_film);
         } else {
             boolean tab = getIntent().getStringExtra("nav") != null;
             int[] opts = tab ? new int[]{0, 3, 4} : new int[]{0, 1, 2};
             for (int i : opts) segItem(seg, FILTERS[i].equals("Documentales") ? "Docs" : FILTERS[i], filter == i, () -> { filter = i; render(); });
         }
-        sorts.addView(seg);
+        sorts.addView(seg, new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1));
         if (search) { if (sortLabel != null) sortLabel.setText(""); return; }
         LinearLayout tools = new LinearLayout(this);
         tools.setGravity(Gravity.CENTER_VERTICAL);
-        tools.setBackground(Ui.outline(this, 24));
-        tools.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
+        tools.setBackground(Ui.outline(this, 23));
+        tools.setGravity(Gravity.CENTER);
         boolean active = !genres.isEmpty() || person > 0 || filter >= 3 && getIntent().getStringExtra("nav") == null;
         tools.addView(icon(R.drawable.ic_filter, active, v -> filterSheet()));
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, Ui.dp(this, 46));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
         tl.leftMargin = Ui.dp(this, 10);
         sorts.addView(tools, tl);
         if (sortLabel != null) sortLabel.setText((discover() ? DSORT[dsort] : sort < 0 ? "Relevancia" : SORTS[sort]) + "  ↓");
@@ -220,10 +211,11 @@ public class ListActivity extends Activity {
 
     void segItem(LinearLayout seg, String label, boolean on, Runnable go) {
         TextView t = Ui.text(this, label, 14, on ? 0xFFFFFFFF : Ui.SOFT);
-        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
-        if (on) { t.setBackground(Ui.round(0xFF166534, Ui.dp(this, 20))); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); }
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(1);
+        if (on) { t.setBackground(Ui.round(0xFF166534, Ui.dp(this, 19))); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); }
         t.setOnClickListener(v -> go.run());
-        seg.addView(t);
+        seg.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
     }
 
     ImageView icon(int res, boolean on, View.OnClickListener l) {
@@ -235,6 +227,14 @@ public class ListActivity extends Activity {
         i.setOnClickListener(l);
         i.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
         return i;
+    }
+
+    /** Small grey icon at the right end of the search field: film for titles, person for people. */
+    void fieldIcon(EditText q, int res) {
+        android.graphics.drawable.Drawable d = getDrawable(res).mutate();
+        d.setTint(Ui.DIM);
+        d.setBounds(0, 0, Ui.dp(this, 16), Ui.dp(this, 16));
+        q.setCompoundDrawablesRelative(null, null, d, null);
     }
 
     // ---------- buscar con foto ----------
