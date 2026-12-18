@@ -129,4 +129,22 @@ final class Narrator {
         o.inSampleSize = 2;
         return android.graphics.BitmapFactory.decodeFile(f.getPath(), o);
     }
+
+    /** Reads a photo or screenshot (poster, TV, cinema listing, a friend's chat…) and returns the films/series it shows. */
+    static JSONArray identify(Context c, android.graphics.Bitmap img) throws Exception {
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        img.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, bo);
+        String b64 = android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
+        JSONArray content = new JSONArray()
+                .put(new JSONObject().put("type", "text").put("text", "¿Qué películas o series aparecen en esta imagen? Puede ser un póster, una pantalla, una cartelera, una lista o un chat. "
+                        + "Responde solo JSON: {\"items\":[{\"title\":\"título original o en inglés\",\"year\":\"AAAA o vacío\",\"type\":\"movie|tv\"}]}. Si no hay ninguna, items vacío."))
+                .put(new JSONObject().put("type", "image_url").put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + b64)));
+        JSONObject body = new JSONObject().put("model", model(c))
+                .put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", content)))
+                .put("response_format", new JSONObject().put("type", "json_object"));
+        JSONObject r = new JSONObject(Net.post(API + "chat/completions", body.toString(), "Authorization", "Bearer " + key(c)));
+        String t = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+        JSONArray a = new JSONObject(t).optJSONArray("items");
+        return a == null ? new JSONArray() : a;
+    }
 }

@@ -15,11 +15,16 @@ public class ShareProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        File f = new File(new File(getContext().getCacheDir(), "share"), new File(uri.getPath()).getName());
+        File dir = new File(getContext().getCacheDir(), "share");
+        dir.mkdirs();
+        File f = new File(dir, new File(uri.getPath()).getName());
+        // only the camera snapshot may be written (by the camera app, for «buscar con foto»)
+        if (mode.contains("w") && f.getName().equals("snap.jpg"))
+            return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_WRITE_ONLY | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE);
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
-    @Override public String getType(Uri uri) { return "image/png"; }
+    @Override public String getType(Uri uri) { return uri.getPath().endsWith(".jpg") ? "image/jpeg" : "image/png"; }
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }
     @Override public int delete(Uri u, String s, String[] a) { return 0; }

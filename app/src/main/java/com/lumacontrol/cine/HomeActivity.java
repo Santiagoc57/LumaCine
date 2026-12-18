@@ -158,6 +158,16 @@ public class HomeActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView cam = new ImageView(this);
+        cam.setImageResource(R.drawable.ic_camera);
+        cam.setBackgroundResource(R.drawable.glass);
+        int cpd = Ui.dp(this, 11);
+        cam.setPadding(cpd, cpd, cpd, cpd);
+        cam.setContentDescription("Buscar con una foto");
+        cam.setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true)));
+        LinearLayout.LayoutParams cml = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
+        cml.leftMargin = Ui.dp(this, 10);
+        bar.addView(cam, cml);
         ImageView ai = new ImageView(this);
         ai.setImageResource(R.drawable.ic_sparkle);
         ai.setBackgroundResource(R.drawable.glass);

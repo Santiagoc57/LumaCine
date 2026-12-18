@@ -87,6 +87,16 @@ public class ListActivity extends Activity {
             q.setBackground(Ui.outline(this, 22));
             q.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 18), 0);
             bar.addView(q, new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1));
+            ImageView cam = new ImageView(this);
+            cam.setImageResource(R.drawable.ic_camera);
+            cam.setBackgroundResource(R.drawable.glass);
+            int cp = Ui.dp(this, 10);
+            cam.setPadding(cp, cp, cp, cp);
+            cam.setContentDescription("Buscar con una foto");
+            cam.setOnClickListener(v -> photoMenu());
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
+            cl.leftMargin = Ui.dp(this, 8);
+            bar.addView(cam, cl);
             q.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
                 public void onTextChanged(CharSequence s, int a, int c, int d) { }
@@ -95,7 +105,8 @@ public class ListActivity extends Activity {
                     h.postDelayed(() -> { if (my == gen) runSearch(s.toString().trim(), my); }, 350);
                 }
             });
-            q.requestFocus();
+            if (getIntent().getBooleanExtra("photo", false)) h.post(this::photoMenu);
+            else q.requestFocus();
             h.postDelayed(() -> ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(q, 0), 200);
         } else {
             TextView t = Ui.bold(this, "list".equals(src) ? "" : getIntent().getStringExtra("title"), 22);
@@ -224,6 +235,79 @@ public class ListActivity extends Activity {
         i.setOnClickListener(l);
         i.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
         return i;
+    }
+
+    // ---------- buscar con foto ----------
+    void photoMenu() {
+        Ui.dialog(this, "Buscar con una foto")
+                .setItems(new String[]{"Tomar foto (póster, TV, cartelera…)", "Elegir de la galería o una captura"}, (d, w) -> {
+                    if (w == 0) {
+                        android.net.Uri out = android.net.Uri.parse("content://" + ShareProvider.AUTH + "/snap.jpg");
+                        Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, out)
+                                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        cam.setClipData(android.content.ClipData.newRawUri("snap", out));
+                        try { startActivityForResult(cam, 31); } catch (Exception e) { count.setText("No encontré la cámara"); }
+                    } else startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 32);
+                }).show();
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (res != RESULT_OK) return;
+        android.net.Uri u = req == 31 ? android.net.Uri.fromFile(new java.io.File(new java.io.File(getCacheDir(), "share"), "snap.jpg")) : data == null ? null : data.getData();
+        if (u == null) return;
+        count.setText("La IA está mirando la foto…");
+        peopleTab = false;
+        work.submit(() -> {
+            try {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                try (java.io.InputStream in = getContentResolver().openInputStream(u)) { android.graphics.BitmapFactory.decodeStream(in, null, o); }
+                int sample = 1;
+                while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 1280) sample *= 2;
+                o = new android.graphics.BitmapFactory.Options();
+                o.inSampleSize = sample;
+                android.graphics.Bitmap bm;
+                try (java.io.InputStream in = getContentResolver().openInputStream(u)) { bm = android.graphics.BitmapFactory.decodeStream(in, null, o); }
+                org.json.JSONArray a = Narrator.identify(this, bm);
+                List<JSONObject> found = new ArrayList<>();
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject x = a.getJSONObject(i);
+                    JSONObject it = Tmdb.byTitle(this, x.optString("title"), x.optString("year"));
+                    if (it != null && seen.add(Store.key(it))) found.add(it);
+                }
+                h.post(() -> {
+                    items = found; sort = -1; render();
+                    if (found.isEmpty()) { count.setText("No reconocí ninguna película o serie en la foto"); return; }
+                    count.setText(found.size() + " encontradas en la foto");
+                    offerAdd(found);
+                });
+            } catch (Exception e) { h.post(() -> count.setText("No se pudo leer la foto: " + e.getMessage())); }
+        });
+    }
+
+    /** Pick which of the recognised titles go to your watchlist. */
+    void offerAdd(List<JSONObject> found) {
+        String[] names = new String[found.size()];
+        boolean[] on = new boolean[found.size()];
+        for (int i = 0; i < names.length; i++) {
+            JSONObject it = found.get(i);
+            names[i] = it.optString("title") + (it.optString("year").isEmpty() ? "" : " (" + it.optString("year") + ")") + (Pick.tv(it) ? " · serie" : "");
+            on[i] = !Ui.WATCH.contains(Store.key(it));
+        }
+        Ui.dialog(this, "Agregar a tu watchlist")
+                .setMultiChoiceItems(names, on, (d, w, c) -> on[w] = c)
+                .setPositiveButton("Agregar", (d, w) -> work.submit(() -> {
+                    int n = 0;
+                    for (int i = 0; i < on.length; i++) if (on[i]) {
+                        try { Tmdb.watchlist(this, found.get(i), true); Ui.WATCH.add(Store.key(found.get(i))); n++; } catch (Exception ignored) { }
+                    }
+                    int added = n;
+                    h.post(() -> { count.setText(added + " agregadas a tu watchlist"); render(); });
+                }))
+                .setNegativeButton("Solo ver", null)
+                .show();
     }
 
     static String[] withRelevance() {
