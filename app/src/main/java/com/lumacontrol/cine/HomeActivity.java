@@ -352,11 +352,13 @@ public class HomeActivity extends Activity {
         f.addView(label("Mostrar (vacío = todo)"));
         String ct = Store.s(this, "rowtypes_" + name);
         List<android.widget.CheckBox> tb = new ArrayList<>();
-        for (String t : TYPES) tb.add(check(f, t, ct.contains(t)));
+        android.widget.GridLayout tg = twoCols(f);
+        for (String t : TYPES) tb.add(check(tg, t, ct.contains(t)));
         f.addView(label("Géneros (vacío = todos)"));
         String cg = "," + Store.s(this, "rowgen_" + name) + ",";
         List<android.widget.CheckBox> gb = new ArrayList<>();
-        for (int i = 0; i < ListActivity.GID.length; i++) gb.add(check(f, ListActivity.GNAME[i], cg.contains("," + ListActivity.GID[i] + ",")));
+        android.widget.GridLayout gg = twoCols(f);
+        for (int i = 0; i < ListActivity.GID.length; i++) gb.add(check(gg, ListActivity.GNAME[i], cg.contains("," + ListActivity.GID[i] + ",")));
         Ui.dialog(this, name).setView(sv)
                 .setPositiveButton("Aplicar", (d, w) -> {
                     Store.put(this, "rowsort_" + name, String.valueOf(Math.max(0, rg.getCheckedRadioButtonId() - 1000)));
@@ -377,11 +379,23 @@ public class HomeActivity extends Activity {
         return v;
     }
 
-    android.widget.CheckBox check(LinearLayout f, String t, boolean on) {
+    android.widget.GridLayout twoCols(LinearLayout f) {
+        android.widget.GridLayout g = new android.widget.GridLayout(this);
+        g.setColumnCount(2);
+        f.addView(g, new LinearLayout.LayoutParams(-1, -2));
+        return g;
+    }
+
+    android.widget.CheckBox check(android.view.ViewGroup f, String t, boolean on) {
         android.widget.CheckBox c = new android.widget.CheckBox(this);
-        c.setText(t); c.setTextColor(Ui.FG); c.setChecked(on);
+        c.setText(t); c.setTextColor(Ui.FG); c.setChecked(on); c.setMaxLines(1);
         c.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
-        f.addView(c);
+        if (f instanceof android.widget.GridLayout) {
+            android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams(
+                    android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED), android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f));
+            lp.width = 0;
+            f.addView(c, lp);
+        } else f.addView(c);
         return c;
     }
 

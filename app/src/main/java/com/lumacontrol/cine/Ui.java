@@ -340,12 +340,26 @@ final class Ui {
 
     static View space(Context c, int dpH) { View v = new View(c); v.setMinimumHeight(dp(c, dpH)); return v; }
 
-    /** Dialog with a green title, the app's style. */
+    /** Dialog with a green title and a small ✕ next to it to close. */
     static android.app.AlertDialog.Builder dialog(Activity a, String title) {
+        final android.app.AlertDialog[] shown = new android.app.AlertDialog[1];
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(a, 24), dp(a, 18), dp(a, 12), dp(a, 4));
         TextView t = bold(a, title, 20);
         t.setTextColor(LIVE);
-        t.setPadding(dp(a, 24), dp(a, 20), dp(a, 24), dp(a, 6));
-        return new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert).setCustomTitle(t);
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView x = new ImageView(a);
+        x.setImageResource(R.drawable.ic_close);
+        x.setColorFilter(SOFT);
+        int p = dp(a, 8);
+        x.setPadding(p, p, p, p);
+        x.setContentDescription("Cerrar");
+        x.setOnClickListener(v -> { if (shown[0] != null) shown[0].dismiss(); });
+        head.addView(x, new LinearLayout.LayoutParams(dp(a, 36), dp(a, 36)));
+        return new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert) {
+            @Override public android.app.AlertDialog show() { shown[0] = super.show(); return shown[0]; }
+        }.setCustomTitle(head);
     }
 
     /** Outlined container like the reference: dark fill and a thin light border. */
