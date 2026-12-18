@@ -115,14 +115,40 @@ final class Narrator {
         } catch (Exception e) { return false; }
     }
 
+    /** Image models this key can use, best first: the one that worked last, then any «gpt-image*» the account lists, then dall-e-3. */
+    static java.util.List<String> imageModels(Context c) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (!Store.s(c, "image_model").isEmpty()) out.add(Store.s(c, "image_model"));
+        try {
+            JSONArray a = new JSONObject(Net.get(API + "models", "Authorization", "Bearer " + key(c))).getJSONArray("data");
+            java.util.List<String> img = new java.util.ArrayList<>();
+            for (int i = 0; i < a.length(); i++) { String id = a.getJSONObject(i).optString("id"); if (id.startsWith("gpt-image") && !out.contains(id)) img.add(id); }
+            img.sort(java.util.Comparator.reverseOrder());
+            out.addAll(img);
+        } catch (Exception ignored) { }
+        if (!out.contains("dall-e-3")) out.add("dall-e-3");
+        return out;
+    }
+
     /** A cinematic cover for a list, from its name (e.g. «WWII» → Second World War), cached in files/cover_<id>.png. */
     static android.graphics.Bitmap cover(Context c, String name, String id) throws Exception {
         String theme = chat(c, "Convierte el nombre de una lista de películas en una descripción visual corta (en inglés) para generar su portada. "
                 + "Interpreta abreviaturas (WWII = Segunda Guerra Mundial, MCU = Marvel, etc.). Responde solo la descripción, una frase.", name, false);
-        JSONObject body = new JSONObject().put("model", "gpt-image-1").put("size", "1536x1024").put("quality", "medium")
-                .put("prompt", "Cinematic wide movie-collection cover art, dramatic lighting, rich film colors, no text, no letters, no logos, no real actors' faces: " + theme);
-        JSONObject r = new JSONObject(Net.post(API + "images/generations", body.toString(), "Authorization", "Bearer " + key(c)));
-        byte[] png = android.util.Base64.decode(r.getJSONArray("data").getJSONObject(0).getString("b64_json"), android.util.Base64.DEFAULT);
+        String prompt = "Cinematic wide movie-collection cover art, dramatic lighting, rich film colors, no text, no letters, no logos, no real actors' faces: " + theme;
+        Exception last = null;
+        byte[] png = null;
+        for (String m : imageModels(c)) {
+            try {
+                JSONObject body = new JSONObject().put("model", m).put("prompt", prompt);
+                if (m.startsWith("dall-e")) body.put("size", "1792x1024").put("response_format", "b64_json");
+                else body.put("size", "1536x1024");
+                JSONObject d = new JSONObject(Net.post(API + "images/generations", body.toString(), "Authorization", "Bearer " + key(c))).getJSONArray("data").getJSONObject(0);
+                png = d.has("b64_json") ? android.util.Base64.decode(d.getString("b64_json"), android.util.Base64.DEFAULT) : Net.req("GET", d.getString("url"), null);
+                Store.put(c, "image_model", m);
+                break;
+            } catch (Exception e) { last = e; }
+        }
+        if (png == null) throw new Exception(last != null && String.valueOf(last.getMessage()).contains("verif") ? "tu cuenta de OpenAI debe verificarse para generar imágenes" : "tu cuenta de OpenAI no tiene un modelo de imágenes disponible");
         File f = new File(c.getFilesDir(), "cover_" + id + ".png");
         Store.write(f, png);
         android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
