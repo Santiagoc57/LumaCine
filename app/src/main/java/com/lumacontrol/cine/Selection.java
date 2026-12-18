@@ -66,11 +66,11 @@ final class Selection {
             acts.setPadding(0, Ui.dp(a, 10), 0, 0);
             hs.addView(acts);
             bar.addView(hs);
-            act(acts, "👁  Quiero verlas", () -> each(it -> Tmdb.watchlist(a, it, true)), "Añadidas a tu watchlist");
-            act(acts, "♥  Favoritas", () -> each(it -> Tmdb.favorite(a, it, true)), "Añadidas a favoritos");
-            act(acts, "≡  A una lista…", this::toList, null);
-            act(acts, "✓  Ya las vi", () -> each(it -> Tmdb.markSeen(a, it, 0)), "Marcadas como vistas");
-            act(acts, "✕  Quitar de watchlist", () -> each(it -> Tmdb.watchlist(a, it, false)), "Quitadas de la watchlist");
+            act(acts, R.drawable.ic_eye, "Quiero verlas", () -> each(it -> Tmdb.watchlist(a, it, true)), "Añadidas a tu watchlist");
+            act(acts, R.drawable.ic_heart, "Favoritas", () -> each(it -> Tmdb.favorite(a, it, true)), "Añadidas a favoritos");
+            act(acts, R.drawable.ic_list, "A una lista…", this::toList, null);
+            act(acts, R.drawable.ic_check, "Ya las vi", () -> each(it -> Tmdb.markSeen(a, it, 0)), "Marcadas como vistas");
+            act(acts, R.drawable.ic_close, "Quitar de watchlist", () -> each(it -> Tmdb.watchlist(a, it, false)), "Quitadas de la watchlist");
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             lp.setMargins(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 90));
             root.addView(bar, lp);
@@ -84,9 +84,16 @@ final class Selection {
 
     interface Job { void run() throws Exception; }
 
-    void act(LinearLayout acts, String label, Job job, String done) {
+    /** Pill with a flat white icon (same set as the + menu) and its label. */
+    void act(LinearLayout acts, int icon, String label, Job job, String done) {
         TextView t = Ui.text(a, label, 13, Ui.FG);
-        t.setBackground(Ui.round(0xFF27272A, Ui.dp(a, 16)));
+        android.graphics.drawable.Drawable d = a.getDrawable(icon).mutate();
+        d.setTint(Ui.FG);
+        d.setBounds(0, 0, Ui.dp(a, 16), Ui.dp(a, 16));
+        t.setCompoundDrawables(d, null, null, null);
+        t.setCompoundDrawablePadding(Ui.dp(a, 8));
+        t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        t.setBackground(Ui.outline(a, 16));
         t.setPadding(Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 8));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.rightMargin = Ui.dp(a, 8);
