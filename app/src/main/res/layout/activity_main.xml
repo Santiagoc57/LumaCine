@@ -1,0 +1,43 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/scroll"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="32dp">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="300dp">
+            <ImageView android:id="@+id/backdrop" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop"/>
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/fade"/>
+            <TextView android:id="@+id/label" style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginLeft="16dp" android:layout_marginTop="20dp" android:textColor="@color/fg"/>
+            <ImageView android:id="@+id/settings" android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp"
+                android:layout_gravity="right" android:layout_marginTop="8dp" android:layout_marginRight="8dp" android:src="@drawable/ic_settings"/>
+            <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom"
+                android:paddingLeft="16dp" android:paddingRight="16dp" android:textColor="@color/fg" android:textSize="32sp"
+                android:fontFamily="sans-serif-medium" android:lineSpacingMultiplier="0.95"/>
+        </FrameLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="16dp" android:paddingRight="16dp">
+            <TextView android:id="@+id/meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/soft" android:textSize="14sp"/>
+            <TextView android:id="@+id/people" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/dim" android:textSize="13sp"/>
+            <LinearLayout android:id="@+id/ratings" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                android:layout_marginTop="14dp" android:paddingTop="12dp" android:paddingBottom="12dp"/>
+            <TextView android:id="@+id/providers" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/live" android:textSize="13sp"/>
+            <TextView android:id="@+id/overview" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:textColor="@color/soft" android:textSize="14sp" android:lineSpacingMultiplier="1.2"/>
+            <TextView android:id="@+id/why" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:textColor="@color/fg" android:textSize="15sp" android:lineSpacingMultiplier="1.25" android:visibility="gone"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="16dp">
+                <TextView android:id="@+id/b_narrate" style="@style/PillOn" android:text="▶  Narrar" android:textSize="14sp" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="10dp" android:paddingBottom="10dp"/>
+                <TextView android:id="@+id/b_explore" style="@style/Pill" android:text="Explorar" android:textSize="14sp" android:paddingTop="10dp" android:paddingBottom="10dp"/>
+                <TextView android:id="@+id/b_other" style="@style/Pill" android:text="Otra" android:textSize="14sp" android:paddingTop="10dp" android:paddingBottom="10dp"/>
+                <TextView android:id="@+id/b_fa" style="@style/Pill" android:text="FA ↗" android:textSize="14sp" android:paddingTop="10dp" android:paddingBottom="10dp"/>
+            </LinearLayout>
+            <TextView android:id="@+id/explore_head" style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="Explorar tu lista"/>
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:scrollbars="none">
+                <LinearLayout android:id="@+id/chips" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/>
+            </HorizontalScrollView>
+            <EditText android:id="@+id/search" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="10dp"
+                android:background="@drawable/search_bg" android:paddingLeft="16dp" android:paddingRight="16dp" android:hint="Buscar: segunda guerra mundial, Nolan…"
+                android:textColorHint="@color/dim" android:textColor="@color/fg" android:textSize="14sp" android:singleLine="true" android:imeOptions="actionSearch"/>
+            <TextView android:id="@+id/grid_label" style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp"/>
+            <GridLayout android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="wrap_content" android:columnCount="3" android:layout_marginTop="6dp"/>
+            <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textColor="@color/dim" android:textSize="12sp"/>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

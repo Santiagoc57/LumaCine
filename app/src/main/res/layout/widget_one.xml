@@ -1,0 +1,22 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal"
+    android:background="@drawable/widget_bg" android:padding="12dp">
+    <ImageView android:id="@+id/w_poster" android:layout_width="88dp" android:layout_height="match_parent" android:scaleType="centerCrop"
+        android:background="@drawable/poster_bg"/>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical"
+        android:layout_marginLeft="12dp">
+        <TextView android:id="@+id/w_label" style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1"/>
+        <TextView android:id="@+id/w_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+            android:textColor="@color/fg" android:textSize="19sp" android:fontFamily="sans-serif-medium" android:maxLines="2" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/dim"
+            android:textSize="12sp" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_rates" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/soft"
+            android:textSize="12sp" android:layout_marginTop="4dp" android:maxLines="1"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/w_explore" style="@style/PillOn" android:text="Explorar"/>
+            <TextView android:id="@+id/w_other" style="@style/Pill" android:text="Otra"/>
+            <ImageView android:id="@+id/w_search" style="@style/Icon" android:src="@drawable/ic_search"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

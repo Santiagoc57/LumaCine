@@ -1,0 +1,159 @@
+package com.lumacontrol.cine;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.RemoteViews;
+import org.json.JSONObject;
+import java.util.List;
+
+/**
+ * Home-screen widget. Normal size: poster + title + ratings. Stretched tall (≥330 dp): the full card with backdrop,
+ * four ratings, platforms and synopsis. "Explorar" turns it into a 3×3 grid of the list with chips and search.
+ */
+public class CineWidget extends AppWidgetProvider {
+    static final String OTHER = "cine.OTHER", EXPLORE = "cine.EXPLORE", BACK = "cine.BACK", CHIP = "cine.CHIP";
+    static final int[] CELLS = {R.id.g0, R.id.g1, R.id.g2, R.id.g3, R.id.g4, R.id.g5, R.id.g6, R.id.g7, R.id.g8};
+    static final int[] CHIP_IDS = {R.id.c_all, R.id.c_corta, R.id.c_intensa, R.id.c_docu, R.id.c_series};
+
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
+
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { refresh(c); }
+
+    @Override public void onReceive(Context c, Intent i) {
+        super.onReceive(c, i);
+        String a = i.getAction();
+        if (a == null) return;
+        switch (a) {
+            case OTHER: Store.put(c, "mode", "one"); Pick.next(c); refresh(c); break;
+            case EXPLORE: Store.put(c, "mode", "grid"); Store.put(c, "shuffle", String.valueOf(System.nanoTime())); refresh(c); break;
+            case BACK: Store.put(c, "mode", "one"); Store.put(c, "query", ""); refresh(c); break;
+            case CHIP:
+                Store.put(c, "chip", i.getStringExtra("chip") == null ? "" : i.getStringExtra("chip"));
+                Store.put(c, "query", "");
+                Store.put(c, "mode", "grid");
+                Store.put(c, "shuffle", String.valueOf(System.nanoTime()));
+                refresh(c);
+                break;
+        }
+    }
+
+    static void refresh(Context c) {
+        Context app = c.getApplicationContext();
+        new Thread(() -> { try { render(app); } catch (Exception ignored) { } }).start();
+    }
+
+    static synchronized void render(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        int[] ids = m.getAppWidgetIds(new ComponentName(c, CineWidget.class));
+        if (ids.length == 0) return;
+        boolean grid = "grid".equals(Store.s(c, "mode"));
+        JSONObject it = grid ? null : Pick.tonight(c);
+        if (it != null) {
+            try { Tmdb.details(c, it); } catch (Exception ignored) { }
+            Ratings.fill(c, it);
+            Store.saveItem(c, it);
+        }
+        RemoteViews gridView = grid ? grid(c) : null, small = null, full = null;
+        for (int id : ids) {
+            RemoteViews v;
+            if (!Tmdb.connected(c) || (!grid && it == null)) {
+                v = new RemoteViews(c.getPackageName(), R.layout.widget_empty);
+                v.setOnClickPendingIntent(R.id.w_root, open(c, null, false));
+            } else if (grid) {
+                v = gridView;
+            } else {
+                boolean tall = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) >= 330;
+                if (tall) { if (full == null) full = one(c, it, true); v = full; }
+                else { if (small == null) small = one(c, it, false); v = small; }
+            }
+            m.updateAppWidget(id, v);
+        }
+    }
+
+    static RemoteViews one(Context c, JSONObject it, boolean full) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), full ? R.layout.widget_full : R.layout.widget_one);
+        String key = Store.key(it);
+        v.setTextViewText(R.id.w_label, Pick.label(it));
+        v.setTextViewText(R.id.w_title, it.optString("title"));
+        v.setTextViewText(R.id.w_meta, Pick.meta(it));
+        if (full) {
+            String bd = it.optString("backdrop").isEmpty() ? it.optString("poster") : it.optString("backdrop");
+            Bitmap b = Img.get(c, bd, "w780", 720);
+            if (b != null) v.setImageViewBitmap(R.id.w_backdrop, b);
+            v.setTextViewText(R.id.w_people, Pick.people(it));
+            String[] r = Pick.rates(it);
+            v.setTextViewText(R.id.r_imdb, r[0]);
+            v.setTextViewText(R.id.r_rt, r[1]);
+            v.setTextViewText(R.id.r_meta, r[2]);
+            v.setTextViewText(R.id.r_fa, r[3]);
+            v.setTextViewText(R.id.w_prov, Pick.providers(it));
+            v.setTextViewText(R.id.w_over, it.optString("overview"));
+            v.setOnClickPendingIntent(R.id.w_narrate, open(c, key, true));
+            v.setOnClickPendingIntent(R.id.w_backdrop, open(c, key, false));
+        } else {
+            Bitmap b = Img.get(c, it.optString("poster"), "w342", 240);
+            if (b != null) v.setImageViewBitmap(R.id.w_poster, b);
+            v.setTextViewText(R.id.w_rates, Pick.rateLine(it));
+            v.setOnClickPendingIntent(R.id.w_poster, open(c, key, false));
+        }
+        v.setOnClickPendingIntent(R.id.w_title, open(c, key, false));
+        v.setOnClickPendingIntent(R.id.w_explore, action(c, EXPLORE, null, 1));
+        v.setOnClickPendingIntent(R.id.w_other, action(c, OTHER, null, 2));
+        v.setOnClickPendingIntent(R.id.w_search, search(c));
+        return v;
+    }
+
+    static RemoteViews grid(Context c) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_grid);
+        List<JSONObject> l = Pick.explore(c);
+        String q = Store.s(c, "query").trim(), chip = Store.s(c, "chip");
+        v.setTextViewText(R.id.w_label, (Math.min(9, l.size()) + " de " + l.size() + (q.isEmpty() ? " en tu lista" : " · " + q)).toUpperCase());
+        for (int i = 0; i < CELLS.length; i++) {
+            if (i < l.size()) {
+                JSONObject it = l.get(i);
+                Bitmap b = Img.get(c, it.optString("poster"), "w185", 185);
+                if (b != null) v.setImageViewBitmap(CELLS[i], b);
+                else v.setImageViewResource(CELLS[i], R.drawable.ic_film);
+                v.setViewVisibility(CELLS[i], View.VISIBLE);
+                v.setOnClickPendingIntent(CELLS[i], open(c, Store.key(it), false));
+            } else {
+                v.setViewVisibility(CELLS[i], View.INVISIBLE);
+            }
+        }
+        for (int i = 0; i < CHIP_IDS.length; i++) {
+            boolean on = Pick.CHIPS[i][0].equals(chip) && q.isEmpty();
+            v.setInt(CHIP_IDS[i], "setBackgroundResource", on ? R.drawable.pill_on : R.drawable.pill);
+            v.setTextColor(CHIP_IDS[i], on ? 0xFF0B0B0C : 0xFFF4F4F5);
+            v.setOnClickPendingIntent(CHIP_IDS[i], action(c, CHIP, Pick.CHIPS[i][0], 10 + i));
+        }
+        v.setOnClickPendingIntent(R.id.w_search, search(c));
+        v.setOnClickPendingIntent(R.id.w_back, action(c, BACK, null, 3));
+        return v;
+    }
+
+    static PendingIntent action(Context c, String a, String chip, int code) {
+        Intent i = new Intent(c, CineWidget.class).setAction(a);
+        if (chip != null) i.putExtra("chip", chip);
+        return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent search(Context c) {
+        Intent i = new Intent(c, SearchActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        return PendingIntent.getActivity(c, 4, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent open(Context c, String key, boolean narrate) {
+        Intent i = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (key != null) i.putExtra("key", key);
+        i.putExtra("narrate", narrate);
+        int code = 100 + ((key == null ? "" : key) + narrate).hashCode() % 100000;
+        return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+}

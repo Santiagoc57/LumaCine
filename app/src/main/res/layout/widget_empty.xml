@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/widget_bg" android:padding="16dp" android:gravity="center_vertical">
+    <TextView style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Luma Cine"/>
+    <TextView android:id="@+id/w_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+        android:text="Toca para conectar tu lista" android:textColor="@color/fg" android:textSize="18sp" android:fontFamily="sans-serif-medium"/>
+</LinearLayout>

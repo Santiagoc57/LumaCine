@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <queries><intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent></queries>
+    <application android:theme="@style/AppTheme" android:label="Luma Cine" android:icon="@drawable/ic_film" android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+        <activity android:name=".SettingsActivity" android:exported="true" android:launchMode="singleTask" android:label="Ajustes"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="lumacine" android:host="auth"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".SearchActivity" android:exported="false" android:theme="@style/SearchTheme" android:excludeFromRecents="true"
+            android:taskAffinity="" android:windowSoftInputMode="stateAlwaysVisible|adjustResize"/>
+        <receiver android:name=".CineWidget" android:exported="true" android:label="Luma Cine">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
+        </receiver>
+    </application>
+</manifest>

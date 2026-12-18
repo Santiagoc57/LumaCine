@@ -1,0 +1,196 @@
+package com.lumacontrol.cine;
+
+import android.content.Context;
+import android.text.TextUtils;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.text.Normalizer;
+import java.util.*;
+
+/** Chooses what to watch and filters the list (chips, live text search, AI results). Also formats the texts. */
+final class Pick {
+    static final Map<Integer, String> G = new HashMap<>();
+    static {
+        Object[] g = {28, "Acción", 12, "Aventura", 16, "Animación", 35, "Comedia", 80, "Crimen", 99, "Documental", 18, "Drama",
+                10751, "Familia", 14, "Fantasía", 36, "Historia", 27, "Terror", 10402, "Música", 9648, "Misterio", 10749, "Romance",
+                878, "Ciencia ficción", 10770, "Película de TV", 53, "Suspense", 10752, "Bélica", 37, "Western", 10759, "Acción y aventura",
+                10762, "Infantil", 10763, "Noticias", 10764, "Reality", 10765, "Ciencia ficción y fantasía", 10766, "Telenovela",
+                10767, "Talk show", 10768, "Bélica y política"};
+        for (int i = 0; i < g.length; i += 2) G.put((Integer) g[i], (String) g[i + 1]);
+    }
+    static final String[][] CHIPS = {{"", "Todo"}, {"corta", "Corta"}, {"intensa", "Intensa"}, {"docu", "Docu"}, {"series", "Series"}, {"pelis", "Pelis"}};
+
+    static boolean tv(JSONObject it) { return "tv".equals(it.optString("type")); }
+
+    static int runtime(JSONObject it) { JSONObject d = it.optJSONObject("details"); return d == null ? 0 : d.optInt("runtime"); }
+
+    static boolean has(JSONObject it, int... ids) {
+        JSONArray g = it.optJSONArray("genres");
+        if (g != null) for (int i = 0; i < g.length(); i++) for (int id : ids) if (g.optInt(i) == id) return true;
+        return false;
+    }
+
+    static List<String> genres(JSONObject it) {
+        List<String> out = new ArrayList<>();
+        JSONArray g = it.optJSONArray("genres");
+        if (g != null) for (int i = 0; i < g.length(); i++) { String n = G.get(g.optInt(i)); if (n != null) out.add(n); }
+        return out;
+    }
+
+    static String norm(String s) {
+        return Normalizer.normalize(s.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+    }
+
+    static boolean chip(JSONObject it, String chip) {
+        switch (chip) {
+            case "corta": int rt = runtime(it); return tv(it) || (rt > 0 && rt <= 100);
+            case "intensa": return has(it, 53, 10752, 80, 27, 9648, 10759, 10768);
+            case "docu": return has(it, 99);
+            case "series": return tv(it);
+            case "pelis": return !tv(it);
+            default: return true;
+        }
+    }
+
+    static String haystack(JSONObject it) {
+        StringBuilder b = new StringBuilder(it.optString("title")).append(' ').append(it.optString("overview")).append(' ')
+                .append(it.optString("year")).append(' ').append(TextUtils.join(" ", genres(it)));
+        JSONObject d = it.optJSONObject("details");
+        if (d != null) b.append(' ').append(d.optString("director")).append(' ').append(d.optString("original")).append(' ').append(join(d.optJSONArray("cast"), " "));
+        return norm(b.toString());
+    }
+
+    static boolean matches(JSONObject it, String q) {
+        if (q.trim().isEmpty()) return true;
+        String hay = haystack(it);
+        for (String w : norm(q).split("\\s+")) if (!w.isEmpty() && !hay.contains(w)) return false;
+        return true;
+    }
+
+    /** Up to all titles matching the current chip and search; AI matches first, then the rest shuffled. */
+    static List<JSONObject> explore(Context c) {
+        String chip = Store.s(c, "chip"), q = Store.s(c, "query");
+        List<JSONObject> all = Store.list(c);
+        List<JSONObject> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        if (!q.trim().isEmpty() && q.trim().equals(Store.s(c, "ai_q"))) {
+            Map<String, JSONObject> byKey = new HashMap<>();
+            for (JSONObject it : all) byKey.put(Store.key(it), it);
+            for (String k : Store.s(c, "ai_ids").split(",")) {
+                JSONObject it = byKey.get(k);
+                if (it != null && chip(it, chip) && seen.add(k)) out.add(it);
+            }
+        }
+        List<JSONObject> rest = new ArrayList<>();
+        for (JSONObject it : all) if (!seen.contains(Store.key(it)) && chip(it, chip) && matches(it, q)) rest.add(it);
+        long seed;
+        try { seed = Long.parseLong(Store.s(c, "shuffle", "1")); } catch (Exception e) { seed = 1; }
+        Collections.shuffle(rest, new Random(seed));
+        out.addAll(rest);
+        return out;
+    }
+
+    static JSONObject tonight(Context c) {
+        JSONObject f = Store.find(c, Store.s(c, "current"));
+        return f != null ? f : next(c);
+    }
+
+    /** Weeknights favour shorter films and series; weekends allow long ones. Recent picks are avoided. */
+    static JSONObject next(Context c) {
+        List<JSONObject> l = Store.list(c);
+        if (l.isEmpty()) return null;
+        Calendar k = Calendar.getInstance();
+        int dow = k.get(Calendar.DAY_OF_WEEK);
+        boolean weekend = dow == Calendar.FRIDAY || dow == Calendar.SATURDAY || (dow == Calendar.SUNDAY && k.get(Calendar.HOUR_OF_DAY) < 18);
+        List<String> recent = new ArrayList<>(Arrays.asList(Store.s(c, "recent").split(",")));
+        Random r = new Random();
+        JSONObject best = null;
+        double bs = -1e9;
+        for (JSONObject it : l) {
+            double s = r.nextDouble() * 2;
+            int rt = runtime(it);
+            if (!weekend && (tv(it) || (rt > 0 && rt <= 115))) s += 1;
+            if (weekend && rt >= 120) s += 0.7;
+            if (recent.contains(Store.key(it))) s -= 3;
+            if (s > bs) { bs = s; best = it; }
+        }
+        recent.add(0, Store.key(best));
+        while (recent.size() > Math.min(15, l.size() / 2 + 1)) recent.remove(recent.size() - 1);
+        Store.put(c, "recent", TextUtils.join(",", recent));
+        Store.put(c, "current", Store.key(best));
+        return best;
+    }
+
+    // ---- texts ----
+
+    static String join(JSONArray a, String sep) {
+        if (a == null) return "";
+        List<String> l = new ArrayList<>();
+        for (int i = 0; i < a.length(); i++) l.add(a.optString(i));
+        return TextUtils.join(sep, l);
+    }
+
+    static String length(JSONObject it) {
+        JSONObject d = it.optJSONObject("details");
+        if (tv(it)) { int s = d == null ? 0 : d.optInt("seasons"); return s > 0 ? s + (s == 1 ? " temporada" : " temporadas") : "Serie"; }
+        int rt = runtime(it);
+        return rt > 0 ? rt + " min" : "";
+    }
+
+    static String label(JSONObject it) {
+        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        List<String> p = new ArrayList<>();
+        p.add(h >= 17 || h < 4 ? "Esta noche" : "Hoy");
+        if (!length(it).isEmpty()) p.add(length(it));
+        List<String> g = genres(it);
+        if (!g.isEmpty()) p.add(g.get(0));
+        return TextUtils.join(" · ", p).toUpperCase(Locale.ROOT);
+    }
+
+    static String meta(JSONObject it) {
+        List<String> p = new ArrayList<>();
+        if (!it.optString("year").isEmpty()) p.add(it.optString("year"));
+        if (!length(it).isEmpty()) p.add(length(it));
+        List<String> g = genres(it);
+        if (!g.isEmpty()) p.add(TextUtils.join(", ", g.subList(0, Math.min(2, g.size()))));
+        return TextUtils.join(" · ", p);
+    }
+
+    static String people(JSONObject it) {
+        JSONObject d = it.optJSONObject("details");
+        if (d == null) return "";
+        String dir = d.optString("director"), cast = join(d.optJSONArray("cast"), ", ");
+        if (dir.isEmpty()) return cast;
+        return cast.isEmpty() ? dir : dir + " · " + cast;
+    }
+
+    /** imdb, rt, meta, fa — "—" when unknown. */
+    static String[] rates(JSONObject it) {
+        JSONObject r = it.optJSONObject("ratings"), fa = it.optJSONObject("fa");
+        return new String[]{or(r, "imdb"), or(r, "rt"), or(r, "meta"), or(fa, "v")};
+    }
+
+    static String rateLine(JSONObject it) {
+        String[] r = rates(it);
+        List<String> p = new ArrayList<>();
+        if (!r[0].equals("—")) p.add("IMDb " + r[0]);
+        if (!r[1].equals("—")) p.add("RT " + r[1]);
+        if (!r[3].equals("—")) p.add("FA " + r[3]);
+        if (p.isEmpty() && it.optDouble("tmdbVote", 0) > 0) p.add(String.format(Locale.ROOT, "TMDB %.1f", it.optDouble("tmdbVote")).replace('.', ','));
+        return TextUtils.join(" · ", p);
+    }
+
+    private static String or(JSONObject o, String k) { String v = o == null ? "" : o.optString(k); return v.isEmpty() || v.equals("N/A") ? "—" : v; }
+
+    static String providers(JSONObject it) {
+        JSONObject d = it.optJSONObject("details");
+        JSONArray a = d == null ? null : d.optJSONArray("providers");
+        if (a == null || a.length() == 0) return "";
+        List<String> p = new ArrayList<>();
+        for (int i = 0; i < Math.min(4, a.length()); i++) {
+            JSONObject x = a.optJSONObject(i);
+            p.add(x.optString("name") + ("incluida".equals(x.optString("kind")) ? "" : " (" + x.optString("kind") + ")"));
+        }
+        return "● " + TextUtils.join(" · ", p);
+    }
+}

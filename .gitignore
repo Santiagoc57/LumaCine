@@ -1,0 +1,12 @@
+.DS_Store
+build/
+.gradle/
+.idea/
+*.iml
+local.properties
+captures/
+apk/
+# signing keys never go in the repo
+*.jks
+*.keystore
+*.p12

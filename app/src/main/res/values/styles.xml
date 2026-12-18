@@ -1,0 +1,23 @@
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:colorAccent">@color/live</item>
+    </style>
+    <style name="SearchTheme" parent="android:Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:colorAccent">@color/live</item>
+    </style>
+    <style name="Mono"><item name="android:fontFamily">monospace</item><item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.16</item><item name="android:textColor">@color/dim</item><item name="android:textAllCaps">true</item></style>
+    <style name="Pill"><item name="android:background">@drawable/pill</item><item name="android:textColor">@color/fg</item>
+        <item name="android:textSize">12sp</item><item name="android:paddingLeft">12dp</item><item name="android:paddingRight">12dp</item>
+        <item name="android:paddingTop">7dp</item><item name="android:paddingBottom">7dp</item><item name="android:layout_marginRight">6dp</item>
+        <item name="android:layout_width">wrap_content</item><item name="android:layout_height">wrap_content</item></style>
+    <style name="PillOn" parent="Pill"><item name="android:background">@drawable/pill_on</item><item name="android:textColor">@color/bg</item>
+        <item name="android:fontFamily">sans-serif-medium</item></style>
+    <style name="Icon"><item name="android:layout_width">32dp</item><item name="android:layout_height">32dp</item><item name="android:padding">7dp</item>
+        <item name="android:background">@drawable/pill</item><item name="android:layout_marginRight">6dp</item></style>
+</resources>
