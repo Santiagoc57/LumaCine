@@ -101,6 +101,11 @@ public class LibraryActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
+    @Override protected void onPostCreate(android.os.Bundle b) {
+        super.onPostCreate(b);
+        if (getIntent().getBooleanExtra("create", false)) { getIntent().removeExtra("create"); createList(); }
+    }
+
     void createList() {
         LinearLayout f = new LinearLayout(this);
         f.setOrientation(LinearLayout.VERTICAL);
