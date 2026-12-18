@@ -95,7 +95,7 @@ public class CineWidget extends AppWidgetProvider {
         JSONObject it = widgetPick(c);
         if (it != null) {
             try { Tmdb.details(c, it); } catch (Exception ignored) { }
-            Ratings.fill(c, it);
+            Ratings.fill(c, it, false);
             Store.saveItem(c, it);
         }
         RemoteViews small = null, full = null;

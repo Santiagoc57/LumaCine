@@ -11,9 +11,12 @@ final class Ratings {
     static final long MONTH = 30L * 86400_000L;
     static final String FA_HOST = "filmaffinity-data-api.p.rapidapi.com";
 
-    static void fill(Context c, JSONObject it) {
+    static void fill(Context c, JSONObject it) { fill(c, it, true); }
+
+    /** withFa=false for the widget: FilmAffinity (RapidAPI) has a small quota, so it's only asked when you open a title. */
+    static void fill(Context c, JSONObject it, boolean withFa) {
         omdb(c, it);
-        filmaffinity(c, it);
+        if (withFa) filmaffinity(c, it);
     }
 
     static void omdb(Context c, JSONObject it) {
@@ -55,6 +58,9 @@ final class Ratings {
         if (fa != null && "rapid".equals(fa.optString("src")) && System.currentTimeMillis() - fa.optLong("t") < (fa.optString("v").isEmpty() ? 3 * 86400_000L : MONTH)) return;
         String key = Store.s(c, "rapid");
         if (key.isEmpty()) return;
+        long pause = 0;
+        try { pause = Long.parseLong(Store.s(c, "fa_pause", "0")); } catch (Exception ignored) { }
+        if (System.currentTimeMillis() < pause) return;
         try {
             JSONObject best = search(key, it.optString("title"), it);
             JSONObject d = it.optJSONObject("details");
@@ -68,7 +74,9 @@ final class Ratings {
             }
             it.put("fa", out);
             Store.put(c, "fa_err", best == null ? "sin resultado: " + it.optString("title") : "");
-        } catch (Exception e) { Store.put(c, "fa_err", String.valueOf(e.getMessage()).replaceAll("(?i)key[^,]*", "key")); }
+        } catch (Exception e) {
+            if (String.valueOf(e.getMessage()).contains("429")) Store.put(c, "fa_pause", String.valueOf(System.currentTimeMillis() + 24 * 3600_000L));
+            Store.put(c, "fa_err", String.valueOf(e.getMessage()).replaceAll("(?i)key[^,]*", "key")); }
     }
 
     static final JSONObject WARMING = new JSONObject();
