@@ -171,6 +171,7 @@ public class MainActivity extends Activity {
             h.post(() -> renderMore(item, m));
             org.json.JSONArray rv = Tmdb.reviews(this, item);
             h.post(() -> renderReviews(item, rv));
+            if (Narrator.translate(this, rv)) h.post(() -> renderReviews(item, rv));
             CineWidget.refresh(this);
         });
         imgs.submit(() -> {
@@ -207,6 +208,10 @@ public class MainActivity extends Activity {
         for (int i = 0; i < vals.length; i++)
         {
             LinearLayout col = Ui.rating(this, kinds[i], vals[i]);
+            if (i == 0) {
+                String mood = Store.mood(this, cur);
+                if (!mood.isEmpty()) ((TextView) col.getChildAt(1)).setText(((TextView) col.getChildAt(1)).getText() + " " + mood.split(" ")[0]);
+            }
             ratings.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             final String k = kinds[i];
             col.setOnClickListener(v -> openRating(k));
@@ -307,7 +312,7 @@ public class MainActivity extends Activity {
             TextView who = Ui.bold(this, x.optString("author") + (rating > 0 ? "   ★ " + String.valueOf(rating).replace(".0", "") : ""), 14);
             who.setPadding(0, dp(16), 0, dp(4));
             box.addView(who);
-            TextView body = Ui.text(this, x.optString("content").replaceAll("<[^>]+>", "").replaceAll("[*_]{1,3}", ""), 13, Ui.SOFT);
+            TextView body = Ui.text(this, x.optString("es", x.optString("content")).replaceAll("<[^>]+>", "").replaceAll("[*_]{1,3}", ""), 13, Ui.SOFT);
             body.setLineSpacing(0, 1.2f);
             body.setMaxLines(5);
             body.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -366,10 +371,6 @@ public class MainActivity extends Activity {
         fact("Presupuesto", money(d.optLong("budget")));
         fact("Taquilla", money(d.optLong("revenue")));
         if (Pick.tv(cur)) { fact("Temporadas", String.valueOf(d.optInt("seasons"))); fact("Episodios", String.valueOf(d.optInt("episodes"))); fact("Cadena", Pick.join(d.optJSONArray("networks"), ", ")); }
-        fact("Estado", d.optString("status").replace("Released", "Estrenada").replace("Ended", "Terminada").replace("Returning Series", "En emisión").replace("Canceled", "Cancelada"));
-        fact("Título original", d.optString("original"));
-        fact("Productoras", Pick.join(d.optJSONArray("companies"), ", "));
-        fact("Sitio web", d.optString("homepage"));
     }
 
     void renderMore(JSONObject item, org.json.JSONArray a) {
@@ -602,6 +603,7 @@ public class MainActivity extends Activity {
                 .setTitle("Ya vi «" + item.optString("title") + "». ¿Qué nota le das?")
                 .setItems(opts, (d, which) -> {
                     int score = which == 10 ? 0 : 10 - which;
+                    askMood(item);
                     status.setText("Guardando en TMDB…");
                     stopVoice();
                     work.submit(() -> {
@@ -619,9 +621,20 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    static final String[] MOODS = {"❤️ La amé", "😂 Divertida", "🤯 Wow", "😢 Triste", "😱 Tensa", "🤔 Me dejó pensando", "😌 Reconfortante", "🥱 Aburrida"};
+
+    /** Like Cinematics' private notes: how the film made you feel, kept on the phone. */
+    void askMood(JSONObject item) {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("¿Cómo te hizo sentir?")
+                .setItems(MOODS, (d, w) -> Store.setMood(this, item, MOODS[w]))
+                .setNegativeButton("Omitir", null)
+                .show();
+    }
+
     void stopVoice() {
         if (player != null) { try { player.release(); } catch (Exception ignored) { } player = null; }
         if (tts != null) tts.stop();
-        if (bNarrate != null) { bNarrate.setImageResource(R.drawable.ic_volume); bNarrate.setAlpha(1f); }
+        if (bNarrate != null) { bNarrate.setImageResource(R.drawable.ic_sparkle); bNarrate.setAlpha(1f); }
     }
 }

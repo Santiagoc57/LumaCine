@@ -46,11 +46,11 @@ final class Narrator {
     }
 
     static String text(Context c, JSONObject it) throws Exception {
-        if (!it.optString("why").isEmpty()) return it.optString("why");
-        String t = chat(c, "Eres una amiga cinéfila colombiana que recomienda qué ver. Escribe en español de Colombia, natural y cálido, para ser leído en voz alta. "
-                + "En 4 o 5 frases: de qué va (sin spoilers) y por qué vale la pena verla. Menciona algo concreto (director, reparto, tono o una nota). "
+        if (!it.optString("why").isEmpty() && it.optInt("whyV") == 2) return it.optString("why");
+        String t = chat(c, "Eres una amiga colombiana apasionada por el cine que convence a un amigo de ver esta película esta noche. Español de Colombia, para leer en voz alta, con emoción genuina. "
+                + "En 4 o 5 frases: engánchalo con lo más poderoso de la película (sin spoilers) y dile por qué no se la puede perder: algo concreto del director, una actuación, una escena o el tono. "
                 + "Sin listas, sin emojis, sin títulos.", facts(it), false);
-        it.put("why", t);
+        it.put("why", t).put("whyV", 2);
         Store.saveItem(c, it);
         return t;
     }
@@ -86,5 +86,31 @@ final class Narrator {
         List<String> out = new ArrayList<>();
         if (a != null) for (int i = 0; i < a.length(); i++) out.add(a.optString(i));
         return out;
+    }
+
+    /** Puts a Spanish version ("es") on English reviews, in one call. Returns true if it changed anything. */
+    static boolean translate(Context c, JSONArray reviews) {
+        if (Store.s(c, "openai").isEmpty() || reviews.length() == 0) return false;
+        JSONArray in = new JSONArray();
+        for (int i = 0; i < Math.min(8, reviews.length()); i++) {
+            JSONObject r = reviews.optJSONObject(i);
+            String t = r.optString("content");
+            if (r.has("es") || r.optString("iso_639_1", "en").equals("es")) continue;
+            in.put(t.substring(0, Math.min(900, t.length())));
+        }
+        if (in.length() == 0) return false;
+        try {
+            String out = chat(c, "Traduce cada reseña al español de Colombia, natural, conservando el tono. Si es muy larga, resúmela en máximo 5 frases. "
+                    + "Responde solo JSON: {\"t\":[...]} con el mismo número de elementos y en el mismo orden.", in.toString(), true);
+            JSONArray t = new JSONObject(out).optJSONArray("t");
+            if (t == null) return false;
+            int k = 0;
+            for (int i = 0; i < Math.min(8, reviews.length()) && k < t.length(); i++) {
+                JSONObject r = reviews.optJSONObject(i);
+                if (r.has("es") || r.optString("iso_639_1", "en").equals("es")) continue;
+                r.put("es", t.optString(k++));
+            }
+            return true;
+        } catch (Exception e) { return false; }
     }
 }

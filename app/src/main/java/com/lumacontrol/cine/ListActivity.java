@@ -31,6 +31,9 @@ public class ListActivity extends Activity {
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService work = Executors.newFixedThreadPool(2), imgs = Executors.newFixedThreadPool(4);
     GridLayout grid;
+    android.widget.FrameLayout root;
+    int filter = 0;
+    static final String[] FILTERS = {"Todo", "Películas", "Series", "Documentales", "Animación"};
     TextView count;
     LinearLayout sorts;
     List<JSONObject> items = new ArrayList<>();
@@ -49,7 +52,9 @@ public class ListActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 40));
         sv.addView(box);
-        setContentView(sv);
+        String nav = getIntent().getStringExtra("nav");
+        root = Ui.withNav(this, sv, nav == null ? "" : nav);
+        setContentView(root);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -58,7 +63,7 @@ public class ListActivity extends Activity {
         int p = Ui.dp(this, 10);
         back.setPadding(p, p, p, p);
         back.setOnClickListener(v -> finish());
-        bar.addView(back, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+        if (getIntent().getStringExtra("nav") == null) bar.addView(back, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
         String src = getIntent().getStringExtra("src");
         boolean search = "search".equals(src);
         if (search) {
@@ -111,6 +116,8 @@ public class ListActivity extends Activity {
         else count.setText("");
     }
 
+    @Override protected void onResume() { super.onResume(); Ui.sel = new Selection(this, root); }
+
     @Override protected void onDestroy() { work.shutdownNow(); imgs.shutdownNow(); super.onDestroy(); }
 
     List<JSONObject> load(String src) {
@@ -154,15 +161,40 @@ public class ListActivity extends Activity {
 
     void buildSorts() {
         sorts.removeAllViews();
-        for (int i = 0; i < SORTS.length; i++) {
-            TextView c = Ui.text(this, SORTS[i], 13, i == sort ? Ui.BG : Ui.FG);
-            c.setBackground(i == sort ? Ui.round(Ui.FG, Ui.dp(this, 16)) : Ui.round(Ui.CARD, Ui.dp(this, 16)));
-            c.setPadding(Ui.dp(this, 14), Ui.dp(this, 7), Ui.dp(this, 14), Ui.dp(this, 7));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.rightMargin = Ui.dp(this, 8);
+        for (int i = 0; i < FILTERS.length; i++) {
             final int k = i;
-            c.setOnClickListener(v -> { sort = k; render(); });
-            sorts.addView(c, lp);
+            pill(FILTERS[i], i == filter, v -> { filter = k; render(); });
+        }
+        pill("↕  " + (sort < 0 ? "Relevancia" : SORTS[sort]) + "  ▾", false, v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Ordenar por")
+                .setItems(withRelevance(), (d, w) -> { sort = w - 1; render(); })
+                .show());
+    }
+
+    static String[] withRelevance() {
+        String[] o = new String[SORTS.length + 1];
+        o[0] = "Relevancia";
+        System.arraycopy(SORTS, 0, o, 1, SORTS.length);
+        return o;
+    }
+
+    void pill(String label, boolean on, android.view.View.OnClickListener l) {
+        TextView c = Ui.text(this, label, 13, on ? Ui.BG : Ui.FG);
+        c.setBackground(on ? Ui.round(Ui.FG, Ui.dp(this, 16)) : Ui.round(Ui.CARD, Ui.dp(this, 16)));
+        c.setPadding(Ui.dp(this, 14), Ui.dp(this, 7), Ui.dp(this, 14), Ui.dp(this, 7));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = Ui.dp(this, 8);
+        c.setOnClickListener(l);
+        sorts.addView(c, lp);
+    }
+
+    boolean passes(JSONObject x) {
+        switch (filter) {
+            case 1: return !Pick.tv(x);
+            case 2: return Pick.tv(x);
+            case 3: return Pick.has(x, 99);
+            case 4: return Pick.has(x, 16);
+            default: return true;
         }
     }
 
@@ -173,7 +205,8 @@ public class ListActivity extends Activity {
     }
 
     void render() {
-        List<JSONObject> l = new ArrayList<>(items);
+        List<JSONObject> l = new ArrayList<>();
+        for (JSONObject x : items) if (passes(x)) l.add(x);
         switch (sort) {
             case 0: Collections.shuffle(l, new Random(System.currentTimeMillis() / 60000)); break;
             case 1: l.sort(Comparator.comparingDouble((JSONObject x) -> -x.optDouble("tmdbVote", 0))); break;

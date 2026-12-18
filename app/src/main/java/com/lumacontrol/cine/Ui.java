@@ -60,11 +60,12 @@ final class Ui {
         TextView t = new TextView(c);
         t.setGravity(Gravity.CENTER);
         t.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
-        t.setTextSize(11);
+        t.setTextSize(10);
+        t.setMaxLines(1);
         int fg = 0xFF000000, bg;
         String s;
         switch (kind) {
-            case "mine": s = "★"; bg = 0x00000000; fg = LIVE; t.setTextSize(22); break;
+            case "mine": s = "★"; bg = 0x00000000; fg = LIVE; t.setTextSize(18); t.setPadding(0, 0, 0, 0); break;
             case "tmdb": s = "TMDB"; bg = 0xFF0D253F; fg = 0xFF90CEA1; break;
             case "imdb": s = "IMDb"; bg = 0xFFF5C518; break;
             case "rt": s = "🍅"; bg = 0x00000000; t.setTextSize(20); break;
@@ -79,7 +80,7 @@ final class Ui {
         t.setText(s);
         t.setTextColor(fg);
         t.setBackground(round(bg, dp(c, 5)));
-        t.setPadding(dp(c, 5), dp(c, 2), dp(c, 5), dp(c, 2));
+        t.setPadding(dp(c, 4), dp(c, 2), dp(c, 4), dp(c, 2));
         return t;
     }
 
@@ -92,8 +93,9 @@ final class Ui {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 26));
         bl.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(b, bl);
-        TextView v = bold(c, value, 16);
+        TextView v = bold(c, value, 15);
         v.setGravity(Gravity.CENTER);
+        v.setMaxLines(1);
         v.setPadding(0, dp(c, 6), 0, 0);
         if (kind.equals("mine") && !value.equals("—")) v.setTextColor(LIVE);
         col.addView(v, new LinearLayout.LayoutParams(-1, -2));
@@ -113,27 +115,10 @@ final class Ui {
         sv.addView(row);
         int w = dp(a, widthDp);
         for (JSONObject it : items) {
-            LinearLayout col = new LinearLayout(a);
-            col.setOrientation(LinearLayout.VERTICAL);
-            android.widget.FrameLayout fr = new android.widget.FrameLayout(a);
-            ImageView iv = new ImageView(a);
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            iv.setBackground(round(CARD, dp(a, 8)));
-            iv.setClipToOutline(true);
-            fr.addView(iv, new android.widget.FrameLayout.LayoutParams(w, w * 3 / 2));
-            decorate(a, fr, it);
-            col.addView(fr);
-            TextView t = text(a, it.optString("title"), 12, FG);
-            t.setMaxLines(1);
-            t.setEllipsize(TextUtils.TruncateAt.END);
-            t.setPadding(0, dp(a, 6), 0, 0);
-            col.addView(t, new LinearLayout.LayoutParams(w, -2));
-            col.addView(text(a, it.optString("year"), 11, DIM));
+            LinearLayout col = tile(a, imgs, h, it, w, click);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, -2);
             lp.rightMargin = dp(a, 10);
             row.addView(col, lp);
-            col.setOnClickListener(v -> click.accept(it));
-            imgs.submit(() -> { Bitmap bm = Img.get(a, it.optString("poster"), "w342", w); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
         }
         return sv;
     }
@@ -156,7 +141,7 @@ final class Ui {
         if (mine != null && mine > 0) fr.addView(chip(a, "★ " + num(mine), 0xFFFACC15), corner(a, Gravity.TOP | Gravity.RIGHT));
         if (Store.find(a, Store.key(it)) != null) {
             ImageView eye = new ImageView(a);
-            eye.setImageResource(R.drawable.ic_eye);
+            eye.setImageResource(R.drawable.ic_eye_red);
             eye.setBackground(round(0xCC0B0B0C, dp(a, 12)));
             int p = dp(a, 4);
             eye.setPadding(p, p, p, p);
@@ -184,6 +169,7 @@ final class Ui {
     static LinearLayout tile(Activity a, ExecutorService imgs, Handler h, JSONObject it, int w, Consumer<JSONObject> click) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setTag(it);
         boolean person = "person".equals(it.optString("type"));
         android.widget.FrameLayout fr = new android.widget.FrameLayout(a);
         ImageView iv = new ImageView(a);
@@ -191,7 +177,10 @@ final class Ui {
         iv.setBackground(person ? null : round(CARD, dp(a, 8)));
         if (person) iv.setBackgroundResource(R.drawable.circle_bg);
         iv.setClipToOutline(true);
-        fr.addView(iv, new android.widget.FrameLayout.LayoutParams(w, person ? w : w * 3 / 2));
+        int pw = person ? w * 7 / 10 : w;
+        android.widget.FrameLayout.LayoutParams ilp = new android.widget.FrameLayout.LayoutParams(pw, person ? pw : w * 3 / 2);
+        if (person) { ilp.gravity = Gravity.CENTER_HORIZONTAL; fr.setPadding(0, dp(a, 8), 0, 0); }
+        fr.addView(iv, ilp);
         decorate(a, fr, it);
         col.addView(fr);
         TextView t = text(a, it.optString("title"), 12, FG);
@@ -203,7 +192,8 @@ final class Ui {
         TextView y = text(a, it.optString("year"), 11, DIM);
         if (person) y.setGravity(Gravity.CENTER);
         col.addView(y, new LinearLayout.LayoutParams(w, -2));
-        col.setOnClickListener(v -> click.accept(it));
+        col.setOnClickListener(v -> { if (sel != null && sel.active()) sel.toggle(col, it); else click.accept(it); });
+        if (!person) col.setOnLongClickListener(v -> { if (sel == null) return false; sel.toggle(col, it); return true; });
         String path = it.optString("poster");
         if (!path.isEmpty()) imgs.submit(() -> { Bitmap bm = Img.get(a, path, person ? "w185" : "w342", w); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
         return col;
@@ -212,6 +202,60 @@ final class Ui {
     static void go(Activity a, JSONObject it) {
         if ("person".equals(it.optString("type"))) a.startActivity(new Intent(a, PersonActivity.class).putExtra("id", it.optInt("id")));
         else open(a, it);
+    }
+
+    /** The multi-select bar of the current screen (long-press a poster). */
+    static Selection sel;
+
+    /** Bottom navigation, Android-style (replaces the side menu). */
+    static final String[][] NAV = {{"Inicio", "home"}, {"Películas", "movie"}, {"Series", "tv"}, {"Biblioteca", "lib"}};
+
+    static android.widget.FrameLayout withNav(Activity a, View content, String current) {
+        android.widget.FrameLayout root = new android.widget.FrameLayout(a);
+        root.setBackgroundColor(BG);
+        content.setPadding(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(), content.getPaddingBottom() + dp(a, 76));
+        if (content instanceof android.view.ViewGroup) ((android.view.ViewGroup) content).setClipToPadding(false);
+        root.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        LinearLayout bar = new LinearLayout(a);
+        bar.setBackground(round(0xF2161618, dp(a, 28)));
+        bar.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
+        bar.setElevation(dp(a, 8));
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_film, R.drawable.ic_tv, R.drawable.ic_library};
+        for (int i = 0; i < NAV.length; i++) {
+            final String id = NAV[i][1];
+            boolean on = id.equals(current);
+            LinearLayout b = new LinearLayout(a);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
+            if (on) b.setBackground(round(0xFF27272A, dp(a, 22)));
+            ImageView ic = new ImageView(a);
+            ic.setImageResource(icons[i]);
+            ic.setColorFilter(on ? LIVE : DIM);
+            b.addView(ic, new LinearLayout.LayoutParams(dp(a, 22), dp(a, 22)));
+            if (on) {
+                TextView t = text(a, NAV[i][0], 13, FG);
+                t.setPadding(dp(a, 8), 0, 0, 0);
+                b.addView(t);
+            }
+            b.setOnClickListener(v -> nav(a, id));
+            bar.addView(b, new LinearLayout.LayoutParams(on ? -2 : 0, -2, on ? 0 : 1));
+        }
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        lp.setMargins(dp(a, 16), 0, dp(a, 16), dp(a, 14));
+        root.addView(bar, lp);
+        return root;
+    }
+
+    static void nav(Activity a, String id) {
+        Intent i;
+        switch (id) {
+            case "movie": i = ListActivity.of(a, "Películas", "section", "/discover/movie?sort_by=popularity.desc&vote_count.gte=50", "movie").putExtra("nav", "movie"); break;
+            case "tv": i = ListActivity.of(a, "Series", "section", "/discover/tv?sort_by=popularity.desc&vote_count.gte=50", "tv").putExtra("nav", "tv"); break;
+            case "lib": i = new Intent(a, LibraryActivity.class); break;
+            default: i = new Intent(a, HomeActivity.class); break;
+        }
+        a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        a.overridePendingTransition(0, 0);
     }
 
     static View space(Context c, int dpH) { View v = new View(c); v.setMinimumHeight(dp(c, dpH)); return v; }

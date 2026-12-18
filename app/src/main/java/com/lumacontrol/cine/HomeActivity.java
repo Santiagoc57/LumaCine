@@ -28,23 +28,22 @@ public class HomeActivity extends Activity {
     final ExecutorService work = Executors.newFixedThreadPool(3), imgs = Executors.newFixedThreadPool(4);
     LinearLayout box;
     FrameLayout root;
-    View drawer;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        root = new FrameLayout(this);
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.BG);
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, 0, 0, Ui.dp(this, 40));
         sv.addView(box);
-        root.addView(sv);
+        root = Ui.withNav(this, sv, "home");
         setContentView(root);
     }
 
     @Override protected void onResume() {
         super.onResume();
+        Ui.sel = new Selection(this, root);
         if (!Tmdb.connected(this)) { startActivity(new Intent(this, MainActivity.class)); finish(); return; }
         build();
     }
@@ -81,16 +80,10 @@ public class HomeActivity extends Activity {
     }
 
     void topBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 4));
-        bar.addView(icon(R.drawable.ic_menu, v -> openDrawer()));
         TextView brand = Ui.mono(this, "Luma Cine");
         brand.setTextColor(Ui.FG);
-        brand.setPadding(Ui.dp(this, 6), 0, 0, 0);
-        bar.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        bar.addView(icon(R.drawable.ic_search, v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search"))));
-        box.addView(bar);
+        brand.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), 0, 0);
+        box.addView(brand);
         TextView search = Ui.text(this, "Busca películas, series o actores", 14, Ui.DIM);
         search.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 22)));
         search.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
@@ -98,7 +91,7 @@ public class HomeActivity extends Activity {
         search.setCompoundDrawablePadding(Ui.dp(this, 10));
         search.setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search")));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 16), Ui.dp(this, 8));
+        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16), 0);
         box.addView(search, lp);
     }
 
@@ -207,85 +200,6 @@ public class HomeActivity extends Activity {
             hd.setOnClickListener(v -> startActivity(more));
         }
         sec.addView(hd);
-    }
-
-    // ---------- side menu ----------
-    void openDrawer() {
-        if (drawer != null) { closeDrawer(); return; }
-        FrameLayout shade = new FrameLayout(this);
-        shade.setBackgroundColor(0x99000000);
-        shade.setOnClickListener(v -> closeDrawer());
-        ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(0xFF111113);
-        LinearLayout m = new LinearLayout(this);
-        m.setOrientation(LinearLayout.VERTICAL);
-        m.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 24));
-        sv.addView(m);
-        TextView user = Ui.bold(this, Store.s(this, "user").isEmpty() ? "Luma Cine" : Store.s(this, "user"), 20);
-        user.setPadding(Ui.dp(this, 20), 0, 0, Ui.dp(this, 2));
-        m.addView(user);
-        TextView sub = Ui.mono(this, "Tu cine");
-        sub.setPadding(Ui.dp(this, 20), 0, 0, Ui.dp(this, 14));
-        m.addView(sub);
-        item(m, R.drawable.ic_film, "Películas populares", ListActivity.of(this, "Películas populares", "section", "/movie/popular", "movie"));
-        item(m, R.drawable.ic_tv, "Series populares", ListActivity.of(this, "Series populares", "section", "/tv/popular", "tv"));
-        item(m, R.drawable.ic_compass, "Descubre", ListActivity.of(this, "Descubre", "section", "/discover/movie?sort_by=vote_average.desc&vote_count.gte=1500", "movie"));
-        item(m, R.drawable.ic_person, "Personas populares", ListActivity.of(this, "Personas populares", "people", "/person/popular", ""));
-        divider(m);
-        item(m, R.drawable.ic_eye, "Pendientes por ver", ListActivity.of(this, "Pendientes por ver", "mine", "", ""));
-        item(m, R.drawable.ic_eye, "Watchlist", ListActivity.of(this, "Watchlist", "acct", "watchlist", ""));
-        item(m, R.drawable.ic_heart, "Favoritos", ListActivity.of(this, "Favoritos", "acct", "favorite", ""));
-        item(m, R.drawable.ic_star_w, "Calificadas", ListActivity.of(this, "Calificadas", "rated", "", ""));
-        divider(m);
-        TextView lh = Ui.mono(this, "Tus listas");
-        lh.setPadding(Ui.dp(this, 20), Ui.dp(this, 6), 0, Ui.dp(this, 6));
-        m.addView(lh);
-        try {
-            org.json.JSONArray a = new org.json.JSONArray(Store.s(this, "lists_json", "[]"));
-            for (int i = 0; i < a.length(); i++) {
-                JSONObject l = a.getJSONObject(i);
-                item(m, R.drawable.ic_list, l.optString("name") + "  ·  " + l.optInt("count"), ListActivity.of(this, l.optString("name"), "list", l.optString("id"), ""));
-            }
-        } catch (Exception ignored) { }
-        divider(m);
-        item(m, R.drawable.ic_settings, "Ajustes", new Intent(this, SettingsActivity.class));
-        shade.addView(sv, new FrameLayout.LayoutParams(getResources().getDisplayMetrics().widthPixels * 78 / 100, -1, Gravity.LEFT));
-        sv.setOnClickListener(v -> { });
-        root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
-        sv.setTranslationX(-getResources().getDisplayMetrics().widthPixels);
-        sv.animate().translationX(0).setDuration(200).start();
-        drawer = shade;
-    }
-
-    void closeDrawer() {
-        if (drawer == null) return;
-        root.removeView(drawer);
-        drawer = null;
-    }
-
-    @Override public void onBackPressed() { if (drawer != null) closeDrawer(); else super.onBackPressed(); }
-
-    void item(LinearLayout m, int icon, String label, Intent go) {
-        LinearLayout r = new LinearLayout(this);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
-        ImageView i = new ImageView(this);
-        i.setImageResource(icon);
-        i.setAlpha(0.8f);
-        r.addView(i, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
-        TextView t = Ui.text(this, label, 15, Ui.FG);
-        t.setPadding(Ui.dp(this, 18), 0, 0, 0);
-        r.addView(t);
-        r.setOnClickListener(v -> { closeDrawer(); startActivity(go); });
-        m.addView(r);
-    }
-
-    void divider(LinearLayout m) {
-        View d = new View(this);
-        d.setBackgroundColor(0xFF27272A);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 1);
-        lp.setMargins(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-        m.addView(d, lp);
     }
 
     ImageView icon(int res, View.OnClickListener l) {

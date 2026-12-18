@@ -349,7 +349,7 @@ final class Tmdb {
             try {
                 JSONObject r = new JSONObject(Net.get(API + "/" + it.optString("type") + "/" + it.optInt("id") + "/reviews?api_key=" + Store.s(c, "tmdb") + "&language=" + lang));
                 JSONArray a = r.optJSONArray("results");
-                if (a != null) for (int i = 0; i < a.length(); i++) out.put(a.getJSONObject(i));
+                if (a != null) for (int i = 0; i < a.length(); i++) out.put(a.getJSONObject(i).put("iso_639_1", lang.substring(0, 2)));
             } catch (Exception ignored) { }
             if (out.length() >= 3) break;
         }
@@ -380,6 +380,20 @@ final class Tmdb {
             }
         } catch (Exception ignored) { }
         return out;
+    }
+
+    /** The next announced episode of a series (cached 12 h), or null. */
+    static JSONObject nextEpisode(Context c, int id) {
+        java.io.File f = new java.io.File(c.getCacheDir(), "next_" + id + ".json");
+        try {
+            String body;
+            if (f.exists() && System.currentTimeMillis() - f.lastModified() < 12 * 3600_000L) body = Store.read(f);
+            else { body = Net.get(url(c, "/tv/" + id)); Store.write(f, body); }
+            JSONObject ep = new JSONObject(body).optJSONObject("next_episode_to_air");
+            if (ep == null || ep.optString("air_date").isEmpty()) return null;
+            if (ep.optString("air_date").compareTo(java.time.LocalDate.now().toString()) < 0) return null;
+            return ep;
+        } catch (Exception e) { return null; }
     }
 
     static String acct(Context c, String what) { return "/account/" + Store.s(c, "account") + "/" + what + "?session_id=" + Store.s(c, "session") + "&sort_by=created_at.desc"; }

@@ -63,4 +63,12 @@ final class Store {
         try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(b); } catch (IOException e) { return; }
         tmp.renameTo(f);
     }
+
+    static String mood(Context c, JSONObject it) {
+        try { return new JSONObject(s(c, "moods", "{}")).optString(key(it)); } catch (Exception e) { return ""; }
+    }
+
+    static void setMood(Context c, JSONObject it, String m) {
+        try { put(c, "moods", new JSONObject(s(c, "moods", "{}")).put(key(it), m).toString()); } catch (Exception ignored) { }
+    }
 }
