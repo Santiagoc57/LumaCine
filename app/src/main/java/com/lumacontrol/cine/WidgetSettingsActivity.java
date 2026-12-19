@@ -75,8 +75,9 @@ public class WidgetSettingsActivity extends Activity {
         box.addView(check("Sinopsis corta", "w_over", false));
         box.addView(check("Botones (IA, tráiler, otra, buscar)", "w_buttons", true));
 
-        box.addView(section("Widget 3×3 · qué muestra"));
-        box.addView(radios(chips, "chip", "Todas tus listas"));
+        box.addView(section("Widget de varias · sus tres columnas"));
+        for (int i = 0; i < 3; i++) box.addView(column(i));
+        box.addView(Ui.text(this, "En el widget, toca el nombre de una columna para ver otras tres.", 12, Ui.DIM));
 
         TextView hint = Ui.text(this, "Para agregar el 3×3: mantén presionado el inicio del teléfono → Widgets → Luma Cine → «Cuadrícula 3×3». Para volver aquí: mantén presionado el widget → Ajustes del widget.", 12, Ui.DIM);
         hint.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 16));
@@ -144,6 +145,21 @@ public class WidgetSettingsActivity extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); Store.put(this, "mode", "one"); CineWidget.refresh(this); }
+
+    /** «Columna 1: Películas ▾»: tap to choose its theme. */
+    TextView column(int i) {
+        TextView v = Ui.text(this, "", 15, Ui.FG);
+        v.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        Runnable label = () -> v.setText("Columna " + (i + 1) + ":  " + Pick.themeName(this, CineWidget.col(this, i)) + "  ▾");
+        label.run();
+        v.setOnClickListener(x -> {
+            List<String[]> t = Pick.themes(this);
+            String[] names = new String[t.size()];
+            for (int k = 0; k < names.length; k++) names[k] = t.get(k)[1];
+            Ui.dialog(this, "Columna " + (i + 1)).setItems(names, (d, w) -> { Store.put(this, "w_col" + i, t.get(w)[0]); label.run(); }).show();
+        });
+        return v;
+    }
 
     TextView section(String t) {
         TextView v = Ui.mono(this, t);

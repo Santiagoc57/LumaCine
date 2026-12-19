@@ -15,12 +15,11 @@ import java.util.List;
 
 /**
  * Home-screen widget. Normal size: poster + title + ratings. Stretched tall (≥330 dp): the full card with backdrop,
- * four ratings, platforms and synopsis. "Explorar" turns it into a 3×3 grid of the list with chips and search.
+ * four ratings, platforms and synopsis. CineGridWidget is the one with three columns of posters by theme.
  */
 public class CineWidget extends AppWidgetProvider {
-    static final String OTHER = "cine.OTHER", EXPLORE = "cine.EXPLORE", BACK = "cine.BACK", CHIP = "cine.CHIP";
+    static final String OTHER = "cine.OTHER", EXPLORE = "cine.EXPLORE", BACK = "cine.BACK", CHIP = "cine.CHIP", MIX = "cine.MIX";
     static final int[] CELLS = {R.id.g0, R.id.g1, R.id.g2, R.id.g3, R.id.g4, R.id.g5, R.id.g6, R.id.g7, R.id.g8};
-    static final int[] CHIP_IDS = {R.id.c_all, R.id.c_corta, R.id.c_intensa, R.id.c_docu, R.id.c_series};
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
 
@@ -34,6 +33,7 @@ public class CineWidget extends AppWidgetProvider {
             case OTHER: Store.put(c, "mode", "one"); widgetNext(c); refresh(c); break;
             case EXPLORE: Store.put(c, "mode", "grid"); Store.put(c, "shuffle", String.valueOf(System.nanoTime())); refresh(c); break;
             case BACK: Store.put(c, "mode", "one"); Store.put(c, "query", ""); refresh(c); break;
+            case MIX: Store.put(c, "w_colmix" + i.getStringExtra("chip"), String.valueOf(System.nanoTime())); refresh(c); break;
             case CHIP:
                 Store.put(c, "chip", i.getStringExtra("chip") == null ? "" : i.getStringExtra("chip"));
                 Store.put(c, "query", "");
@@ -92,7 +92,6 @@ public class CineWidget extends AppWidgetProvider {
         int[] gridIds = m.getAppWidgetIds(new ComponentName(c, CineGridWidget.class));
         if (gridIds.length > 0) {
             RemoteViews g = Tmdb.connected(c) ? grid(c) : new RemoteViews(c.getPackageName(), R.layout.widget_empty);
-            if (Tmdb.connected(c)) g.setViewVisibility(R.id.w_back, View.GONE);
             for (int id : gridIds) m.updateAppWidget(id, g);
         }
         int[] ids = m.getAppWidgetIds(new ComponentName(c, CineWidget.class));
@@ -110,22 +109,40 @@ public class CineWidget extends AppWidgetProvider {
             Ratings.fill(c, it, false);
             Store.saveItem(c, it);
         }
-        RemoteViews small = null, full = null;
+        RemoteViews small = null, two = null, full = null;
         for (int id : ids) {
             RemoteViews v;
             if (!Tmdb.connected(c) || it == null) {
                 v = new RemoteViews(c.getPackageName(), R.layout.widget_empty);
                 v.setOnClickPendingIntent(R.id.w_root, open(c, null, false));
             } else {
-                boolean tall = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) >= 330;
-                if (tall) { if (full == null) full = one(c, it, true); v = full; }
-                else { if (small == null) small = one(c, it, false); v = small; }
+                int high = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+                if (high >= 330) { if (full == null) full = one(c, it, true, true); v = full; }
+                else if (high >= 130) { if (two == null) two = one(c, it, false, true); v = two; }
+                else { if (small == null) small = one(c, it, false, false); v = small; }
             }
             m.updateAppWidget(id, v);
         }
     }
 
-    static RemoteViews one(Context c, JSONObject it, boolean full) {
+    /** Long titles in two lines of similar length, the second one in green. */
+    static CharSequence twoTone(String t) {
+        int best = -1;
+        for (int i = t.indexOf(' '); i > 0; i = t.indexOf(' ', i + 1))
+            if (best < 0 || Math.abs(t.length() - 1 - 2 * i) < Math.abs(t.length() - 1 - 2 * best)) best = i;
+        if (best < 0 || Math.max(best, t.length() - best - 1) > 20) return t;
+        android.text.SpannableString s = new android.text.SpannableString(t.substring(0, best) + "\n" + t.substring(best + 1));
+        s.setSpan(new android.text.style.ForegroundColorSpan(0xFF4ADE80), best + 1, s.length(), 0);
+        return s;
+    }
+
+    static void fact(RemoteViews v, int icon, int text, String val) {
+        v.setViewVisibility(icon, val.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(text, val.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setTextViewText(text, val);
+    }
+
+    static RemoteViews one(Context c, JSONObject it, boolean full, boolean two) {
         RemoteViews v = new RemoteViews(c.getPackageName(), full ? R.layout.widget_full : R.layout.widget_one);
         String key = Store.key(it);
         Store.put(c, "w_shown_json", it.toString());
@@ -133,9 +150,9 @@ public class CineWidget extends AppWidgetProvider {
         String srcName = "";
         for (String[] ch : Pick.chips(c)) if (ch[0].equals(src)) srcName = ch[1];
         v.setTextViewText(R.id.w_label, src.isEmpty() || srcName.isEmpty() ? Pick.label(it) : ("Esta noche · " + srcName).toUpperCase());
-        v.setTextViewText(R.id.w_title, it.optString("title"));
-        v.setTextViewText(R.id.w_meta, Pick.meta(it));
+        v.setTextViewText(R.id.w_title, two && !full ? twoTone(it.optString("title")) : it.optString("title"));
         if (full) {
+            v.setTextViewText(R.id.w_meta, Pick.meta(it));
             String bd = it.optString("backdrop").isEmpty() ? it.optString("poster") : it.optString("backdrop");
             Bitmap b = Img.get(c, bd, "w780", 720);
             if (b != null) v.setImageViewBitmap(R.id.w_backdrop, b);
@@ -167,7 +184,13 @@ public class CineWidget extends AppWidgetProvider {
             rate(v, R.id.w_c_imdb, R.id.w_n_imdb, r[0]);
             rate(v, R.id.w_c_rt, R.id.w_n_rt, r[1]);
             rate(v, R.id.w_c_fa, R.id.w_n_fa, r[3]);
-            v.setViewVisibility(R.id.w_rates, opt(c, "w_rates", true) ? View.VISIBLE : View.GONE);
+            boolean any = tv > 0 || !r[0].equals("—") || !r[1].equals("—") || !r[3].equals("—");
+            v.setViewVisibility(R.id.w_rates, any && opt(c, "w_rates", true) ? View.VISIBLE : View.GONE);
+            v.setInt(R.id.w_title, "setMaxLines", two ? 2 : 1);
+            List<String> g = Pick.genres(it);
+            fact(v, R.id.w_i_year, R.id.w_m_year, it.optString("year"));
+            fact(v, R.id.w_i_len, R.id.w_m_len, Pick.length(it));
+            fact(v, R.id.w_i_gen, R.id.w_m_gen, android.text.TextUtils.join(", ", g.subList(0, Math.min(2, g.size()))));
             v.setTextViewText(R.id.w_over, it.optString("overview"));
             v.setViewVisibility(R.id.w_over, opt(c, "w_over", false) ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.w_buttons, opt(c, "w_buttons", true) ? View.VISIBLE : View.GONE);
@@ -188,41 +211,64 @@ public class CineWidget extends AppWidgetProvider {
         return v;
     }
 
-    /** Logo above, score below; hidden if there's no score. */
+    /** Logo and score; hidden if there's no score. */
     static void rate(RemoteViews v, int col, int num, String val) {
         v.setViewVisibility(col, val.equals("—") ? View.GONE : View.VISIBLE);
         v.setTextViewText(num, val);
     }
 
+    static final int[] HEADS = {R.id.h0, R.id.h1, R.id.h2}, HEAD_T = {R.id.ht0, R.id.ht1, R.id.ht2}, HEAD_I = {R.id.hi0, R.id.hi1, R.id.hi2};
+    static final String[] COL_DEF = {"pelis", "series", "g:99"};
+
+    /** Theme of each column of the grid widget, chosen in its options. */
+    static String col(Context c, int i) { String v = Store.s(c, "w_col" + i); return v.isEmpty() ? COL_DEF[i] : v; }
+
+    /** Three columns, one theme each, three titles per column; different ones every 4 hours or when you tap the column's name. A search fills all nine. */
     static RemoteViews grid(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_grid);
-        List<JSONObject> l = new java.util.ArrayList<>(Pick.explore(c));
-        String q = Store.s(c, "query").trim(), chip = Store.s(c, "chip");
-        // different nine every 4 hours
-        if (q.isEmpty() && l.size() > 9) java.util.Collections.rotate(l, -(int) ((System.currentTimeMillis() / (4 * 3600_000L) * 9) % l.size()));
-        v.setTextViewText(R.id.w_label, (Math.min(9, l.size()) + " de " + l.size() + (q.isEmpty() ? " en tu lista" : " · " + q)).toUpperCase());
-        for (int i = 0; i < CELLS.length; i++) {
-            if (i < l.size()) {
-                JSONObject it = l.get(i);
-                Bitmap b = Img.get(c, it.optString("poster"), "w185", 185);
-                if (b != null) v.setImageViewBitmap(CELLS[i], rounded(b));
-                else v.setImageViewResource(CELLS[i], R.drawable.ic_film);
-                v.setViewVisibility(CELLS[i], View.VISIBLE);
-                v.setOnClickPendingIntent(CELLS[i], open(c, Store.key(it), false));
-            } else {
-                v.setViewVisibility(CELLS[i], View.INVISIBLE);
+        String q = Store.s(c, "query").trim();
+        JSONObject[] cells = new JSONObject[9];
+        if (!q.isEmpty()) {
+            List<JSONObject> l = Pick.explore(c);
+            for (int i = 0; i < 9 && i < l.size(); i++) cells[(i % 3) * 3 + i / 3] = l.get(i);
+            v.setTextViewText(R.id.w_title, "«" + q + "»");
+            v.setTextViewText(R.id.w_label, l.size() + (l.size() == 1 ? " título" : " títulos") + " en tus listas");
+        } else {
+            List<JSONObject> all = Store.list(c);
+            java.util.Set<String> used = new java.util.HashSet<>();
+            boolean docu = false;
+            for (int i = 0; i < 3; i++) docu |= col(c, i).equals("g:99");
+            long slot = System.currentTimeMillis() / (4 * 3600_000L);
+            for (int i = 0; i < 3; i++) {
+                String th = col(c, i);
+                List<JSONObject> l = new java.util.ArrayList<>();
+                for (JSONObject it : all) {
+                    // documentaries have their own column: not in «Películas» or «Series» too
+                    if (docu && (th.equals("pelis") || th.equals("series")) && Pick.chip(it, "g:99")) continue;
+                    if (!it.optString("poster").isEmpty() && Pick.chip(it, th) && !used.contains(Store.key(it))) l.add(it);
+                }
+                java.util.Collections.shuffle(l, new java.util.Random(slot * 31 + i + Store.s(c, "w_colmix" + i).hashCode() * 7919L));
+                for (int k = 0; k < 3 && k < l.size(); k++) { cells[i * 3 + k] = l.get(k); used.add(Store.key(l.get(k))); }
             }
+            v.setTextViewText(R.id.w_title, "Explorar");
+            v.setTextViewText(R.id.w_label, all.size() + " títulos en tus listas");
         }
-        List<String[]> chips = Pick.chips(c);
-        for (int i = 0; i < CHIP_IDS.length; i++) {
-            if (i >= chips.size()) { v.setViewVisibility(CHIP_IDS[i], View.GONE); continue; }
-            String[] ch = chips.get(i);
-            boolean on = ch[0].equals(chip) && q.isEmpty();
-            v.setViewVisibility(CHIP_IDS[i], View.VISIBLE);
-            v.setTextViewText(CHIP_IDS[i], ch[1]);
-            v.setInt(CHIP_IDS[i], "setBackgroundResource", on ? R.drawable.pill_on : R.drawable.pill);
-            v.setTextColor(CHIP_IDS[i], on ? 0xFF0B0B0C : 0xFFF4F4F5);
-            v.setOnClickPendingIntent(CHIP_IDS[i], action(c, CHIP, ch[0], 10 + i));
+        v.setViewVisibility(R.id.w_back, q.isEmpty() ? View.GONE : View.VISIBLE);
+        for (int i = 0; i < 3; i++) {
+            v.setViewVisibility(HEADS[i], q.isEmpty() ? View.VISIBLE : View.GONE);
+            v.setTextViewText(HEAD_T[i], Pick.themeName(c, col(c, i)));
+            v.setImageViewResource(HEAD_I[i], Pick.themeIcon(col(c, i)));
+            v.setOnClickPendingIntent(HEADS[i], action(c, MIX, String.valueOf(i), 20 + i));
+        }
+        for (int i = 0; i < CELLS.length; i++) {
+            JSONObject it = cells[i];
+            v.setViewVisibility(CELLS[i], it == null ? View.INVISIBLE : View.VISIBLE);
+            if (it == null) continue;
+            Bitmap b = Img.get(c, it.optString("poster"), "w342", 260);
+            if (b != null) v.setImageViewBitmap(CELLS[i], rounded(b));
+            else v.setImageViewResource(CELLS[i], R.drawable.poster_bg);
+            v.setContentDescription(CELLS[i], it.optString("title"));
+            v.setOnClickPendingIntent(CELLS[i], open(c, Store.key(it), false));
         }
         v.setOnClickPendingIntent(R.id.w_search, search(c));
         v.setOnClickPendingIntent(R.id.w_back, action(c, BACK, null, 3));

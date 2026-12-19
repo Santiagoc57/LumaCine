@@ -34,6 +34,34 @@ final class Pick {
         return out;
     }
 
+    /** Themes for the columns of the grid widget: kinds, genres and your lists. */
+    static final String[][] THEMES = {{"pelis", "Películas"}, {"series", "Series"}, {"g:99", "Documentales"}, {"g:28,12,10759", "Acción"}, {"g:35", "Comedia"},
+            {"g:18", "Drama"}, {"g:53,9648,80", "Suspenso"}, {"g:27", "Terror"}, {"g:878,14,10765", "Ciencia ficción"}, {"g:36,10752,10768", "Historia"},
+            {"g:16", "Animación"}, {"g:10751", "Familia"}, {"g:10749", "Romance"}, {"g:10402", "Música"}, {"corta", "Cortas"}};
+
+    static List<String[]> themes(Context c) {
+        List<String[]> out = new ArrayList<>(Arrays.asList(THEMES));
+        for (String[] ch : chips(c)) if (ch[0].startsWith("l:")) out.add(ch);
+        return out;
+    }
+
+    static String themeName(Context c, String id) {
+        for (String[] t : themes(c)) if (t[0].equals(id)) return t[1];
+        return "Todas";
+    }
+
+    static int themeIcon(String id) {
+        if (id.startsWith("l:")) return R.drawable.ic_list;
+        switch (id) {
+            case "series": return R.drawable.ic_tv;
+            case "g:99": return R.drawable.ic_compass;
+            case "g:10749": return R.drawable.ic_heart;
+            case "corta": return R.drawable.ic_clock;
+            case "g:36,10752,10768": return R.drawable.ic_library;
+            default: return R.drawable.ic_film;
+        }
+    }
+
     static boolean tv(JSONObject it) { return "tv".equals(it.optString("type")); }
 
     static int runtime(JSONObject it) { JSONObject d = it.optJSONObject("details"); return d == null ? 0 : d.optInt("runtime"); }
@@ -59,6 +87,10 @@ final class Pick {
         if (chip.startsWith("l:")) {
             JSONArray ls = it.optJSONArray("lists");
             if (ls != null) for (int i = 0; i < ls.length(); i++) if (chip.substring(2).equals(ls.optString(i))) return true;
+            return false;
+        }
+        if (chip.startsWith("g:")) {
+            for (String g : chip.substring(2).split(",")) if (has(it, Integer.parseInt(g))) return true;
             return false;
         }
         switch (chip) {
