@@ -44,6 +44,14 @@ public class CineWidget extends AppWidgetProvider {
         }
     }
 
+    /** The middle of the picture with that width/height ratio. */
+    static Bitmap crop(Bitmap b, float ratio) {
+        int w = b.getWidth(), h = b.getHeight();
+        if ((float) w / h > ratio) { int n = Math.max(1, Math.round(h * ratio)); return Bitmap.createBitmap(b, (w - n) / 2, 0, n, h); }
+        int n = Math.max(1, Math.round(w / ratio));
+        return Bitmap.createBitmap(b, 0, (h - n) / 2, w, n);
+    }
+
     /** Widgets can't clip, so the poster itself gets round corners. */
     static Bitmap rounded(Bitmap b) {
         Bitmap out = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
@@ -91,8 +99,13 @@ public class CineWidget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] gridIds = m.getAppWidgetIds(new ComponentName(c, CineGridWidget.class));
         if (gridIds.length > 0) {
-            RemoteViews g = Tmdb.connected(c) ? grid(c) : new RemoteViews(c.getPackageName(), R.layout.widget_empty);
-            for (int id : gridIds) m.updateAppWidget(id, g);
+            for (int id : gridIds) {
+                // posters cropped to the space each one has, so they're never stretched (see widget_grid.xml for the margins)
+                Bundle o = m.getAppWidgetOptions(id);
+                float w = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) - 20 - 12 - 24) / 3f, hh = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) - 20 - 40 - 8 - 26 - 8) / 3f;
+                float ratio = w > 20 && hh > 20 ? Math.max(0.4f, Math.min(1.6f, w / hh)) : 2 / 3f;
+                m.updateAppWidget(id, Tmdb.connected(c) ? grid(c, ratio) : new RemoteViews(c.getPackageName(), R.layout.widget_empty));
+            }
         }
         int[] ids = m.getAppWidgetIds(new ComponentName(c, CineWidget.class));
         if (ids.length == 0) return;
@@ -224,7 +237,7 @@ public class CineWidget extends AppWidgetProvider {
     static String col(Context c, int i) { String v = Store.s(c, "w_col" + i); return v.isEmpty() ? COL_DEF[i] : v; }
 
     /** Three columns, one theme each, three titles per column; different ones every 4 hours or when you tap the column's name. A search fills all nine. */
-    static RemoteViews grid(Context c) {
+    static RemoteViews grid(Context c, float ratio) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_grid);
         String q = Store.s(c, "query").trim();
         JSONObject[] cells = new JSONObject[9];
@@ -265,7 +278,7 @@ public class CineWidget extends AppWidgetProvider {
             v.setViewVisibility(CELLS[i], it == null ? View.INVISIBLE : View.VISIBLE);
             if (it == null) continue;
             Bitmap b = Img.get(c, it.optString("poster"), "w342", 260);
-            if (b != null) v.setImageViewBitmap(CELLS[i], rounded(b));
+            if (b != null) v.setImageViewBitmap(CELLS[i], rounded(crop(b, ratio)));
             else v.setImageViewResource(CELLS[i], R.drawable.poster_bg);
             v.setContentDescription(CELLS[i], it.optString("title"));
             v.setOnClickPendingIntent(CELLS[i], open(c, Store.key(it), false));
