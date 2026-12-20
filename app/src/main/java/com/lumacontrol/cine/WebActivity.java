@@ -53,8 +53,13 @@ public class WebActivity extends Activity {
             @Override public void onPageFinished(WebView v, String at) {
                 if (!film.matches("/peliculas/\\w+") || !at.startsWith(url)) return;
                 v.evaluateJavascript("(function(){var n=0,t=setInterval(function(){var a=document.querySelector('h2 a[href=\"" + film + "\"]'),r=a&&a.closest('article');"
-                        + "if(r&&(r.innerText.indexOf('Cargando')<0||n>12)){clearInterval(t);window.scrollBy(0,r.getBoundingClientRect().top-150);}if(++n>24)clearInterval(t);},400);})()", null);
+                        + "if(r&&(r.innerText.indexOf('Cargando')<0||n>12)){clearInterval(t);var h=[].find.call(r.querySelectorAll('*'),function(e){return !e.children.length&&/^horarios/i.test(e.textContent.trim())});window.scrollBy(0,(h||r).getBoundingClientRect().top-160);}if(++n>24)clearInterval(t);},400);})()", null);
             }
+        });
+        // what was answered about cookies is kept even if the app closes right away
+        web.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(android.view.View v) { }
+            @Override public void onViewDetachedFromWindow(android.view.View v) { android.webkit.CookieManager.getInstance().flush(); }
         });
         web.loadUrl(url);
         return web;
