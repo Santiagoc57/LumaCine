@@ -59,7 +59,7 @@ public class SettingsActivity extends Activity {
             e.setTextColor(0xFFF4F4F5);
             e.setHintTextColor(0xFF71717A);
             e.setHint(FIELDS[i][2].isEmpty() ? "Pegar aquí" : FIELDS[i][2]);
-            e.setBackgroundResource(R.drawable.search_bg);
+            e.setBackground(Ui.outline(this, 22));
             e.setPadding(dp(16), 0, dp(16), 0);
             e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
             if (!FIELDS[i][3].isEmpty()) e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
