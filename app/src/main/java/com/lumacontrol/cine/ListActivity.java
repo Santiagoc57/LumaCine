@@ -163,6 +163,15 @@ public class ListActivity extends Activity {
             crow.addView(vw, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
         }
         box.addView(crow);
+        if (search) {
+            // no empty gap when there's nothing to say
+            crow.setVisibility(View.GONE);
+            count.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
+                public void onTextChanged(CharSequence s, int a, int c, int d) { }
+                public void afterTextChanged(Editable s) { crow.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE); }
+            });
+        }
         grid = new GridLayout(this);
         grid.setColumnCount(3);
         box.addView(grid);

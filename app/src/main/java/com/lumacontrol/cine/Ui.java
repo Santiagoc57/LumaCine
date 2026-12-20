@@ -407,6 +407,13 @@ final class Ui {
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         lp.setMargins(dp(a, 16), 0, dp(a, 16), dp(a, 14));
         root.addView(bar, lp);
+        // out of the way while you type
+        if (android.os.Build.VERSION.SDK_INT >= 30) content.setOnApplyWindowInsetsListener((v, in) -> {
+            int vis = in.isVisible(android.view.WindowInsets.Type.ime()) ? View.GONE : View.VISIBLE;
+            bar.setVisibility(vis);
+            fade.setVisibility(vis);
+            return v.onApplyWindowInsets(in);
+        });
         // going down hides the names; going up (or being at the top) brings them back
         if (content instanceof android.widget.ScrollView) {
             int[] last = {0};

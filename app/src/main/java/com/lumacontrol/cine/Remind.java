@@ -163,12 +163,13 @@ final class Remind {
         LocalDateTime now = LocalDateTime.now();
         LocalDate today = now.toLocalDate();
         boolean tv = false, film = false;
-        for (JSONObject x : items) if (Pick.tv(x)) tv = true; else film = true;
+        for (JSONObject x : items) if (Pick.tv(x)) tv = true; else if (x.optString("year").isEmpty() || x.optString("year").compareTo(String.valueOf(today.getYear())) >= 0) film = true;
         LocalDateTime tonight = when(today, t, now);
         String first = tonight.toLocalTime().equals(t) && tonight.toLocalDate().equals(today) ? "Hoy a las " + hour(t) : "Hoy, en una hora";
         option(box, first, () -> { d.dismiss(); on(a, items, Arrays.asList(today), t); });
-        LocalDate we = weekend(now, t);
-        if (!we.equals(today)) option(box, "El finde · " + LibraryActivity.dayLabel(we.toString()).toLowerCase(), () -> { d.dismiss(); on(a, items, Arrays.asList(we), t); });
+        // on the weekend itself, «hoy» already says it: offer the next one
+        LocalDate w0 = weekend(now, t), we = w0.equals(today) ? today.with(TemporalAdjusters.next(DayOfWeek.SATURDAY)) : w0;
+        option(box, "El finde · " + LibraryActivity.dayLabel(we.toString()).toLowerCase(), () -> { d.dismiss(); on(a, items, Arrays.asList(we), t); });
         option(box, "Elegir días…", () -> { d.dismiss(); days(a, items, t); });
         if (film) option(box, "El día del estreno", () -> { d.dismiss(); follow(a, items, false); });
         if (tv) option(box, "Cada capítulo nuevo", () -> { d.dismiss(); follow(a, items, true); });

@@ -291,8 +291,7 @@ public class DiaryActivity extends Activity {
             LinearLayout c = new LinearLayout(this);
             c.setOrientation(LinearLayout.VERTICAL);
             c.setGravity(Gravity.CENTER_HORIZONTAL);
-            c.addView(Ui.text(this, p[0], 30, Ui.FG));
-            c.addView(Ui.bold(this, String.valueOf(e.getValue()), 16));
+            for (TextView x : new TextView[]{Ui.text(this, p[0], 30, Ui.FG), Ui.bold(this, String.valueOf(e.getValue()), 16)}) { x.setGravity(Gravity.CENTER); c.addView(x); }
             TextView t = Ui.text(this, p.length > 1 ? p[1] : "", 11, Ui.DIM);
             t.setGravity(Gravity.CENTER);
             c.addView(t);

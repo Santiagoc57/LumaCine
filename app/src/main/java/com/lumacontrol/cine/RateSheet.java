@@ -49,6 +49,7 @@ final class RateSheet {
         t.setMaxLines(2);
         t.setPadding(0, Ui.dp(a, 18), 0, Ui.dp(a, 18));
         n.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        for (TextView x : new TextView[]{t, n, w}) x.setGravity(Gravity.CENTER);
         box.addView(t);
         box.addView(n);
         box.addView(w);
@@ -66,6 +67,7 @@ final class RateSheet {
         box.addView(ok, new LinearLayout.LayoutParams(-1, Ui.dp(a, 48)));
         if (now > 0) {
             TextView del = Ui.text(a, "Eliminar valoración", 15, 0xFFFDBAB0);
+            del.setGravity(Gravity.CENTER);
             del.setPadding(Ui.dp(a, 20), Ui.dp(a, 18), Ui.dp(a, 20), Ui.dp(a, 4));
             del.setOnClickListener(x -> { d.dismiss(); remove.run(); });
             box.addView(del);
