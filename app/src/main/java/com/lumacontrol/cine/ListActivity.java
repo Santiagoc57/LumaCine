@@ -966,7 +966,7 @@ public class ListActivity extends Activity {
             default: break;
         }
         if (sorts != null) buildSorts();
-        count.setText(search ? (items.isEmpty() ? count.getText() : l.size() + (peopleTab ? " personas" : " títulos")) : Lists.titles(l.size()) + ("rated".equals(getIntent().getStringExtra("src")) && l.size() == items.size() ? split(l) : ""));
+        count.setText(search ? (items.isEmpty() ? count.getText() : (peopleTab ? l.size() + (l.size() == 1 ? " persona" : " personas") : Lists.titles(l.size()))) : Lists.titles(l.size()) + ("rated".equals(getIntent().getStringExtra("src")) && l.size() == items.size() ? split(l) : ""));
         paint(l);
     }
 

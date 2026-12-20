@@ -70,9 +70,9 @@ public class PersonActivity extends Activity {
         col.addView(Ui.bold(this, p.optString("name"), 24));
         String dept = p.optString("known_for_department").replace("Acting", "Actuación").replace("Directing", "Dirección").replace("Writing", "Guion").replace("Production", "Producción");
         String born = p.optString("birthday");
-        String sub = dept + (born.isEmpty() ? "" : " · " + born.substring(0, 4)) + (p.optString("deathday").isEmpty() ? "" : "–" + p.optString("deathday").substring(0, 4));
+        String sub = dept + (born.length() < 10 ? "" : " · " + born.substring(0, 4)) + (p.optString("deathday").length() < 10 ? "" : "–" + p.optString("deathday").substring(0, 4));
         col.addView(Ui.text(this, sub, 13, Ui.DIM));
-        if (!p.optString("place_of_birth").isEmpty()) col.addView(Ui.text(this, p.optString("place_of_birth"), 12, Ui.DIM));
+        if (!p.isNull("place_of_birth") && !p.optString("place_of_birth").isEmpty()) col.addView(Ui.text(this, p.optString("place_of_birth"), 12, Ui.DIM));
         head.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         box.addView(head);
         int id = p.optInt("id");
