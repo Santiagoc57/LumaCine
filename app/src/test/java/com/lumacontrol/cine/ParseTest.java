@@ -108,4 +108,21 @@ public class ParseTest {
         assertEquals(false, Tmdb.theme("based on novel or book"));
         assertEquals(false, Tmdb.theme("duringcreditsstinger"));
     }
+
+    @Test public void filmsOnAtTheCinema() {
+        String h = "<article data-testid=\"multiplex-film-row\" class=\"x\"><h2 class=\"a\"><a href=\"/p\">Dune: Parte 3</a></h2><div class=\"m\"><p class=\"t\">Dune: Part Three</p></div><dt>Estreno:</dt><dd>16 de diciembre de 2026</dd><dt>Duración:</dt><dd>2h 46m</dd></article>"
+                + "<article data-testid=\"multiplex-film-row\"><h2><a>D&#x27;Artagnan</a></h2><div><span>Todos</span></div></article>";
+        java.util.List<String[]> l = Cartelera.parse(h);
+        assertEquals(2, l.size());
+        assertEquals("Dune: Parte 3|Dune: Part Three|2026-12-16|2h 46m", String.join("|", l.get(0)));
+        assertEquals("D'Artagnan|||", String.join("|", l.get(1)));
+    }
+
+    @Test public void wednesdaysAtNineAndTwelve() {
+        java.time.LocalDateTime wed = java.time.LocalDateTime.of(2026, 12, 23, 8, 0);
+        assertEquals(wed.withHour(9), Cartelera.next(wed.minusDays(2)));
+        assertEquals(wed.withHour(9), Cartelera.next(wed));
+        assertEquals(wed.withHour(12), Cartelera.next(wed.withHour(9)));
+        assertEquals(wed.withHour(9).plusDays(7), Cartelera.next(wed.withHour(12)));
+    }
 }

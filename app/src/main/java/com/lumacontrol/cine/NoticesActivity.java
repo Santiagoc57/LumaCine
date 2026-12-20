@@ -62,6 +62,7 @@ public class NoticesActivity extends Activity {
         section("Estrenos", Remind.PREM, "Películas de tus listas que llegan a cines o plataformas", false);
         section("Nuevos episodios", Remind.EPS, "Series de tus listas con capítulo ese día", true);
         section("Actores y directores", People.CH, "Película o serie nueva de quienes sigues", null);
+        section("Miércoles de cine", Cartelera.CH, "A las 9 y a las 12, la mejor de Cine Colombia " + Cartelera.name(this), null);
         section("Recordatorios", Remind.MINE, "Los que pides al mantener presionado un póster", null);
     }
 
@@ -83,7 +84,7 @@ public class NoticesActivity extends Activity {
         Switch s = new Switch(this);
         s.setContentDescription(name);
         s.setChecked(CineWidget.opt(this, "n_" + ch, true));
-        s.setOnCheckedChangeListener((x, on) -> Store.put(this, "n_" + ch, on ? "1" : "0"));
+        s.setOnCheckedChangeListener((x, on) -> { Store.put(this, "n_" + ch, on ? "1" : "0"); if (ch.equals(Cartelera.CH)) Cartelera.arm(this); });
         top.addView(s);
         card.addView(top);
         List<JSONObject> coming = new ArrayList<>();
@@ -110,6 +111,13 @@ public class NoticesActivity extends Activity {
             add.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
             add.setOnClickListener(v -> startActivity(new android.content.Intent(this, ListActivity.class).putExtra("src", "search")));
             card.addView(add);
+        }
+        if (ch.equals(Cartelera.CH)) {
+            TextView see = Ui.bold(this, "Ver la cartelera y los horarios ›", 14);
+            see.setTextColor(Ui.LIVE);
+            see.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+            see.setOnClickListener(v -> startActivity(new android.content.Intent(this, CarteleraActivity.class)));
+            card.addView(see);
         }
         if (card.getChildCount() == 1) {
             TextView none = Ui.text(this, "Nada pendiente por ahora", 13, Ui.DIM);

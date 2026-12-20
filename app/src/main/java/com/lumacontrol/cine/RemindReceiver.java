@@ -17,7 +17,8 @@ public class RemindReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 if (what.equals("seen") || what.equals("later")) button(c, what, new JSONObject(i.getStringExtra("item")));
-                else Remind.fire(c);
+                else if (what.equals("cine")) Cartelera.tell(c);
+                else { Cartelera.arm(c); Remind.fire(c); }
             } catch (Exception ignored) { } finally { r.finish(); }
         }).start();
     }

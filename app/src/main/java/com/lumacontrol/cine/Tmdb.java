@@ -590,7 +590,7 @@ final class Tmdb {
         } catch (Exception e) { return null; }
     }
 
-    private static java.io.File recFile(Context c) { return new java.io.File(c.getFilesDir(), "recommended.json"); }
+    private static java.io.File recFile(Context c) { return new java.io.File(c.getFilesDir(), "recommended2.json"); }
 
     /** «Recomendados para ti»: what resembles what you scored high or watched. Made twice a day; what you've seen or turned down since is left out at once. */
     static List<JSONObject> recommended(Context c) {
@@ -637,8 +637,26 @@ final class Tmdb {
         List<JSONObject> out = new ArrayList<>(found.values());
         out.removeIf(x -> scored.contains(Store.key(x)) || x.optString("poster").isEmpty() || x.optDouble("tmdbVote", 0) < 5.5);
         out.sort((a, b) -> Double.compare(pts.get(Store.key(b)), pts.get(Store.key(a))));
-        out = new ArrayList<>(out.subList(0, Math.min(400, out.size())));
+        out = spread(new ArrayList<>(out.subList(0, Math.min(400, out.size()))));
         if (!out.isEmpty()) try { Store.write(recFile(c), new JSONArray(out).toString()); } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** Same order, but without five in a row from the same title or one documentary after another. */
+    static List<JSONObject> spread(List<JSONObject> in) {
+        List<JSONObject> left = new java.util.LinkedList<>(in), out = new ArrayList<>();
+        while (!left.isEmpty()) {
+            JSONObject pick = null;
+            for (JSONObject x : left) {
+                boolean ok = true;
+                for (int i = Math.max(0, out.size() - 4); i < out.size() && ok; i++)
+                    ok = !(Pick.has(x, 99) && Pick.has(out.get(i), 99)) && !(x.has("because") && x.optString("because").equals(out.get(i).optString("because")));
+                if (ok) { pick = x; break; }
+            }
+            if (pick == null) pick = left.get(0);
+            left.remove(pick);
+            out.add(pick);
+        }
         return out;
     }
 

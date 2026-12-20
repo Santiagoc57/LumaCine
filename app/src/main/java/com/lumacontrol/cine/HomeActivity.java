@@ -61,7 +61,7 @@ public class HomeActivity extends Activity {
             Store.put(this, "asked_notif", "1");
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
-        try { NotifyJob.schedule(this); } catch (Exception ignored) { }
+        try { NotifyJob.schedule(this); Cartelera.arm(this); } catch (Exception ignored) { }
         if (!Tmdb.connected(this)) { startActivity(new Intent(this, MainActivity.class)); finish(); return; }
         long now = System.currentTimeMillis();
         if (built == 0 || now - built > 30 * 60_000L || box.getChildCount() == 0 || Store.s(this, "home_built").isEmpty()) { built = now; Store.put(this, "home_built", "1"); build(); }
@@ -72,7 +72,7 @@ public class HomeActivity extends Activity {
     /** Every home section: id, name, how to add it. Order and visibility come from «Personalizar el inicio». */
     static final String[][] SECTIONS = {
             {"top", "Top estrenos"}, {"ask", "¿Qué quieres ver? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
-            {"pending", "Pendientes por ver"}, {"foryou", "Recomendados para ti"}, {"cines", "En cines en Colombia"},
+            {"pending", "Pendientes por ver"}, {"foryou", "Recomendados para ti"},
             {"newplat", "Estrenos en plataformas"}, {"rated", "Las que calificaste"},
             {"bestmv", "Lo mejor"}};
 
@@ -174,7 +174,6 @@ public class HomeActivity extends Activity {
             }, ListActivity.of(this, "Pendientes por ver", "mine", "", "")); break;
             case "foryou": row("Recomendados para ti", null, () -> { List<JSONObject> l = Tmdb.recommended(this); return l.subList(0, Math.min(30, l.size())); },
                     ListActivity.of(this, "Recomendados para ti", "foryou", "", "")); break;
-            case "cines": sec("En cines en Colombia", "/movie/now_playing?region=" + region, "movie"); break;
             case "newplat": {
                 String plat = "watch_region=" + region + "&with_watch_monetization_types=flatrate" + Plat.filter(this) + "&sort_by=popularity.desc", since = LocalDate.now().minusDays(240).toString(), year = LocalDate.now().minusDays(365).toString();
                 multi("Estrenos en plataformas", true, new String[][]{
@@ -197,10 +196,6 @@ public class HomeActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), 0);
         box.addView(t, lp);
-    }
-
-    void sec(String name, String path, String type) {
-        row(name, null, () -> Tmdb.section(this, "s" + Integer.toHexString(path.hashCode()), path, type), ListActivity.of(this, name, "section", path, type));
     }
 
     /** One row mixing films, series and documentaries: {tab, TMDB path, type}. The tabs are only inside «Ver todo». */

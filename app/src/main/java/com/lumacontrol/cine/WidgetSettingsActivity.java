@@ -98,7 +98,8 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• «Recomendados para ti»: se arma con lo que viste y calificaste, con «Ver todo»\n"
+    static final String NEWS = "• Cartelera de Cine Colombia Vizcaya, y los miércoles te aviso a las 9 y a las 12 si hay una muy buena\n"
+            + "• «Recomendados para ti»: se arma con lo que viste y calificaste, con «Ver todo»\n"
             + "• «Top estrenos»: en el mundo, en Colombia y próximamente; taquilla y lo más visto del mes van en su filtro\n"
             + "• «Estrenos en plataformas»: cada póster con su logo; ordena o filtra por plataforma\n"
             + "• Listas y secciones del inicio: se ordenan arrastrando\n"

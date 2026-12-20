@@ -157,7 +157,7 @@ public class NotifyJob extends JobService {
     }
 
     static void post(Context c, String ch, JSONObject it, String text) {
-        String title = it.optString("title"), name = ch.equals(Remind.PREM) ? "Estrenos" : ch.equals(Remind.EPS) ? "Nuevos episodios" : ch.equals(People.CH) ? "Actores y directores" : "Recordatorios";
+        String title = it.optString("title"), name = ch.equals(Remind.PREM) ? "Estrenos" : ch.equals(Remind.EPS) ? "Nuevos episodios" : ch.equals(People.CH) ? "Actores y directores" : ch.equals(Cartelera.CH) ? "Miércoles de cine" : "Recordatorios";
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(ch, name, NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("item", it.toString());
@@ -171,7 +171,9 @@ public class NotifyJob extends JobService {
                 .setAutoCancel(true);
         // an episode isn't the whole series: only «mañana» there
         if (!ch.equals(Remind.EPS)) b.addAction(button(c, "seen", "Ya la vi", it, ch));
-        b.addAction(button(c, "later", "Recuérdame mañana", it, ch));
+        if (ch.equals(Cartelera.CH)) b.addAction(new Notification.Action.Builder(null, "Ver horarios", PendingIntent.getActivity(c, 63, new Intent(c, WebActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("url", Cartelera.url(c)), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+        else b.addAction(button(c, "later", "Recuérdame mañana", it, ch));
         android.graphics.Bitmap img = Img.get(c, it.optString("backdrop").isEmpty() ? it.optString("poster") : it.optString("backdrop"), "w780", 720);
         if (img != null) b.setLargeIcon(img).setStyle(new Notification.BigPictureStyle().bigPicture(img).setSummaryText(text));
         try { nm.notify(it.optInt("id"), b.build()); } catch (SecurityException ignored) { }
