@@ -102,6 +102,7 @@ public class WidgetSettingsActivity extends Activity {
             + "• «Mis plataformas», en Perfil: primero sale lo que puedes ver ya\n"
             + "• «¿Qué veo hoy?» aprende de tus notas, y con «Esta no» no te la repite\n"
             + "• Estadísticas con todo tu historial de calificaciones\n"
+            + "• Sigue a un actor o director y te aviso cuando saque película o serie\n"
             + "• Avisos con «Ya la vi» y «Recuérdame mañana»\n"
             + "• Las series ya se pueden mover entre tus listas\n"
             + "• Lo que seleccionas se marca en verde, con un check grande\n"

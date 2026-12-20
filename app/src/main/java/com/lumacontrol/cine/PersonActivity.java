@@ -75,6 +75,36 @@ public class PersonActivity extends Activity {
         if (!p.optString("place_of_birth").isEmpty()) col.addView(Ui.text(this, p.optString("place_of_birth"), 12, Ui.DIM));
         head.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         box.addView(head);
+        int id = p.optInt("id");
+        TextView f = Ui.bold(this, "", 14);
+        f.setGravity(Gravity.CENTER);
+        f.setCompoundDrawablePadding(Ui.dp(this, 8));
+        f.setPadding(Ui.dp(this, 18), Ui.dp(this, 11), Ui.dp(this, 20), Ui.dp(this, 11));
+        Runnable draw = () -> {
+            boolean on = People.has(this, id);
+            f.setText(on ? "Siguiendo" : "Avisarme de sus estrenos");
+            f.setTextColor(on ? 0xFFFFFFFF : 0xFF052E16);
+            f.setBackground(Ui.round(on ? 0xFF166534 : Ui.LIVE, Ui.dp(this, 22)));
+            android.graphics.drawable.Drawable d = getDrawable(on ? R.drawable.ic_check : R.drawable.ic_bell).mutate();
+            d.setTint(on ? 0xFFFFFFFF : 0xFF052E16);
+            d.setBounds(0, 0, Ui.dp(this, 18), Ui.dp(this, 18));
+            f.setCompoundDrawablesRelative(d, null, null, null);
+        };
+        draw.run();
+        f.setOnClickListener(v -> {
+            boolean on = !People.has(this, id);
+            String pic = p.optString("profile_path");
+            People.follow(this, id, p.optString("name"), pic.equals("null") ? "" : pic, on);
+            draw.run();
+            Remind.toast(this, on ? "Te aviso cuando " + p.optString("name") + " saque película o serie" : "Ya no te aviso de " + p.optString("name"));
+            if (!on) return;
+            Remind.permission(this);
+            android.content.Context app = getApplicationContext();
+            new Thread(() -> { for (JSONObject x : People.all(app)) if (x.optInt("id") == id) try { People.one(app, x); } catch (Exception ignored) { } }).start();
+        });
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
+        fl.setMargins(pad, pad, pad, 0);
+        box.addView(f, fl);
         String path = p.optString("profile_path");
         if (!path.isEmpty() && !path.equals("null")) imgs.submit(() -> { Bitmap bm = Img.get(this, path, "w185", Ui.dp(this, 110)); h.post(() -> { if (bm != null) photo.setImageBitmap(bm); }); });
 

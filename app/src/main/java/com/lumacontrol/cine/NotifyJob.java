@@ -108,6 +108,7 @@ public class NotifyJob extends JobService {
                 if (!Pick.tv(it) && d != null && d.isBefore(today)) setRemind(c, it, false);
             } catch (Exception ignored) { }
         }
+        People.check(c);
         if (!CineWidget.opt(c, "n_" + Remind.PREM, true)) return;
         // films of your lists opening in Colombia
         for (JSONObject it : Store.list(c)) {
@@ -156,7 +157,7 @@ public class NotifyJob extends JobService {
     }
 
     static void post(Context c, String ch, JSONObject it, String text) {
-        String title = it.optString("title"), name = ch.equals(Remind.PREM) ? "Estrenos" : ch.equals(Remind.EPS) ? "Nuevos episodios" : "Recordatorios";
+        String title = it.optString("title"), name = ch.equals(Remind.PREM) ? "Estrenos" : ch.equals(Remind.EPS) ? "Nuevos episodios" : ch.equals(People.CH) ? "Actores y directores" : "Recordatorios";
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(ch, name, NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("item", it.toString());

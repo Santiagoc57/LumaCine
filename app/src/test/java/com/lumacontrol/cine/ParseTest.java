@@ -78,4 +78,16 @@ public class ParseTest {
     @Test public void mixedRowTakesTurns() {
         assertEquals(Arrays.asList("p1", "s1", "d1", "p2", "p3"), HomeActivity.mix(Arrays.asList(Arrays.asList("p1", "p2", "p3"), Arrays.asList("s1"), Arrays.asList("d1", "p1"))));
     }
+
+    @Test public void noticesOfPeopleYouFollow() {
+        java.time.LocalDate t = java.time.LocalDate.of(2026, 12, 20), since = t.minusDays(5);
+        assertEquals(true, People.fresh(t, since, t));
+        assertEquals(true, People.fresh(t.minusDays(3), since, t));
+        assertEquals(false, People.fresh(t.minusDays(6), since, t));
+        assertEquals(false, People.fresh(t.plusDays(2), since, t));
+        assertEquals(false, People.counts("Self - Guest", Arrays.asList()));
+        assertEquals(false, People.counts("Host", Arrays.asList(10767)));
+        assertEquals(true, People.counts("Chani", Arrays.asList(878)));
+        assertEquals(true, People.counts("Selfridge", Arrays.asList(18)));
+    }
 }

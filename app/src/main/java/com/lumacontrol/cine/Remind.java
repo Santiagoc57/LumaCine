@@ -245,7 +245,7 @@ final class Remind {
         }).start();
     }
 
-    private static void permission(Activity a) {
+    static void permission(Activity a) {
         if (android.os.Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             a.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
     }

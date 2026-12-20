@@ -61,6 +61,7 @@ public class NoticesActivity extends Activity {
         body.addView(h);
         section("Estrenos", Remind.PREM, "Películas de tus listas que llegan a cines o plataformas", false);
         section("Nuevos episodios", Remind.EPS, "Series de tus listas con capítulo ese día", true);
+        section("Actores y directores", People.CH, "Película o serie nueva de quienes sigues", null);
         section("Recordatorios", Remind.MINE, "Los que pides al mantener presionado un póster", null);
     }
 
@@ -102,6 +103,14 @@ public class NoticesActivity extends Activity {
                 if (it.optInt("id") > 0) row(card, it, tv ? "Cada capítulo nuevo" : "El día del estreno", () -> { Remind.clear(this, it); draw(); });
             } catch (Exception ignored) { }
         }
+        if (ch.equals(People.CH)) {
+            for (JSONObject p : People.all(this)) row(card, p, People.line(p), () -> { People.follow(this, p.optInt("id"), "", "", false); draw(); });
+            TextView add = Ui.bold(this, "+ Buscar a alguien", 14);
+            add.setTextColor(Ui.LIVE);
+            add.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+            add.setOnClickListener(v -> startActivity(new android.content.Intent(this, ListActivity.class).putExtra("src", "search")));
+            card.addView(add);
+        }
         if (card.getChildCount() == 1) {
             TextView none = Ui.text(this, "Nada pendiente por ahora", 13, Ui.DIM);
             none.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 2));
@@ -134,7 +143,7 @@ public class NoticesActivity extends Activity {
         x.setPadding(p, p, p, p);
         x.setOnClickListener(v -> off.run());
         r.addView(x, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
-        r.setOnClickListener(v -> { Ui.lastTap = iv; Ui.open(this, it); });
+        r.setOnClickListener(v -> { Ui.lastTap = iv; Ui.go(this, it); });
         card.addView(r);
         imgs.submit(() -> { android.graphics.Bitmap bm = Img.get(this, it.optString("poster"), "w185", Ui.dp(this, 36)); runOnUiThread(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
     }
