@@ -116,7 +116,7 @@ public class SettingsActivity extends Activity {
         LinearLayout ser = Ui.card(this, col, "Series en tus listas");
         status4 = text(V4.on(this) ? "✓ Series conectadas." : "Sin conectar: las series quedan solo en esta app.", 14, 0xFFF4F4F5);
         ser.addView(status4);
-        TextView how = text("Para que las series que agregas aquí salgan también en TMDB y Cinematics:\n1. Abre la página de tu clave y copia el «Token de acceso de lectura a la API» (el largo, empieza por eyJ).\n2. Pégalo arriba, en «Token de lectura de TMDB».\n3. Toca «Conectar series» y apruébalo en TMDB.", 12, 0xFFA1A1AA);
+        TextView how = text("Para que las series que agregas aquí salgan también en TMDB y Cinematics:\n1. Abre la página de tu clave y copia el «Token de acceso de lectura a la API» (el largo, empieza por eyJ).\n2. Pégalo abajo, en «Token de lectura de TMDB».\n3. Toca «Conectar series» y apruébalo en TMDB.", 12, 0xFFA1A1AA);
         how.setPadding(0, dp(8), 0, dp(12));
         ser.addView(how);
         field(ser, "tmdb4");
