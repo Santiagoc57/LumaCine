@@ -528,13 +528,13 @@ public class MainActivity extends Activity {
             });
             box.addView(more);
         }
-        if (!Store.s(this, "bg_" + Store.key(item)).isEmpty()) {
-            TextView reset = Ui.text(this, "Volver al fondo original", 13, Ui.LIVE);
-            reset.setGravity(android.view.Gravity.CENTER);
-            reset.setPadding(0, dp(10), 0, dp(10));
-            reset.setOnClickListener(v -> { Store.put(this, "bg_" + Store.key(item), ""); select(item); });
-            box.addView(reset);
-        }
+        TextView reset = Ui.text(this, "Volver al fondo original", 13, Ui.LIVE);
+        reset.setTag("bgreset");
+        reset.setVisibility(Store.s(this, "bg_" + Store.key(item)).isEmpty() ? View.GONE : View.VISIBLE);
+        reset.setGravity(android.view.Gravity.CENTER);
+        reset.setPadding(0, dp(10), 0, dp(10));
+        reset.setOnClickListener(v -> { Store.put(this, "bg_" + Store.key(item), ""); select(item); });
+        box.addView(reset);
     }
 
     private LinearLayout column(LinearLayout box) {
@@ -579,6 +579,8 @@ public class MainActivity extends Activity {
 
     void background(JSONObject item, String path) {
         Store.put(this, "bg_" + Store.key(item), path);
+        View reset = findViewById(R.id.reviews).findViewWithTag("bgreset");
+        if (reset != null) reset.setVisibility(View.VISIBLE);
         Remind.toast(this, "Fondo cambiado");
         extra.submit(() -> { Bitmap b = Img.get(this, path, "w1280", 1080); h.post(() -> { if (item == cur && b != null) { backdrop.setImageBitmap(b); scroll.smoothScrollTo(0, 0); } }); });
     }
