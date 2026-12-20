@@ -46,6 +46,8 @@ final class V4 {
         call("PUT", "/list/" + list, new JSONObject().put("name", name), Store.s(c, "v4access"));
     }
 
+    static void delete(Context c, String list) throws Exception { call("DELETE", "/list/" + list, new JSONObject(), Store.s(c, "v4access")); }
+
     /** Sends the series kept only on the phone; each one leaves the phone's copy when TMDB has it. Returns how many went. */
     static int push(Context c) {
         int n = 0;

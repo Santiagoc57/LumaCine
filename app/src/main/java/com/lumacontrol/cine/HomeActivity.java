@@ -170,7 +170,7 @@ public class HomeActivity extends Activity {
         search.setCompoundDrawablePadding(Ui.dp(this, 10));
         search.setOnClickListener(v -> startActivity(find));
         bar.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
-        bar.addView(icon(R.drawable.ic_camera, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true))));
+        bar.addView(icon(R.drawable.ic_image, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true))));
         bar.addView(icon(R.drawable.ic_sparkle, "¿Qué quieres ver? (IA)", v -> startActivity(new Intent(this, AskActivity.class))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
         lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), 0);
@@ -261,7 +261,7 @@ public class HomeActivity extends Activity {
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
         box.addView(sec);
-        header(sec, "Para esta noche", null);
+        header(sec, "Para esta noche", new Intent(this, TodayActivity.class));
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this);
@@ -422,7 +422,7 @@ public class HomeActivity extends Activity {
         hd.setOnLongClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); editRow(name); return true; });
         hd.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         if (more != null) {
-            TextView all = Ui.text(this, "Ver todo ›", 13, Ui.LIVE);
+            TextView all = Ui.text(this, "Para esta noche".equals(name) ? "¿Qué veo hoy? ›" : "Ver todo ›", 13, Ui.LIVE);
             hd.addView(all);
             all.setOnClickListener(v -> startActivity(more));
         }

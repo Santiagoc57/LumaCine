@@ -10,7 +10,7 @@ public class App extends Application {
         super.onCreate();
         Ui.loadSaved(this);
         // read your list and tidy the cache before the first screen needs them
-        new Thread(() -> { try { Store.ensure(this); Img.trim(this); } catch (Throwable ignored) { } }, "warmup").start();
+        new Thread(() -> { try { Store.ensure(this); Img.trim(this); oldVoices(); } catch (Throwable ignored) { } }, "warmup").start();
         Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try {
@@ -21,6 +21,12 @@ public class App extends Application {
             } catch (Throwable ignored) { }
             if (prev != null) prev.uncaughtException(t, e);
         });
+    }
+
+    /** Recordings made with the previous voice aren't used any more. */
+    private void oldVoices() {
+        java.io.File[] fs = new java.io.File(getFilesDir(), "voz").listFiles();
+        if (fs != null) for (java.io.File f : fs) if (f.getName().contains("_es-CO_")) f.delete();
     }
 
     static boolean online(android.content.Context c) {

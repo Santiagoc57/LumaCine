@@ -112,6 +112,9 @@ public class DiaryActivity extends Activity {
         col.addView(Ui.bold(this, e.optString("title"), 15));
         String meta = e.optString("year") + (e.optDouble("score") > 0 ? "   ★ " + String.valueOf(e.optDouble("score")).replace(".0", "") : "");
         col.addView(Ui.text(this, meta, 12, Ui.DIM));
+        String seen = LibraryActivity.dayLabel(e.optString("date"));
+        boolean near = seen.equals("Hoy");
+        col.addView(Ui.text(this, "Vista " + (near ? "hoy" : "el " + seen.substring(0, 1).toLowerCase() + seen.substring(1)), 12, Ui.SOFT));
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         TextView mood = Ui.text(this, e.optString("mood").split(" ")[0], 22, Ui.FG);
         r.addView(mood);
@@ -129,6 +132,7 @@ public class DiaryActivity extends Activity {
 
     static class Stats {
         int movies, series, minutes; double scoreSum; int scored;
+        final int[] months = new int[12], scores = new int[10], week = new int[7];
         Map<String, Integer> genres = new HashMap<>(), directors = new HashMap<>(), moods = new HashMap<>();
         List<JSONObject> best = new ArrayList<>();
     }
@@ -139,6 +143,10 @@ public class DiaryActivity extends Activity {
             if (!e.optString("date").startsWith(String.valueOf(year))) continue;
             if ("tv".equals(e.optString("type"))) s.series++; else s.movies++;
             s.minutes += e.optInt("runtime");
+            LocalDate day = LocalDate.parse(e.optString("date"));
+            s.months[day.getMonthValue() - 1]++;
+            s.week[day.getDayOfWeek().getValue() - 1]++;
+            if (e.optDouble("score") > 0) s.scores[(int) Math.max(1, Math.min(10, Math.round(e.optDouble("score")))) - 1]++;
             if (e.optDouble("score") > 0) { s.scoreSum += e.optDouble("score"); s.scored++; }
             JSONArray g = e.optJSONArray("genres");
             for (int i = 0; g != null && i < g.length(); i++) {
@@ -162,73 +170,194 @@ public class DiaryActivity extends Activity {
 
     void drawStats() {
         LinearLayout yr = new LinearLayout(this);
-        yr.setGravity(Gravity.CENTER_VERTICAL);
-        yr.setPadding(0, Ui.dp(this, 16), 0, 0);
-        TextView prev = Ui.text(this, "‹ " + (year - 1), 14, Ui.LIVE), next = Ui.text(this, (year + 1) + " ›", 14, Ui.LIVE);
-        prev.setOnClickListener(v -> { year--; draw(); });
-        next.setOnClickListener(v -> { year++; draw(); });
+        yr.setGravity(Gravity.CENTER);
+        yr.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 4));
+        boolean last = year >= LocalDate.now().getYear();
+        ImageView prev = Ui.glassBtn(this, R.drawable.ic_back, "Año anterior", v -> { year--; draw(); }), next = Ui.glassBtn(this, R.drawable.ic_back, "Año siguiente", v -> { if (!last) { year++; draw(); } });
+        next.setRotation(180);
+        next.setAlpha(last ? 0.25f : 1f);
+        TextView y = Ui.bold(this, String.valueOf(year), 24);
+        y.setPadding(Ui.dp(this, 22), 0, Ui.dp(this, 14), 0);
         yr.addView(prev);
-        yr.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        if (year < LocalDate.now().getYear()) yr.addView(next);
+        yr.addView(y);
+        yr.addView(next);
         body.addView(yr);
         Stats s = compute();
-        if (s.movies + s.series == 0) { empty("Nada marcado como visto en " + year + "."); return; }
-        LinearLayout big = new LinearLayout(this);
-        big.setPadding(0, Ui.dp(this, 12), 0, 0);
-        big.addView(card(String.valueOf(s.movies), "películas"), new LinearLayout.LayoutParams(0, -2, 1));
-        big.addView(card(String.valueOf(s.series), "series"), new LinearLayout.LayoutParams(0, -2, 1));
-        big.addView(card(String.valueOf(s.minutes / 60), "horas"), new LinearLayout.LayoutParams(0, -2, 1));
-        body.addView(big);
-        if (s.scored > 0) body.addView(Ui.text(this, "Tu nota promedio: ★ " + String.format(Locale.US, "%.1f", s.scoreSum / s.scored), 14, Ui.SOFT));
-        bars("Tus géneros", top(s.genres, 6));
-        bars("Tus directores", top(s.directors, 5));
-        bars("Cómo te dejaron", top(s.moods, 5));
-        TextView share = Ui.text(this, "Compartir mi resumen " + year, 15, Ui.BG);
+        int all = s.movies + s.series;
+        if (all == 0) { empty("Nada marcado como visto en " + year + "."); return; }
+
+        // the headline
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFF14532D, 0xFF0A1F12});
+        g.setCornerRadius(Ui.dp(this, 22));
+        hero.setBackground(g);
+        hero.setPadding(Ui.dp(this, 20), Ui.dp(this, 18), Ui.dp(this, 20), Ui.dp(this, 18));
+        TextView n = Ui.bold(this, String.valueOf(all), 60);
+        n.setIncludeFontPadding(false);
+        hero.addView(n);
+        hero.addView(Ui.text(this, (all == 1 ? "título visto" : "títulos vistos") + " · " + s.movies + (s.movies == 1 ? " película" : " películas") + " y " + s.series + (s.series == 1 ? " serie" : " series"), 14, 0xFFBBF7D0));
+        LinearLayout facts = new LinearLayout(this);
+        facts.setPadding(0, Ui.dp(this, 18), 0, 0);
+        fact(facts, s.minutes / 60 + " h", s.minutes >= 1440 ? "unos " + Math.round(s.minutes / 1440f) + " días de cine" : "frente a la pantalla");
+        fact(facts, s.scored == 0 ? "–" : "★ " + String.format(Locale.US, "%.1f", s.scoreSum / s.scored).replace('.', ','), "tu nota promedio");
+        int wd = 0;
+        for (int i = 1; i < 7; i++) if (s.week[i] > s.week[wd]) wd = i;
+        fact(facts, new String[]{"Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"}[wd], "tu día de cine");
+        hero.addView(facts);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+        hl.topMargin = Ui.dp(this, 14);
+        body.addView(hero, hl);
+
+        panel("Mes a mes").addView(new Columns(this, s.months, new String[]{"E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"}, Ui.LIVE), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
+        best(s);
+        bars("Tus géneros", top(s.genres, 6), all);
+        if (s.scored > 0) panel("Cómo calificas").addView(new Columns(this, s.scores, new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}, RateSheet.STAR), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
+        moods(top(s.moods, 4));
+        bars("Tus directores", top(s.directors, 5), 0);
+
+        TextView share = Ui.bold(this, "Compartir mi resumen " + year, 15);
+        share.setTextColor(Ui.BG);
         share.setGravity(Gravity.CENTER);
-        share.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 22)));
-        share.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
+        share.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 24)));
         share.setOnClickListener(v -> shareYear(s));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
         lp.topMargin = Ui.dp(this, 24);
         body.addView(share, lp);
     }
 
-    View card(String n, String label) {
+    void fact(LinearLayout r, String n, String label) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER);
-        c.setBackground(Ui.outline(this, 16));
-        c.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 14));
-        TextView t = Ui.bold(this, n, 28);
-        t.setTextColor(Ui.LIVE);
+        TextView t = Ui.bold(this, n, 18);
+        t.setMaxLines(1);
         c.addView(t);
-        c.addView(Ui.text(this, label, 12, Ui.SOFT));
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), Ui.dp(this, 12));
-        wrap.addView(c, new LinearLayout.LayoutParams(-1, -2));
-        return wrap;
+        c.addView(Ui.text(this, label, 11, 0xFFBBF7D0));
+        r.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
-    void bars(String title, List<Map.Entry<String, Integer>> l) {
+    LinearLayout panel(String title) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 18)));
+        c.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 16));
+        TextView t = Ui.bold(this, title, 16);
+        t.setPadding(0, 0, 0, Ui.dp(this, 12));
+        c.addView(t);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Ui.dp(this, 12);
+        body.addView(c, lp);
+        return c;
+    }
+
+    /** Your best of the year, as posters. */
+    void best(Stats s) {
+        List<JSONObject> l = new ArrayList<>();
+        for (JSONObject e : s.best) if (e.optDouble("score") > 0 && l.size() < 10) l.add(e);
         if (l.isEmpty()) return;
-        TextView t = Ui.mono(this, title);
-        t.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 8));
-        body.addView(t);
-        int max = l.get(0).getValue();
+        LinearLayout p = panel("Lo mejor del año");
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = new LinearLayout(this);
+        hs.addView(r);
+        p.addView(hs);
+        for (JSONObject e : l) {
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setGravity(Gravity.CENTER_HORIZONTAL);
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackground(Ui.round(Ui.PANEL, Ui.dp(this, 8)));
+            iv.setClipToOutline(true);
+            iv.setContentDescription(e.optString("title"));
+            c.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 126)));
+            TextView t = Ui.bold(this, "★ " + RateSheet.num(e.optDouble("score")), 13);
+            t.setTextColor(RateSheet.STAR);
+            t.setPadding(0, Ui.dp(this, 6), 0, 0);
+            c.addView(t);
+            c.setOnClickListener(v -> { Ui.lastTap = iv; Ui.ctx = l; Ui.go(this, e); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Ui.dp(this, 10);
+            r.addView(c, lp);
+            imgs.submit(() -> { Bitmap b = Img.get(this, e.optString("poster"), "w342", Ui.dp(this, 84)); h.post(() -> { if (b != null) iv.setImageBitmap(b); }); });
+        }
+    }
+
+    void moods(List<Map.Entry<String, Integer>> l) {
+        if (l.isEmpty()) return;
+        LinearLayout r = new LinearLayout(this);
+        for (Map.Entry<String, Integer> e : l) {
+            String[] p = e.getKey().split(" ", 2);
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setGravity(Gravity.CENTER_HORIZONTAL);
+            c.addView(Ui.text(this, p[0], 30, Ui.FG));
+            c.addView(Ui.bold(this, String.valueOf(e.getValue()), 16));
+            TextView t = Ui.text(this, p.length > 1 ? p[1] : "", 11, Ui.DIM);
+            t.setGravity(Gravity.CENTER);
+            c.addView(t);
+            r.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        panel("Cómo te dejaron").addView(r);
+    }
+
+    /** Name, count and a bar on a track; of = what the whole track means (0: the biggest one). */
+    void bars(String title, List<Map.Entry<String, Integer>> l, int of) {
+        if (l.isEmpty()) return;
+        LinearLayout p = panel(title);
+        int max = of > 0 ? of : l.get(0).getValue();
         for (Map.Entry<String, Integer> e : l) {
             LinearLayout r = new LinearLayout(this);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPadding(0, Ui.dp(this, 3), 0, Ui.dp(this, 3));
-            TextView n = Ui.text(this, e.getKey(), 13, Ui.FG);
+            r.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 5));
+            TextView n = Ui.text(this, e.getKey(), 14, Ui.FG);
             n.setMaxLines(1);
-            r.addView(n, new LinearLayout.LayoutParams(Ui.dp(this, 130), -2));
+            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            r.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
+            r.addView(Ui.text(this, of > 0 ? e.getValue() + " · " + Math.round(100f * e.getValue() / of) + " %" : String.valueOf(e.getValue()), 13, Ui.SOFT));
+            p.addView(r);
+            LinearLayout track = new LinearLayout(this);
+            track.setBackground(Ui.round(Ui.PANEL, Ui.dp(this, 3)));
             View bar = new View(this);
-            bar.setBackground(Ui.round(0xFF166534, Ui.dp(this, 4)));
-            int w = Math.max(Ui.dp(this, 6), (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 210)) * e.getValue() / max);
-            r.addView(bar, new LinearLayout.LayoutParams(w, Ui.dp(this, 10)));
-            TextView c = Ui.text(this, "  " + e.getValue(), 12, Ui.DIM);
-            r.addView(c);
-            body.addView(r);
+            bar.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 3)));
+            track.addView(bar, new LinearLayout.LayoutParams(0, -1, e.getValue()));
+            track.addView(new View(this), new LinearLayout.LayoutParams(0, -1, Math.max(0, max - e.getValue())));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 6));
+            lp.bottomMargin = Ui.dp(this, 6);
+            p.addView(track, lp);
+        }
+    }
+
+    /** Small column chart: a number on each column and its label below; empty ones are just a dot of track. */
+    static final class Columns extends View {
+        final int[] v;
+        final String[] labels;
+        final int color;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Columns(android.content.Context c, int[] v, String[] labels, int color) {
+            super(c);
+            this.v = v;
+            this.labels = labels;
+            this.color = color;
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < v.length; i++) if (v[i] > 0) b.append(labels[i]).append(": ").append(v[i]).append(". ");
+            setContentDescription(b);
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            int max = 1;
+            for (int x : v) max = Math.max(max, x);
+            float cell = getWidth() / (float) v.length, w = Math.min(cell * 0.58f, Ui.dp(getContext(), 22)), text = Ui.dp(getContext(), 11), base = getHeight() - text * 1.9f, room = base - text * 1.7f, r = Ui.dp(getContext(), 4);
+            p.setTextSize(text);
+            p.setTextAlign(Paint.Align.CENTER);
+            for (int i = 0; i < v.length; i++) {
+                float x = cell * (i + 0.5f), hh = v[i] == 0 ? Ui.dp(getContext(), 3) : Math.max(r * 2, room * v[i] / max);
+                p.setColor(v[i] == 0 ? 0xFF2A2A2F : color);
+                c.drawRoundRect(x - w / 2, base - hh, x + w / 2, base, v[i] == 0 ? hh / 2 : r, v[i] == 0 ? hh / 2 : r, p);
+                if (v[i] > 0) { p.setColor(Ui.FG); c.drawText(String.valueOf(v[i]), x, base - hh - text * 0.5f, p); }
+                p.setColor(Ui.DIM);
+                c.drawText(labels[i], x, getHeight() - text * 0.3f, p);
+            }
         }
     }
 
@@ -237,7 +366,7 @@ public class DiaryActivity extends Activity {
             int W = 1080, H = 1920;
             Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(out);
-            c.drawColor(0xFF0B0B0C);
+            c.drawColor(0xFF050506);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             // collage of your best-rated posters
             for (int i = 0; i < Math.min(8, s.best.size()); i++) {
@@ -247,7 +376,7 @@ public class DiaryActivity extends Activity {
                 c.drawBitmap(b, null, new Rect(col * 270, rowi * 405, col * 270 + 270, rowi * 405 + 405), p);
             }
             Paint g = new Paint();
-            g.setShader(new LinearGradient(0, 300, 0, 810, 0x000B0B0C, 0xFF0B0B0C, Shader.TileMode.CLAMP));
+            g.setShader(new LinearGradient(0, 300, 0, 810, 0x00050506, 0xFF050506, Shader.TileMode.CLAMP));
             c.drawRect(0, 300, W, 811, g);
             Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
             t.setColor(0xFF22C55E);

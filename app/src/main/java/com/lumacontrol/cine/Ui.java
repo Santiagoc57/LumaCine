@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 
 /** Shared bits of the dark Paradero-style UI built in code. */
 final class Ui {
-    static final int BG = 0xFF0B0B0C, FG = 0xFFF4F4F5, SOFT = 0xFFD4D4D8, DIM = 0xFFA1A1AA, CARD = 0xFF1C1C1F, LIVE = 0xFF22C55E;
+    static final int BG = 0xFF050506, FG = 0xFFF4F4F5, SOFT = 0xFFD4D4D8, DIM = 0xFFA1A1AA, CARD = 0xFF141417, PANEL = 0xFF1E1E22, LIVE = 0xFF22C55E;
 
     static int dp(Context c, float v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()); }
 
@@ -155,9 +155,30 @@ final class Ui {
         Intent i = new Intent(a, MainActivity.class).putExtra("item", it.toString()).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         View from = lastTap;
         lastTap = null;
-        if (from != null && from.isAttachedToWindow())
-            a.startActivity(i, android.app.ActivityOptions.makeScaleUpAnimation(from, 0, 0, from.getWidth(), from.getHeight()).toBundle());
-        else a.startActivity(i);
+        Hero.next = a instanceof MainActivity ? null : Hero.of(from, Store.key(it));
+        a.startActivity(i);
+        if (Hero.next != null) a.overridePendingTransition(0, 0);
+    }
+
+    /** Same slightly lighter panel behind every dialog. */
+    static void panel(Context c, android.app.Dialog d) {
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(round(PANEL, dp(c, 24)), dp(c, 16)));
+    }
+
+    /** Round glass button, the size of the back arrow in the detail. */
+    static ImageView glassBtn(Context c, int res, String desc, View.OnClickListener l) {
+        ImageView b = new ImageView(c);
+        b.setImageResource(res);
+        b.setColorFilter(0xFFF5F5F4);
+        b.setBackgroundResource(R.drawable.glass);
+        int p = dp(c, 8);
+        b.setPadding(p, p, p, p);
+        b.setContentDescription(desc);
+        b.setOnClickListener(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, 36), dp(c, 36));
+        lp.leftMargin = dp(c, 8);
+        b.setLayoutParams(lp);
+        return b;
     }
 
     /** Horizontal row of posters with title and score; tap opens the detail. */
@@ -184,12 +205,22 @@ final class Ui {
     /** Titles in your TMDB watchlist: they get the red eye everywhere, like the ones in your lists. */
     static final java.util.Set<String> WATCH = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
+    /** What you've already seen (marked here, rated, or in your «vistas» lists): a small check on the poster. */
+    static final java.util.Set<String> SEEN = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    /** Your TMDB favourites. */
+    static final java.util.Set<String> FAV = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    static boolean seen(JSONObject it) { String k = Store.key(it); return SEEN.contains(k) || MINE.containsKey(k) || it.optDouble("mine", 0) > 0; }
+
     /** Last known ratings and watchlist, so the marks show at once when the app opens. */
     static void loadSaved(Context c) {
         try {
             JSONObject m = new JSONObject(Store.s(c, "cache_mine", "{}"));
             for (java.util.Iterator<String> k = m.keys(); k.hasNext(); ) { String x = k.next(); MINE.put(x, m.optDouble(x)); }
             for (String x : Store.s(c, "cache_watch").split(",")) if (!x.isEmpty()) WATCH.add(x);
+            for (String x : Store.s(c, "cache_fav").split(",")) if (!x.isEmpty()) FAV.add(x);
+            for (String p : new String[]{"cache_seen", "seen"}) for (String x : Store.s(c, p).split(",")) if (!x.isEmpty()) SEEN.add(x);
         } catch (Exception ignored) { }
     }
 
@@ -214,6 +245,22 @@ final class Ui {
             for (JSONObject x : Tmdb.pages(c, "acct_watchlist_t", Tmdb.acct(c, "watchlist/tv"), "tv", 500)) WATCH.add(Store.key(x));
         } catch (Exception ignored) { }
         try {
+            for (JSONObject x : Tmdb.pages(c, "acct_favorite_m", Tmdb.acct(c, "favorite/movies"), "movie", 500)) FAV.add(Store.key(x));
+            for (JSONObject x : Tmdb.pages(c, "acct_favorite_t", Tmdb.acct(c, "favorite/tv"), "tv", 500)) FAV.add(Store.key(x));
+            Store.put(c, "cache_fav", android.text.TextUtils.join(",", FAV));
+        } catch (Exception ignored) { }
+        // the «vistas» lists are long: read again twice a day at most
+        try {
+            if (System.currentTimeMillis() - Long.parseLong(Store.s(c, "seen_at", "0")) > 12 * 3600_000L) {
+                Store.put(c, "seen_at", String.valueOf(System.currentTimeMillis()));
+                for (String type : new String[]{"movie", "tv"}) {
+                    String id = Tmdb.seenList(c, type);
+                    if (!id.isEmpty()) for (JSONObject x : Tmdb.listAll(c, id)) SEEN.add(Store.key(x));
+                }
+                Store.put(c, "cache_seen", android.text.TextUtils.join(",", SEEN));
+            }
+        } catch (Exception ignored) { }
+        try {
             Store.put(c, "cache_mine", new JSONObject(new java.util.HashMap<>(MINE)).toString());
             Store.put(c, "cache_watch", android.text.TextUtils.join(",", WATCH));
         } catch (Exception ignored) { }
@@ -232,19 +279,32 @@ final class Ui {
             ImageView eye = new ImageView(a);
             eye.setTag("deco");
             eye.setImageResource(R.drawable.ic_eye_red);
-            eye.setBackground(round(0xCC0B0B0C, dp(a, 12)));
+            eye.setBackground(round(0xCC050506, dp(a, 12)));
             int p = dp(a, 4);
             eye.setPadding(p, p, p, p);
             android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(a, 24), dp(a, 24), Gravity.BOTTOM | Gravity.RIGHT);
             lp.setMargins(0, 0, dp(a, 6), dp(a, 6));
             fr.addView(eye, lp);
         }
+        if (seen(it)) {
+            ImageView ok = new ImageView(a);
+            ok.setTag("deco");
+            ok.setImageResource(R.drawable.ic_check);
+            ok.setColorFilter(LIVE);
+            ok.setContentDescription("Ya vista");
+            ok.setBackground(round(0xCC050506, dp(a, 11)));
+            int p = dp(a, 5);
+            ok.setPadding(p, p, p, p);
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(a, 22), dp(a, 22), Gravity.BOTTOM | Gravity.LEFT);
+            lp.setMargins(dp(a, 6), 0, 0, dp(a, 6));
+            fr.addView(ok, lp);
+        }
     }
 
     static TextView chip(Context a, String s, int color) {
         TextView sc = text(a, s, 11, color);
         sc.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        sc.setBackground(round(0xCC0B0B0C, dp(a, 6)));
+        sc.setBackground(round(0xCC050506, dp(a, 6)));
         sc.setPadding(dp(a, 6), dp(a, 2), dp(a, 6), dp(a, 2));
         return sc;
     }
@@ -306,29 +366,40 @@ final class Ui {
     static android.widget.FrameLayout withNav(Activity a, View content, String current) {
         android.widget.FrameLayout root = new android.widget.FrameLayout(a);
         root.setBackgroundColor(BG);
-        content.setPadding(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(), content.getPaddingBottom() + dp(a, 76));
+        content.setPadding(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(), content.getPaddingBottom() + dp(a, 92));
         if (content instanceof android.view.ViewGroup) ((android.view.ViewGroup) content).setClipToPadding(false);
         root.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        // soft fade so posters don't end abruptly behind the bar
+        View fade = new View(a);
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0xE6050506}));
+        root.addView(fade, new android.widget.FrameLayout.LayoutParams(-1, dp(a, 112), Gravity.BOTTOM));
         LinearLayout bar = new LinearLayout(a);
-        bar.setBackground(round(0xFF19191C, dp(a, 28)));
-        bar.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
+        bar.setBackground(round(PANEL, dp(a, 28)));
+        bar.setPadding(dp(a, 6), dp(a, 5), dp(a, 6), dp(a, 5));
         bar.setElevation(dp(a, 8));
+        java.util.List<View> labels = new java.util.ArrayList<>();
         int[] icons = {R.drawable.ic_home, R.drawable.ic_list, R.drawable.ic_person};
         for (int i : navOrder(a)) {
             final String id = NAV[i][1];
             boolean on = id.equals(current);
             LinearLayout b = new LinearLayout(a);
+            b.setOrientation(LinearLayout.VERTICAL);
             b.setGravity(Gravity.CENTER);
-            b.setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
-            if (on) b.setBackground(round(0xFF14532D, dp(a, 22)));
+            b.setPadding(0, dp(a, 7), 0, dp(a, 7));
+            if (on) b.setBackground(round(0xFF14532D, dp(a, 23)));
             ImageView ic = new ImageView(a);
             ic.setImageResource(icons[i]);
-            ic.setColorFilter(on ? LIVE : 0xFFD4D4D8);
+            ic.setColorFilter(on ? LIVE : SOFT);
             b.addView(ic, new LinearLayout.LayoutParams(dp(a, 22), dp(a, 22)));
+            TextView lab = text(a, NAV[i][0], 11, on ? LIVE : SOFT);
+            lab.setGravity(Gravity.CENTER);
+            lab.setMaxLines(1);
+            lab.setPadding(0, dp(a, 2), 0, 0);
+            b.addView(lab, new LinearLayout.LayoutParams(-1, -2));
+            labels.add(lab);
             b.setContentDescription(NAV[i][0]);
-            b.setOnClickListener(v -> nav(a, id));
+            b.setOnClickListener(v -> { if (on && content instanceof android.widget.ScrollView) ((android.widget.ScrollView) content).smoothScrollTo(0, 0); else nav(a, id); });
             b.setOnLongClickListener(v -> { moveNav(a, id); a.recreate(); return true; });
-            b.setPadding(0, dp(a, 10), 0, dp(a, 10));
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, -2, 1);
             blp.setMargins(dp(a, 4), 0, dp(a, 4), 0);
             bar.addView(b, blp);
@@ -336,7 +407,30 @@ final class Ui {
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         lp.setMargins(dp(a, 16), 0, dp(a, 16), dp(a, 14));
         root.addView(bar, lp);
+        // going down hides the names; going up (or being at the top) brings them back
+        if (content instanceof android.widget.ScrollView) {
+            int[] last = {0};
+            boolean[] shown = {true};
+            content.getViewTreeObserver().addOnScrollChangedListener(() -> {
+                int y = content.getScrollY(), d = y - last[0];
+                boolean want = y < dp(a, 24) || (Math.abs(d) < dp(a, 14) ? shown[0] : d < 0);
+                if (Math.abs(d) >= dp(a, 14) || y < dp(a, 24)) last[0] = y;
+                if (want == shown[0]) return;
+                shown[0] = want;
+                android.transition.TransitionManager.beginDelayedTransition(root, navMove(bar));
+                for (View l : labels) l.setVisibility(want ? View.VISIBLE : View.GONE);
+            });
+        }
         return root;
+    }
+
+    private static android.transition.Transition navMove(View bar) {
+        android.transition.AutoTransition t = new android.transition.AutoTransition();
+        t.setOrdering(android.transition.TransitionSet.ORDERING_TOGETHER);
+        t.setDuration(160);
+        t.addTarget(bar);
+        for (int i = 0; i < ((android.view.ViewGroup) bar).getChildCount(); i++) t.addTarget(((android.view.ViewGroup) bar).getChildAt(i));
+        return t;
     }
 
     /** Bottom bar order (long-press an icon to move it one place left; also in «Personalizar el inicio»). */
@@ -367,7 +461,7 @@ final class Ui {
             default: i = new Intent(a, HomeActivity.class); break;
         }
         a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
-        a.overridePendingTransition(0, 0);
+        a.overridePendingTransition(R.anim.tab_in, R.anim.tab_hold);
     }
 
     static View space(Context c, int dpH) { View v = new View(c); v.setMinimumHeight(dp(c, dpH)); return v; }
@@ -390,14 +484,14 @@ final class Ui {
         x.setOnClickListener(v -> { if (shown[0] != null) shown[0].dismiss(); });
         head.addView(x, new LinearLayout.LayoutParams(dp(a, 36), dp(a, 36)));
         return new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert) {
-            @Override public android.app.AlertDialog show() { shown[0] = super.show(); return shown[0]; }
+            @Override public android.app.AlertDialog show() { shown[0] = super.show(); panel(a, shown[0]); return shown[0]; }
         }.setCustomTitle(head);
     }
 
     /** Outlined container like the reference: dark fill and a thin light border. */
     static android.graphics.drawable.GradientDrawable outline(Context c, int radiusDp) {
-        android.graphics.drawable.GradientDrawable g = round(0xFF18181B, dp(c, radiusDp));
-        g.setStroke(dp(c, 1), 0x33FFFFFF);
+        android.graphics.drawable.GradientDrawable g = round(0xFF111114, dp(c, radiusDp));
+        g.setStroke(dp(c, 1), 0x24FFFFFF);
         return g;
     }
 

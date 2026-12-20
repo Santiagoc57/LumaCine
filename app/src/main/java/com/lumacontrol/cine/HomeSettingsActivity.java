@@ -61,7 +61,7 @@ public class HomeSettingsActivity extends Activity {
         box.addView(rows);
         order = HomeActivity.order(this);
         draw();
-        TextView hint = Ui.text(this, "«Tus listas elegidas»: abre una lista en «Mis listas» y toca «Mostrar en el inicio».", 12, Ui.DIM);
+        TextView hint = Ui.text(this, "«Tus listas elegidas»: abre una lista en «Mis listas» y, en el lápiz, toca «Mostrar en el inicio».", 12, Ui.DIM);
         hint.setPadding(0, Ui.dp(this, 16), 0, 0);
         box.addView(hint);
     }

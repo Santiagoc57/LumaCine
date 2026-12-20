@@ -22,6 +22,17 @@ final class Smart {
 
     static boolean is(String id) { return id != null && id.startsWith("s"); }
 
+    /** What you took out of a smart list doesn't come back when it's refreshed. */
+    static Set<String> hidden(Context c, String id) { return new HashSet<>(java.util.Arrays.asList(Store.s(c, "hide_" + id).split(","))); }
+
+    static void hide(Context c, String id, JSONObject it, boolean on) {
+        Set<String> h = hidden(c, id);
+        h.remove("");
+        if (on ? h.add(Store.key(it)) : h.remove(Store.key(it))) Store.put(c, "hide_" + id, android.text.TextUtils.join(",", h));
+    }
+
+    static int count(Context c, String id) { return Extras.merge(c, id, saved(file(c, id))).size(); }
+
     static void delete(Context c, String id) {
         JSONArray a = all(c), out = new JSONArray();
         for (int i = 0; i < a.length(); i++) if (!id.equals(a.optJSONObject(i).optString("id"))) out.put(a.optJSONObject(i));

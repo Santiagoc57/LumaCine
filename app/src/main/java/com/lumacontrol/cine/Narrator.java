@@ -45,15 +45,15 @@ final class Narrator {
                 + "Sinopsis: " + it.optString("overview");
     }
 
-    static final String TALK = "Eres una amiga colombiana que le recomienda a un amigo ver esta película o serie esta noche. Español de Colombia, natural y tranquilo, para leer en voz alta. "
-            + "En 4 o 5 frases: cuenta solo la premisa inicial y por qué vale la pena (el director, una actuación, el tono, cómo se siente verla). "
+    static final String TALK = "Eres una narradora de cine que invita a ver esta película o serie. Español latino neutro, sin modismos de ningún país, en tono serio, sobrio y cercano, para leer en voz alta. "
+            + "En 4 o 5 frases: presenta solo la premisa inicial y por qué vale la pena (el director, una actuación, el tono, cómo se siente verla), y cierra con una invitación breve y natural a verla. "
             + "PROHIBIDO cualquier spoiler: nada de giros, revelaciones, muertes, quién es el culpable, ni nada que pase después del primer acto. Si dudas, no lo digas. "
             + "Sin listas, sin emojis, sin títulos.";
 
     static String text(Context c, JSONObject it) throws Exception {
-        if (!it.optString("why").isEmpty() && it.optInt("whyV") == 3) return it.optString("why");
+        if (!it.optString("why").isEmpty() && it.optInt("whyV") == 4) return it.optString("why");
         String t = chat(c, TALK, facts(it), false);
-        it.put("why", t).put("whyV", 3);
+        it.put("why", t).put("whyV", 4);
         Store.saveItem(c, it);
         return t;
     }
@@ -63,7 +63,7 @@ final class Narrator {
         return v.isEmpty() || SettingsActivity.OLD.contains(v) ? "coral" : v;
     }
 
-    static final String VOICE_MODEL = "gpt-audio-1.5", LANG = "es-CO";
+    static final String VOICE_MODEL = "gpt-audio-1.5", LANG = "es-419-serio";
 
     static String voiceModel(Context c) {
         String m = Store.s(c, "tts");
@@ -98,7 +98,7 @@ final class Narrator {
         }
         JSONObject body = new JSONObject().put("model", m).put("voice", voice(c))
                 .put("input", text(c, it)).put("response_format", "mp3")
-                .put("speed", 1.2).put("instructions", "Mujer colombiana hablando normal, acento colombiano neutro (bogotano), tono conversacional y relajado, sin dramatizar ni exagerar, ritmo ágil.");
+                .put("speed", 1.2).put("instructions", "Voz femenina, español latino neutro sin acento regional, tono serio, sobrio y elegante, dicción clara, sin dramatizar ni exagerar, ritmo ágil.");
         Store.write(f, Net.req("POST", API + "audio/speech", body.toString(), "Authorization", "Bearer " + key(c)));
         if (f.length() == 0) throw new Exception("No se pudo guardar el audio");
         return f;
@@ -111,7 +111,7 @@ final class Narrator {
                 .put("audio", new JSONObject().put("voice", voice(c)).put("format", "mp3"))
                 .put("messages", new JSONArray()
                         .put(new JSONObject().put("role", "system").put("content", TALK
-                                + " Habla como una mujer colombiana normal, acento bogotano neutro, conversacional y relajada, sin dramatizar ni exagerar. "
+                                + " Habla con voz femenina, español latino neutro sin acento regional, seria, sobria y elegante, con dicción clara, sin dramatizar ni exagerar. "
                                 + "Empieza directo con la recomendación, sin saludar, y no termines con preguntas ni ofreciendo más ayuda."))
                         .put(new JSONObject().put("role", "user").put("content", facts(it))));
         JSONObject r = new JSONObject(Net.post(API + "chat/completions", body.toString(), "Authorization", "Bearer " + key(c)));
@@ -150,7 +150,7 @@ final class Narrator {
         }
         if (in.length() == 0) return false;
         try {
-            String out = chat(c, "Traduce cada reseña al español de Colombia, natural, conservando el tono. Si es muy larga, resúmela en máximo 5 frases. "
+            String out = chat(c, "Traduce cada reseña al español latino neutro, natural, conservando el tono. Si es muy larga, resúmela en máximo 5 frases. "
                     + "Responde solo JSON: {\"t\":[...]} con el mismo número de elementos y en el mismo orden.", in.toString(), true);
             JSONArray t = new JSONObject(out).optJSONArray("t");
             if (t == null) return false;
@@ -180,8 +180,8 @@ final class Narrator {
     }
 
     /** A cinematic cover for a list, from its name (e.g. «WWII» → Second World War), cached in files/cover_<id>.png. */
-    static android.graphics.Bitmap cover(Context c, String name, String id) throws Exception {
-        String theme = chat(c, "Convierte el nombre de una lista de películas en una descripción visual corta (en inglés) para generar su portada. "
+    static android.graphics.Bitmap cover(Context c, String name, String id, String own) throws Exception {
+        String theme = !own.isEmpty() ? own : chat(c, "Convierte el nombre de una lista de películas en una descripción visual corta (en inglés) para generar su portada. "
                 + "Interpreta abreviaturas (WWII = Segunda Guerra Mundial, MCU = Marvel, etc.). Responde solo la descripción, una frase.", name, false);
         String prompt = "Cinematic wide movie-collection cover art, dramatic lighting, rich film colors, no text, no letters, no logos, no real actors' faces: " + theme;
         Exception last = null;
@@ -211,7 +211,8 @@ final class Narrator {
         img.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, bo);
         String b64 = android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
         JSONArray content = new JSONArray()
-                .put(new JSONObject().put("type", "text").put("text", "¿Qué películas o series aparecen en esta imagen? Puede ser un póster, una pantalla, una cartelera, una lista o un chat. "
+                .put(new JSONObject().put("type", "text").put("text", "¿Qué películas o series aparecen en esta imagen? Puede ser un póster, una pantalla, una cartelera, una lista o un chat: usa también el texto que la acompañe (nombre, año, reparto, plataforma). "
+                        + "Incluye solo las que reconozcas con seguridad; si la imagen es de un solo título, devuelve uno solo. "
                         + "Responde solo JSON: {\"items\":[{\"title\":\"título original o en inglés\",\"year\":\"AAAA o vacío\",\"type\":\"movie|tv\"}]}. Si no hay ninguna, items vacío."))
                 .put(new JSONObject().put("type", "image_url").put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + b64)));
         JSONObject body = new JSONObject().put("model", model(c))

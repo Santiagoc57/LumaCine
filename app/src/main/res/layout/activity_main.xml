@@ -5,21 +5,21 @@
             <ImageView android:id="@+id/backdrop" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop"/>
             <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/fade"/>
             <ImageView android:layout_width="match_parent" android:layout_height="110dp" android:scaleType="fitXY" android:src="@drawable/fade_top"/>
-            <ImageView android:id="@+id/top_back" android:layout_width="30dp" android:layout_height="30dp" android:padding="7dp" android:layout_marginLeft="16dp" android:layout_marginTop="16dp" android:background="@drawable/glass" android:src="@drawable/ic_back"/>
+            <ImageView android:id="@+id/top_back" android:contentDescription="Volver" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:layout_marginLeft="16dp" android:layout_marginTop="16dp" android:background="@drawable/glass" android:src="@drawable/ic_back"/>
             <TextView android:id="@+id/label" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="right" android:layout_marginTop="16dp" android:layout_marginRight="10dp">
                 <ImageView android:id="@+id/top_home" android:visibility="gone" android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:src="@drawable/ic_film"/>
                 <ImageView android:id="@+id/top_share" android:layout_width="42dp" android:layout_height="42dp" android:padding="11dp" android:layout_marginRight="10dp" android:background="@drawable/glass" android:src="@drawable/ic_share"/>
-                <ImageView android:id="@+id/top_search" android:layout_width="30dp" android:layout_height="30dp" android:padding="7dp" android:layout_marginRight="6dp" android:background="@drawable/glass" android:src="@drawable/ic_search"/>
+                <ImageView android:id="@+id/b_trailer" android:layout_width="36dp" android:layout_height="36dp" android:padding="11dp" android:layout_marginRight="8dp"
+                    android:background="@drawable/yt_bg" android:src="@drawable/ic_play" android:contentDescription="Tráiler"/>
+                <ImageView android:id="@+id/b_narrate" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:layout_marginRight="8dp"
+                    android:background="@drawable/fab_bg" android:src="@drawable/ic_sparkle" android:contentDescription="¿Por qué verla? (voz)"/>
+                <ImageView android:id="@+id/top_bell" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:layout_marginRight="8dp"
+                    android:background="@drawable/glass" android:src="@drawable/ic_bell" android:contentDescription="Avisarme"/>
+                <ImageView android:id="@+id/top_search" android:contentDescription="Buscar" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:layout_marginRight="6dp" android:background="@drawable/glass" android:src="@drawable/ic_search"/>
                 <ImageView android:id="@+id/settings" android:visibility="gone" android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:src="@drawable/ic_settings"/>
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:orientation="vertical">
-                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="16dp" android:layout_marginBottom="10dp">
-                    <ImageView android:id="@+id/b_narrate" android:layout_width="28dp" android:layout_height="28dp" android:padding="6dp" android:layout_marginRight="10dp"
-                        android:background="@drawable/fab_bg" android:src="@drawable/ic_sparkle" android:contentDescription="Narrar"/>
-                    <ImageView android:id="@+id/b_trailer" android:layout_width="28dp" android:layout_height="28dp" android:padding="8dp"
-                        android:background="@drawable/yt_bg" android:src="@drawable/ic_play" android:contentDescription="Tráiler"/>
-                </LinearLayout>
                 <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingLeft="16dp" android:paddingRight="16dp" android:textColor="@color/fg" android:textSize="32sp"
                 android:fontFamily="sans-serif-medium" android:lineSpacingMultiplier="0.95"/>
             </LinearLayout>
@@ -69,7 +69,7 @@
 <LinearLayout android:id="@+id/fab_menu" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|right"
     android:layout_marginBottom="88dp" android:layout_marginRight="20dp" android:orientation="vertical" android:gravity="right" android:visibility="gone">
         <LinearLayout android:id="@+id/m_remind" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Avisarme el día del estreno" android:textColor="@color/fg" android:textSize="14sp"
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Avisarme…" android:textColor="@color/fg" android:textSize="14sp"
                 android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
             <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_bell" android:layout_marginRight="6dp"/>
         </LinearLayout>

@@ -19,14 +19,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Twice a day: new episodes of your series today, and films from your lists that open in Colombian cinemas today. */
+/** Twice a day: finds new episodes, premieres and arrivals to platforms, and leaves their notice set for your hour (Remind). */
 public class NotifyJob extends JobService {
     static final int JOB = 57;
-    static final String CH = "estrenos";
 
     static void schedule(Context c) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
-        if (!CineWidget.opt(c, "n_notify", true)) { js.cancel(JOB); return; }
         if (js.getPendingJob(JOB) != null) return;
         js.schedule(new JobInfo.Builder(JOB, new ComponentName(c, NotifyJob.class))
                 .setPeriodic(12 * 3600_000L)
@@ -57,28 +55,61 @@ public class NotifyJob extends JobService {
 
     @Override public boolean onStopJob(JobParameters p) { return true; }
 
+    /** Day of the next episode or of the premiere (Colombia first), queueing its notice; null if there's no date yet. */
+    static LocalDate followed(Context c, JSONObject it) {
+        try {
+            if (Pick.tv(it)) {
+                JSONObject ep = Tmdb.nextEpisode(c, it.optInt("id"));
+                if (ep == null) return null;
+                LocalDate d = LocalDate.parse(ep.optString("air_date"));
+                episode(c, it, ep, d);
+                return d;
+            }
+            String when = Tmdb.get(c, "/movie/" + it.optInt("id")).optString("release_date");
+            JSONArray res = Tmdb.get(c, "/movie/" + it.optInt("id") + "/release_dates").optJSONArray("results");
+            for (int i = 0; res != null && i < res.length(); i++) if ("CO".equals(res.getJSONObject(i).optString("iso_3166_1"))) {
+                JSONArray rd = res.getJSONObject(i).optJSONArray("release_dates");
+                if (rd != null && rd.length() > 0) when = rd.getJSONObject(0).optString("release_date").substring(0, 10);
+            }
+            if (when.isEmpty() || "null".equals(when)) return null;
+            LocalDate d = LocalDate.parse(when);
+            Remind.queue(c, "mv" + it.optInt("id"), Remind.PREM, it, "¡Hoy es el estreno!", d);
+            return d;
+        } catch (Exception e) { return null; }
+    }
+
+    private static void episode(Context c, JSONObject s, JSONObject ep, LocalDate day) {
+        Remind.queue(c, "tv" + s.optInt("id"), Remind.EPS, s, "Hoy sale T" + ep.optInt("season_number") + " · E" + ep.optInt("episode_number")
+                + (ep.optString("name").isEmpty() ? "" : ": " + ep.optString("name")), day);
+    }
+
     static void check(Context c) {
-        if (!Tmdb.connected(c) || !CineWidget.opt(c, "n_notify", true)) return;
-        String today = LocalDate.now().toString();
-        Set<String> done = new HashSet<>(java.util.Arrays.asList(Store.s(c, "notified").split(",")));
-        List<String> keep = new ArrayList<>();
-        for (String d : done) if (d.endsWith(today)) keep.add(d);
-        // series
+        if (!Tmdb.connected(c)) return;
+        LocalDate today = LocalDate.now(), soon = today.plusDays(1);
+        // series of your lists: today's and tomorrow's episodes
         Set<Integer> seen = new HashSet<>();
         List<JSONObject> series = new ArrayList<>();
-        for (JSONObject it : Store.list(c)) if (Pick.tv(it)) series.add(it);
-        series.addAll(Tmdb.pages(c, "acct_watchlist_t", Tmdb.acct(c, "watchlist/tv"), "tv", 3));
+        if (CineWidget.opt(c, "n_" + Remind.EPS, true)) {
+            for (JSONObject it : Store.list(c)) if (Pick.tv(it)) series.add(it);
+            series.addAll(Tmdb.pages(c, "acct_watchlist_t", Tmdb.acct(c, "watchlist/tv"), "tv", 3));
+        }
         for (JSONObject s : series) {
             if (!seen.add(s.optInt("id"))) continue;
             JSONObject ep = Tmdb.nextEpisode(c, s.optInt("id"));
-            if (ep == null || !today.equals(ep.optString("air_date"))) continue;
-            String tag = "tv" + s.optInt("id") + "@" + today;
-            if (done.contains(tag)) continue;
-            keep.add(tag);
-            post(c, s, s.optString("title"), "Hoy sale T" + ep.optInt("season_number") + " · E" + ep.optInt("episode_number")
-                    + (ep.optString("name").isEmpty() ? "" : ": " + ep.optString("name")));
+            try { LocalDate d = LocalDate.parse(ep.optString("air_date")); if (!d.isAfter(soon)) episode(c, s, ep, d); } catch (Exception ignored) { }
         }
-        // films opening in Colombia today
+        // the ones you asked to follow
+        for (String k : Store.s(c, "remind").split(",")) {
+            if (k.isEmpty()) continue;
+            try {
+                JSONObject it = new JSONObject(Store.s(c, "remind_" + k, "{}"));
+                if (it.optInt("id") == 0) continue;
+                LocalDate d = followed(c, it);
+                if (!Pick.tv(it) && d != null && d.isBefore(today)) setRemind(c, it, false);
+            } catch (Exception ignored) { }
+        }
+        if (!CineWidget.opt(c, "n_" + Remind.PREM, true)) return;
+        // films of your lists opening in Colombia
         for (JSONObject it : Store.list(c)) {
             if (Pick.tv(it)) continue;
             JSONObject d = it.optJSONObject("details");
@@ -86,33 +117,9 @@ public class NotifyJob extends JobService {
             if (rel == null) continue;
             for (int i = 0; i < rel.length(); i++) {
                 JSONObject r = rel.optJSONObject(i);
-                if (!"CO".equals(r.optString("country")) || !today.equals(r.optString("date"))) continue;
-                String tag = "mv" + it.optInt("id") + "@" + today;
-                if (done.contains(tag)) continue;
-                keep.add(tag);
-                post(c, it, it.optString("title"), "Hoy se estrena en Colombia (" + r.optString("kind").toLowerCase() + ")");
+                if (!"CO".equals(r.optString("country"))) continue;
+                try { LocalDate day = LocalDate.parse(r.optString("date")); if (!day.isAfter(soon)) Remind.queue(c, "mv" + it.optInt("id"), Remind.PREM, it, "Hoy se estrena en Colombia (" + r.optString("kind").toLowerCase() + ")", day); } catch (Exception ignored) { }
             }
-        }
-        // titles you asked to be reminded of: release in Colombia (or worldwide) today, or next episode today
-        for (String k : Store.s(c, "remind").split(",")) {
-            if (k.isEmpty()) continue;
-            try {
-                JSONObject it = new JSONObject(Store.s(c, "remind_" + k, "{}"));
-                String tag = "rm" + k + "@" + today;
-                if (done.contains(tag) || it.optInt("id") == 0) continue;
-                String when = "";
-                if (Pick.tv(it)) { JSONObject ep = Tmdb.nextEpisode(c, it.optInt("id")); if (ep != null) when = ep.optString("air_date"); }
-                else {
-                    JSONObject d = Tmdb.get(c, "/movie/" + it.optInt("id") + "/release_dates");
-                    when = Tmdb.get(c, "/movie/" + it.optInt("id")).optString("release_date");
-                    JSONArray res = d.optJSONArray("results");
-                    for (int i = 0; res != null && i < res.length(); i++) if ("CO".equals(res.getJSONObject(i).optString("iso_3166_1"))) {
-                        JSONArray rd = res.getJSONObject(i).optJSONArray("release_dates");
-                        if (rd != null && rd.length() > 0) when = rd.getJSONObject(0).optString("release_date").substring(0, 10);
-                    }
-                }
-                if (today.equals(when)) { keep.add(tag); post(c, it, it.optString("title"), Pick.tv(it) ? "Hoy sale un capítulo nuevo" : "¡Hoy es el estreno!"); }
-            } catch (Exception ignored) { }
         }
         // pending titles that just arrived on a streaming platform in Colombia (40 per run, rotating)
         List<JSONObject> l = Store.list(c);
@@ -124,21 +131,21 @@ public class NotifyJob extends JobService {
             List<String> now = Tmdb.flatrateNow(c, it);
             String joined = android.text.TextUtils.join("|", now);
             if (!before.isEmpty()) for (String n : now) if (!("|" + before + "|").contains("|" + n + "|") && !"-".equals(n)) {
-                post(c, it, it.optString("title"), "Ya está en " + n);
+                Remind.queue(c, "pv" + Store.key(it), Remind.PREM, it, "Ya está en " + n, today);
                 break;
             }
             Store.put(c, pk, joined.isEmpty() ? "-" : joined);
         }
         if (!l.isEmpty()) Store.put(c, "prov_off", String.valueOf((start + 40) % l.size()));
-        Store.put(c, "notified", android.text.TextUtils.join(",", keep));
     }
 
-    static void post(Context c, JSONObject it, String title, String text) {
+    static void post(Context c, String ch, JSONObject it, String text) {
+        String title = it.optString("title"), name = ch.equals(Remind.PREM) ? "Estrenos" : ch.equals(Remind.EPS) ? "Nuevos episodios" : "Recordatorios";
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CH, "Estrenos y capítulos", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel(ch, name, NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("item", it.toString());
         PendingIntent pi = PendingIntent.getActivity(c, it.optInt("id"), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = new Notification.Builder(c, CH)
+        Notification.Builder b = new Notification.Builder(c, ch)
                 .setSmallIcon(R.drawable.ic_film)
                 .setColor(0xFF22C55E)
                 .setContentTitle(title)

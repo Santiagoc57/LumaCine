@@ -12,7 +12,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,28 +34,47 @@ public class ListsActivity extends Activity {
         setContentView(Ui.withNav(this, sv, "lists"));
     }
 
-    @Override protected void onResume() { super.onResume(); draw(); work.submit(() -> { try { Tmdb.lists(this); h.post(this::draw); } catch (Exception ignored) { } }); }
+    @Override protected void onResume() { super.onResume(); refresh(); }
+
+    String drawn = "";
+
+    /** Draws what's saved at once and again only if TMDB has something different. */
+    void refresh() {
+        draw();
+        if (!work.isShutdown()) work.submit(() -> { try { Tmdb.lists(this); h.post(() -> { if (!Lists.all(this).toString().equals(drawn)) draw(); }); } catch (Exception ignored) { } });
+    }
 
     @Override protected void onDestroy() { work.shutdownNow(); super.onDestroy(); }
 
     void draw() {
         box.removeAllViews();
+        drawn = Lists.all(this).toString();
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(Ui.bold(this, "Mis listas", 26), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView mk = Ui.text(this, "＋ Nueva", 14, Ui.LIVE);
-        mk.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
-        mk.setBackground(Ui.outline(this, 18));
-        mk.setOnClickListener(v -> startActivity(new android.content.Intent(this, LibraryActivity.class).putExtra("create", true)));
-        top.addView(mk);
+        top.addView(Ui.glassBtn(this, R.drawable.ic_settings, "Organizar mis listas", v -> Lists.gear(this, this::refresh)));
         box.addView(top);
-        try {
-            JSONArray a = new JSONArray(Store.s(this, "lists_json", "[]"));
-            for (int i = 0; i < a.length(); i++) box.addView(card(a.getJSONObject(i)));
-            JSONArray sm = Smart.all(this);
-            for (int i = 0; i < sm.length(); i++) box.addView(card(sm.getJSONObject(i)));
-            if (a.length() == 0) box.addView(Ui.text(this, "Aún no hay listas. Crea una con «＋ Nueva».", 14, Ui.SOFT));
-        } catch (Exception ignored) { }
+        for (JSONObject l : Lists.all(this)) box.addView(card(l));
+        FrameLayout plus = new FrameLayout(this);
+        plus.setBackground(Ui.outline(this, 16));
+        plus.setContentDescription("Crear una lista");
+        ImageView p = new ImageView(this);
+        p.setImageResource(R.drawable.ic_plus);
+        p.setColorFilter(Ui.LIVE);
+        plus.addView(p, new FrameLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32), Gravity.CENTER));
+        plus.setOnClickListener(v -> Lists.create(this, () -> { }));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 96));
+        lp.topMargin = Ui.dp(this, 14);
+        box.addView(plus, lp);
+    }
+
+    /** Long-press on a list. */
+    void hold(JSONObject l) {
+        String id = l.optString("id");
+        Ui.dialog(this, l.optString("name")).setItems(new String[]{"Mover hacia arriba", "Eliminar lista"}, (d, w) -> {
+            if (w == 0) { Lists.move(this, id, -1); draw(); }
+            else Lists.delete(this, id, l.optString("name"), this::refresh);
+        }).show();
     }
 
     View card(JSONObject l) {
@@ -68,15 +86,19 @@ public class ListsActivity extends Activity {
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         f.addView(img, new FrameLayout.LayoutParams(-1, -1));
         View shade = new View(this);
-        shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xB30B0B0C, 0x000B0B0C}));
+        shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xB3050506, 0x00050506}));
         f.addView(shade, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 12));
-        t.addView(Ui.bold(this, Smart.is(id) ? name : ListActivity.shown(this, id, name), 20));
-        t.addView(Ui.text(this, Smart.is(id) ? "✨ Lista inteligente" : l.optInt("count") + " títulos", 12, Smart.is(id) ? Ui.LIVE : Ui.SOFT));
+        TextView n = Ui.bold(this, name, 20);
+        n.setMaxLines(2);
+        n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.addView(n);
+        t.addView(Ui.text(this, Lists.titles(l.optInt("count")), 12, Ui.SOFT));
         f.addView(t, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         f.setOnClickListener(v -> startActivity(ListActivity.of(this, name, Smart.is(id) ? "smart" : "list", id, "")));
+        f.setOnLongClickListener(v -> { hold(l); return true; });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 150));
         lp.topMargin = Ui.dp(this, 14);
         f.setLayoutParams(lp);

@@ -40,6 +40,7 @@ final class Extras {
         List<JSONObject> out = of(c, list);
         Set<String> seen = new HashSet<>();
         for (JSONObject x : out) seen.add(Store.key(x));
+        if (Smart.is(list)) seen.addAll(Smart.hidden(c, list));
         for (JSONObject x : l) if (seen.add(Store.key(x))) out.add(x);
         return out;
     }

@@ -5,6 +5,11 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:colorAccent">@color/live</item>
     </style>
+    <!-- see-through while the poster grows into the detail; the page itself is opaque -->
+    <style name="DetailTheme" parent="AppTheme">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
     <style name="SearchTheme" parent="android:Theme.Material.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowCloseOnTouchOutside">true</item>

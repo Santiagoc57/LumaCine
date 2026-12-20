@@ -145,19 +145,22 @@ final class Tmdb {
      * takes it out of the watchlist / lists it came from, and never recommends it again.
      * TMDB's v3 lists only hold movies, so a series is rated and removed from the watchlist only.
      */
-    static String markSeen(Context c, JSONObject it, int score) {
+    static String markSeen(Context c, JSONObject it, double score) {
         String sid = Store.s(c, "session"), acc = Store.s(c, "account"), type = it.optString("type");
         int id = it.optInt("id");
         StringBuilder problems = new StringBuilder();
         try {
-            if (score > 0) { Net.post(url(c, "/" + type + "/" + id + "/rating?session_id=" + sid), new JSONObject().put("value", score).toString()); Ui.MINE.put(Store.key(it), (double) score); it.put("mine", score); ratedChanged(c); }
+            if (score > 0) { Net.post(url(c, "/" + type + "/" + id + "/rating?session_id=" + sid), new JSONObject().put("value", score).toString()); Ui.MINE.put(Store.key(it), score); it.put("mine", score); ratedChanged(c); }
         } catch (Exception e) { problems.append(" calificación"); }
-        String seenList = Store.s(c, "seen_list");
-        if (!seenList.isEmpty() && type.equals("movie")) {
-            try { Net.post(url(c, "/list/" + seenList + "/add_item?session_id=" + sid), new JSONObject().put("media_id", id).toString()); }
-            catch (Exception e) { if (!String.valueOf(e.getMessage()).contains("403")) problems.append(" lista de vistas"); }
-        }
-        JSONArray ls = it.optJSONArray("lists");
+        String seenList = "";
+        try {
+            seenList = seenList(c, type);
+            if (!seenList.isEmpty()) addToList(c, seenList, it);
+        } catch (Exception e) { if (!String.valueOf(e.getMessage()).matches("(?s).*(403|ya estaba).*")) problems.append(" lista de vistas"); }
+        Ui.SEEN.add(Store.key(it));
+        JSONObject known = Store.find(c, Store.key(it));
+        JSONArray ls = (known == null ? it : known).optJSONArray("lists");
+        if (Ui.WATCH.remove(Store.key(it)) && (ls == null || !ls.toString().contains("\"w\""))) try { watchlist(c, it, false); } catch (Exception e) { problems.append(" quitar de Watchlist"); }
         if (ls != null) for (int i = 0; i < ls.length(); i++) {
             String l = ls.optString(i);
             try {
@@ -178,6 +181,41 @@ final class Tmdb {
         Store.saveList(c, keep);
         if (Store.key(it).equals(Store.s(c, "current"))) Store.put(c, "current", "");
         return problems.toString().trim();
+    }
+
+    /** Your «Películas vistas» / «Series vistas» list: the one chosen in Ajustes, else by its name; empty if there's none. */
+    static String seenList(Context c, String type) throws Exception {
+        boolean movie = "movie".equals(type);
+        String pref = movie ? "seen_list" : "seen_list_tv", id = Store.s(c, pref);
+        if (!id.isEmpty()) return id;
+        JSONArray a = new JSONArray(Store.s(c, "lists_json", "[]"));
+        String what = movie ? "peliculas" : "series";
+        for (int pass = 0; pass < 2 && id.isEmpty(); pass++) for (int i = 0; i < a.length(); i++) {
+            JSONObject l = a.getJSONObject(i);
+            String n = Pick.norm(l.optString("name")), own = Pick.norm(Store.s(c, "lname_" + l.optString("id")));
+            if (pass == 0 ? n.contains(what + " vistas") || own.contains(what + " vistas") : movie && n.equals(what)) { id = l.optString("id"); break; }
+        }
+        if (!id.isEmpty()) Store.put(c, pref, id);
+        return id;
+    }
+
+    static void unrate(Context c, JSONObject it) throws Exception {
+        Net.req("DELETE", url(c, "/" + it.optString("type") + "/" + it.optInt("id") + "/rating?session_id=" + Store.s(c, "session")), null);
+        Ui.MINE.remove(Store.key(it));
+        it.remove("mine");
+        ratedChanged(c);
+    }
+
+    /** TMDB answers with an error even when it did delete the list, so it's checked by asking for the list again. */
+    static void deleteList(Context c, String id) throws Exception {
+        if (V4.on(c)) V4.delete(c, id);
+        else try { Net.req("DELETE", url(c, "/list/" + id + "?session_id=" + Store.s(c, "session")), null); }
+        catch (java.io.IOException e) {
+            if (!String.valueOf(e.getMessage()).startsWith("HTTP 5")) throw e;
+            JSONArray now = lists(c);
+            for (int i = 0; i < now.length(); i++) if (id.equals(now.getJSONObject(i).optString("id"))) throw e;
+        }
+        lists(c);
     }
 
     static boolean stale(Context c) {
@@ -340,13 +378,13 @@ final class Tmdb {
     static void addToList(Context c, String list, JSONObject it) throws Exception {
         if ("w".equals(list)) { watchlist(c, it, true); return; }
         if (!Smart.is(list) && Pick.tv(it) && V4.on(c)) { V4.item(c, list, it, true); return; }
-        if (Smart.is(list) || Pick.tv(it)) { Extras.set(c, list, it, true); return; }
+        if (Smart.is(list) || Pick.tv(it)) { Smart.hide(c, list, it, false); Extras.set(c, list, it, true); return; }
         Net.post(url(c, "/list/" + list + "/add_item?session_id=" + Store.s(c, "session")), new JSONObject().put("media_id", it.optInt("id")).toString());
     }
 
     static void removeFromList(Context c, String list, JSONObject it) throws Exception {
         if ("w".equals(list)) { watchlist(c, it, false); return; }
-        if (Smart.is(list) || Extras.has(c, list, it)) { Extras.set(c, list, it, false); return; }
+        if (Smart.is(list) || Extras.has(c, list, it)) { Extras.set(c, list, it, false); if (Smart.is(list)) Smart.hide(c, list, it, true); return; }
         if (Pick.tv(it)) { V4.item(c, list, it, false); return; }
         Net.post(url(c, "/list/" + list + "/remove_item?session_id=" + Store.s(c, "session")), new JSONObject().put("media_id", it.optInt("id")).toString());
     }
@@ -661,6 +699,12 @@ final class Tmdb {
         return byTitle(c, title, year);
     }
 
+    /** Same, but a wrong year (a photo, a guess) doesn't leave you without the title. */
+    static JSONObject findTitle(Context c, String title, String year, String type) {
+        JSONObject it = byTitle(c, title, year, type);
+        return it == null && !year.isEmpty() ? byTitle(c, title, "", type) : it;
+    }
+
     static JSONObject byTitle(Context c, String title, String year) {
         try {
             JSONArray a = get(c, "/search/movie?query=" + Net.enc(title) + (year.isEmpty() ? "" : "&year=" + year)).optJSONArray("results");
@@ -701,6 +745,13 @@ final class Tmdb {
 
     /** Everything on TMDB: films, series and people. */
     /** Worldwide search: movies and series (2 pages each, most popular first) plus people. */
+    /** What people are watching this week, films and series taking turns. */
+    static List<JSONObject> popular(Context c) {
+        List<JSONObject> m = section(c, "popular_m", "/trending/movie/week", "movie"), t = section(c, "popular_t", "/trending/tv/week", "tv"), out = new ArrayList<>();
+        for (int i = 0; i < 12; i++) { if (i < m.size()) out.add(m.get(i)); if (i < t.size()) out.add(t.get(i)); }
+        return out;
+    }
+
     static List<JSONObject> searchAll(Context c, String q) {
         List<JSONObject> titles = new ArrayList<>(), people = new ArrayList<>();
         for (String t : new String[]{"movie", "tv"}) for (int pg = 1; pg <= 2; pg++) {

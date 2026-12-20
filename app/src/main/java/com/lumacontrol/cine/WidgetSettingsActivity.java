@@ -30,34 +30,10 @@ public class WidgetSettingsActivity extends Activity {
         sv.addView(box);
         setContentView(sv);
 
-        box.addView(Ui.backBar(this, "Opciones"));
-        box.addView(section("Copia de seguridad"));
-        box.addView(link("Guardar una copia (listas elegidas, diario, emojis, opciones)", () -> startActivityForResult(
-                new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
-                        .putExtra(Intent.EXTRA_TITLE, "luma-cine-" + java.time.LocalDate.now() + ".json"), 21)));
-        box.addView(link("Restaurar una copia", () -> startActivityForResult(
-                new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 22)));
-        box.addView(Ui.text(this, "Las claves (TMDB, OpenAI, OMDb, RapidAPI) y tu sesión no se guardan en la copia: se vuelven a poner en Ajustes.", 12, Ui.DIM));
-
-        box.addView(section("Acerca de"));
-        box.addView(Ui.text(this, "Luma Cine " + BuildConfig.VERSION_NAME, 14, Ui.FG));
-        box.addView(link("Novedades de esta versión", () -> news(this)));
-        java.io.File crash = new java.io.File(getFilesDir(), "crash.txt");
-        if (crash.exists()) box.addView(link("Enviar el último error", () -> {
-            try {
-                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_SUBJECT, "Error de Luma Cine").putExtra(Intent.EXTRA_TEXT, Store.read(crash)), "Enviar error"));
-            } catch (Exception ignored) { }
-        }));
-
-        box.addView(section("Avisos"));
-        CheckBox notif = check("Avisarme de capítulos nuevos y estrenos en Colombia", "n_notify", true);
-        notif.setOnCheckedChangeListener((x, on) -> { Store.put(this, "n_notify", on ? "1" : "0"); NotifyJob.schedule(this); });
-        box.addView(notif);
-        TextView test = Ui.text(this, "Revisar ahora", 13, Ui.LIVE);
-        test.setPadding(0, Ui.dp(this, 6), 0, 0);
-        test.setOnClickListener(v -> new Thread(() -> NotifyJob.check(getApplicationContext())).start());
-        box.addView(test);
+        String part = getIntent().getStringExtra("part");
+        box.addView(Ui.backBar(this, "data".equals(part) ? "Copia de seguridad" : "help".equals(part) ? "Ayuda" : "Esta noche y widgets"));
+        if ("data".equals(part)) { backup(box); return; }
+        if ("help".equals(part)) { about(box); return; }
         box.addView(section("Para esta noche · entre semana"));
         box.addView(choice("n_week_max", "115", new String[][]{{"0", "Sin límite de duración"}, {"90", "Películas de hasta 1 h 30"}, {"115", "Películas de hasta 2 h"}, {"140", "Películas de hasta 2 h 20"}}));
         box.addView(check("Incluir series entre semana", "n_series_week", true));
@@ -91,6 +67,28 @@ public class WidgetSettingsActivity extends Activity {
         box.addView(done);
     }
 
+    void backup(LinearLayout box) {
+        box.addView(link("Guardar una copia (listas elegidas, diario, emojis, opciones)", () -> startActivityForResult(
+                new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                        .putExtra(Intent.EXTRA_TITLE, "luma-cine-" + java.time.LocalDate.now() + ".json"), 21)));
+        box.addView(link("Restaurar una copia", () -> startActivityForResult(
+                new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 22)));
+        box.addView(Ui.text(this, "Las claves (TMDB, OpenAI, OMDb, RapidAPI) y tu sesión no se guardan en la copia: se vuelven a poner en Ajustes.", 12, Ui.DIM));
+    }
+
+    void about(LinearLayout box) {
+        box.addView(section("Acerca de"));
+        box.addView(Ui.text(this, "Luma Cine " + BuildConfig.VERSION_NAME, 14, Ui.FG));
+        box.addView(link("Novedades de esta versión", () -> news(this)));
+        java.io.File crash = new java.io.File(getFilesDir(), "crash.txt");
+        if (crash.exists()) box.addView(link("Enviar el último error", () -> {
+            try {
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Error de Luma Cine").putExtra(Intent.EXTRA_TEXT, Store.read(crash)), "Enviar error"));
+            } catch (Exception ignored) { }
+        }));
+    }
+
     static final java.util.Set<String> SECRET = new java.util.HashSet<>(java.util.Arrays.asList("tmdb", "openai", "omdb", "rapid", "tmdb4", "v4access", "v4req", "session", "account", "req_token"));
 
     TextView link(String t, Runnable go) {
@@ -100,16 +98,15 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• Más rápida: versión optimizada, tu lista en memoria y cuadrículas que cargan a medida que bajas\n"
-            + "• Listas inteligentes por tema o persona, portada con IA, renombrar y compartir listas\n"
-            + "• Búsqueda que reconoce personas; swipe en la ficha sigue la fila de donde vienes\n"
-            + "• FilmAffinity guardado para siempre y completado de a poco\n"
-            + "• Diario de lo que ves y estadísticas del año, con resumen para compartir\n"
-            + "• Calendario de estrenos y capítulos de tus listas\n"
-            + "• El inicio abre al instante con lo guardado; desliza hacia abajo para actualizar\n"
-            + "• Funciona sin conexión con lo último que cargó\n"
-            + "• Copia de seguridad y envío del último error\n"
-            + "• Las notas de IMDb y Rotten que faltan se vuelven a buscar cada semana";
+    static final String NEWS = "• Mantén presionado un póster para pedir un aviso: hoy, el finde, el día que elijas, el estreno o cada capítulo\n"
+            + "• «¿Qué veo hoy?»: tres opciones según tu tiempo, género y plataformas\n"
+            + "• Calificar con estrellas, de media en media\n"
+            + "• Listas: lápiz para editarlas, tuerca para ordenar, unir y mover títulos\n"
+            + "• Buscar con una foto en un paso, y lo popular al abrir Buscar\n"
+            + "• Un check marca lo que ya viste; cada lista se puede ver en cuadrícula o en filas con sus botones\n"
+            + "• Avisos separados por tipo y a la hora que quieras\n"
+            + "• Negro más profundo, barra con nombres y pósters que se abren desde su sitio\n"
+            + "• Nueva voz: latina neutra y seria";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();

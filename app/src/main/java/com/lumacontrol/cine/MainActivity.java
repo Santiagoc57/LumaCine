@@ -49,6 +49,10 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.activity_main);
+        hero = Hero.next;
+        Hero.next = null;
+        page = (android.widget.FrameLayout) ((android.view.ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
+        if (hero != null) hero.enter(page);
         scroll = findViewById(R.id.scroll);
         backdrop = findViewById(R.id.backdrop);
         title = findViewById(R.id.title);
@@ -73,7 +77,8 @@ public class MainActivity extends Activity {
         findViewById(R.id.fab).setOnClickListener(v -> toggleFab());
         findViewById(R.id.fab_shade).setOnClickListener(v -> toggleFab());
         findViewById(R.id.top_share).setOnClickListener(v -> { if (cur != null) ShareCard.share(this, cur); });
-        findViewById(R.id.m_remind).setOnClickListener(v -> { toggleFab(); if (cur != null) toggleRemind(); });
+        findViewById(R.id.m_remind).setOnClickListener(v -> { toggleFab(); if (cur != null) Remind.ask(this, java.util.Collections.singletonList(cur)); });
+        findViewById(R.id.top_bell).setOnClickListener(v -> { if (cur != null) Remind.ask(this, java.util.Collections.singletonList(cur)); });
         findViewById(R.id.m_pin).setOnClickListener(v -> {
             toggleFab();
             if (cur == null) return;
@@ -118,10 +123,19 @@ public class MainActivity extends Activity {
         search.setOnEditorActionListener((v, id, e) -> { if (id == EditorInfo.IME_ACTION_SEARCH) aiSearch(search.getText().toString()); return true; });
     }
 
+    Hero hero;
+    android.widget.FrameLayout page;
+
+    @Override public void finish() {
+        if (hero != null && cur != null && hero.leave(page, Store.key(cur), () -> { super.finish(); overridePendingTransition(0, 0); })) return;
+        super.finish();
+        overridePendingTransition(0, android.R.anim.fade_out);
+    }
+
     /** Titles of the row/grid this one was opened from (swipe moves through them). */
     List<JSONObject> around;
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (Ui.ctx != null) { around = Ui.ctx; Ui.ctx = null; } }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); Hero.next = null; hero = null; if (Ui.ctx != null) { around = Ui.ctx; Ui.ctx = null; } }
 
     /** Next (dir 1) or previous (-1) title of the row you came from; nothing if there's none. */
     void neighbour(int dir) {
@@ -813,9 +827,9 @@ public class MainActivity extends Activity {
             ((TextView) ((LinearLayout) findViewById(R.id.m_fav)).getChildAt(0)).setText(fav ? "Quitar de favoritos" : "Añadir a favoritos");
             ((TextView) ((LinearLayout) findViewById(R.id.m_watch)).getChildAt(0)).setText(wl ? "Quitar de la watchlist" : "Añadir a la watchlist");
             boolean seen = state != null && state.opt("rated") instanceof JSONObject;
-            boolean rem = cur != null && NotifyJob.reminded(this, cur);
+            boolean rem = cur != null && Remind.any(this, cur);
             boolean pin = cur != null && Store.key(cur).equals(Store.s(this, "w_pinned"));
-            ((TextView) ((LinearLayout) findViewById(R.id.m_remind)).getChildAt(0)).setText(rem ? "Quitar aviso del estreno" : "Avisarme el día del estreno");
+            ((TextView) ((LinearLayout) findViewById(R.id.m_remind)).getChildAt(0)).setText(rem ? "Cambiar o quitar el aviso" : "Avisarme…");
             mark(R.id.m_fav, fav); mark(R.id.m_watch, wl); mark(R.id.m_seen, seen); mark(R.id.m_remind, rem); mark(R.id.m_pin, pin);
         }
     }
@@ -824,15 +838,7 @@ public class MainActivity extends Activity {
     void mark(int id, boolean on) {
         ImageView i = (ImageView) ((LinearLayout) findViewById(id)).getChildAt(1);
         i.setBackgroundTintList(on ? android.content.res.ColorStateList.valueOf(Ui.LIVE) : null);
-        if (on) i.setColorFilter(0xFF0B0B0C); else i.clearColorFilter();
-    }
-
-    void toggleRemind() {
-        boolean on = NotifyJob.reminded(this, cur);
-        NotifyJob.setRemind(this, cur, !on);
-        if (!on) NotifyJob.schedule(this);
-        String date = cur.optJSONObject("details") == null ? "" : cur.optJSONObject("details").optString("release");
-        android.widget.Toast.makeText(this, on ? "Aviso quitado" : "Te aviso el día del estreno" + (date.isEmpty() ? "" : " (" + date + ")"), android.widget.Toast.LENGTH_SHORT).show();
+        if (on) i.setColorFilter(0xFF050506); else i.clearColorFilter();
     }
 
     void toggleFlag(boolean favorite) {
@@ -849,21 +855,7 @@ public class MainActivity extends Activity {
     }
 
     void pickList(JSONObject item) {
-        org.json.JSONArray a;
-        try { a = new org.json.JSONArray(Store.s(this, "lists_json", "[]")); } catch (Exception e) { a = new org.json.JSONArray(); }
-        if (a.length() == 0) { status.setText("No tienes listas en TMDB."); return; }
-        String[] names = new String[a.length()], ids = new String[a.length()];
-        for (int i = 0; i < a.length(); i++) { names[i] = a.optJSONObject(i).optString("name"); ids[i] = a.optJSONObject(i).optString("id"); }
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Añadir a…")
-                .setItems(names, (dl, which) -> work.submit(() -> {
-                    try {
-                        Tmdb.addToList(this, ids[which], item);
-                        h.post(() -> status.setText("Añadida a «" + names[which] + "»."));
-                    } catch (Exception e) {
-                        h.post(() -> status.setText("No se pudo (¿ya estaba?): " + e.getMessage()));
-                    }
-                })).show();
+        Lists.pick(this, "Añadir a…", new java.util.HashSet<>(), l -> Lists.run(this, java.util.Collections.singletonList(item), "", l, false, () -> { }));
     }
 
     void loadState(JSONObject item) {
@@ -891,7 +883,7 @@ public class MainActivity extends Activity {
             TextView t = (TextView) chips.getChildAt(i);
             boolean on = chip.equals(t.getTag());
             t.setBackgroundResource(on ? R.drawable.pill_on : R.drawable.pill);
-            t.setTextColor(on ? 0xFF0B0B0C : 0xFFF4F4F5);
+            t.setTextColor(on ? 0xFF050506 : 0xFFF4F4F5);
         }
         List<JSONObject> l = Pick.explore(this);
         gridLabel.setText((Math.min(9, l.size()) + " de " + l.size() + (q.isEmpty() ? "" : " · " + q)).toUpperCase());
@@ -973,7 +965,7 @@ public class MainActivity extends Activity {
         if (tts != null) { tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cine"); return; }
         tts = new TextToSpeech(this, st -> {
             if (st != TextToSpeech.SUCCESS) { stopVoice(); return; }
-            tts.setLanguage(new Locale("es", "CO"));
+            tts.setLanguage(new Locale("es", "US"));
             tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cine");
         });
     }
@@ -981,36 +973,37 @@ public class MainActivity extends Activity {
     void askSeen() {
         if (cur == null) return;
         final JSONObject item = cur;
-        String[] opts = {"10 · Obra maestra", "9", "8", "7", "6", "5", "4", "3", "2", "1", "Sin calificar"};
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Ya vi «" + item.optString("title") + "». ¿Qué nota le das?")
-                .setItems(opts, (d, which) -> {
-                    int score = which == 10 ? 0 : 10 - which;
-                    askMood(item);
-                    status.setText("Guardando en TMDB…");
-                    stopVoice();
-                    work.submit(() -> {
-                        String p = Tmdb.markSeen(this, item, score);
-                        h.post(() -> {
-                            status.setText(p.isEmpty() ? "Listo: «" + item.optString("title") + "» pasó a vistas" + (score > 0 ? " con " + score : "") + "."
-                                    : "Guardado, pero falló:" + " " + p);
-                            // stay on the film you just rated
-                            if (item == cur) { show(); extra.submit(() -> loadState(item)); }
-                            renderGrid();
-                        });
-                        CineWidget.refresh(this);
-                    });
-                })
-                .setNegativeButton("Cancelar", null)
-                .show();
+        JSONObject r = state == null ? null : state.optJSONObject("rated");
+        Double known = Ui.MINE.get(Store.key(item));
+        double now = r != null ? r.optDouble("value", 0) : known == null ? 0 : known;
+        RateSheet.show(this, item.optString("title"), now, score -> {
+            askMood(item);
+            status.setText("Guardando en TMDB…");
+            stopVoice();
+            work.submit(() -> {
+                String p = Tmdb.markSeen(this, item, score);
+                h.post(() -> {
+                    status.setText(p.isEmpty() ? "Listo: «" + item.optString("title") + "» pasó a vistas" + (score > 0 ? " con " + RateSheet.num(score) : "") + "."
+                            : "Guardado, pero falló:" + " " + p);
+                    // stay on the film you just rated
+                    if (item == cur) { show(); extra.submit(() -> loadState(item)); }
+                    renderGrid();
+                });
+                CineWidget.refresh(this);
+            });
+        }, () -> work.submit(() -> {
+            String msg = "Valoración eliminada.";
+            try { Tmdb.unrate(this, item); } catch (Exception e) { msg = "No se pudo eliminar: " + e.getMessage(); }
+            String m = msg;
+            h.post(() -> { status.setText(m); android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_SHORT).show(); if (item == cur) extra.submit(() -> loadState(item)); });
+        }));
     }
 
     static final String[] MOODS = {"❤️ La amé", "😂 Divertida", "🤯 Wow", "😢 Triste", "😱 Tensa", "🤔 Me dejó pensando", "😌 Reconfortante", "😐 Indiferente", "🥱 Aburrida"};
 
     /** Like Cinematics' private notes: how the film made you feel, kept on the phone. */
     void askMood(JSONObject item) {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("¿Cómo te hizo sentir?")
+        Ui.dialog(this, "¿Cómo te hizo sentir?")
                 .setItems(MOODS, (d, w) -> Store.setMood(this, item, MOODS[w]))
                 .setNegativeButton("Omitir", null)
                 .show();
