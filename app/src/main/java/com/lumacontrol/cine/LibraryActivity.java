@@ -139,7 +139,7 @@ public class LibraryActivity extends Activity {
         l.add(new Opt(R.drawable.ic_library, a, "Estadísticas y resumen del año", "", "graficas horas promedio total generos", true, () -> startActivity(new Intent(this, DiaryActivity.class).putExtra("stats", true))));
         l.add(new Opt(R.drawable.ic_list, a, "Mis listas", "", "playlist crear ordenar eliminar borrar renombrar", false, to(ListsActivity.class, null, null)));
 
-        List<String> plat = Plat.mine(this);
+        java.util.Set<String> plat = Plat.mine(this);
         l.add(new Opt(R.drawable.ic_home, p, "Personalizar el inicio", "Secciones, tamaño y barra de abajo", "filas orden ocultar", true, to(H, null, null)));
         l.add(new Opt(R.drawable.ic_home, p, "Tamaño de los pósters", "", "diseño grandes pequeños tarjetas", false, to(H, null, "Diseño de las filas")));
         l.add(new Opt(R.drawable.ic_home, p, "Barra de abajo", "", "menu iconos navegacion", false, to(H, null, "Barra de abajo")));
