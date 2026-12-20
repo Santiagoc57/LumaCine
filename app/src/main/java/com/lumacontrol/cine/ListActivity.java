@@ -42,7 +42,7 @@ public class ListActivity extends Activity {
     static final String[] GNAME = {"Acción", "Aventura", "Animación", "Comedia", "Crimen", "Documental", "Drama", "Familia", "Fantasía", "Historia", "Terror", "Música", "Misterio", "Romance", "Ciencia ficción", "Suspenso", "Bélica", "Western"};
     static final String[] FILTERS = {"Todo", "Películas", "Series", "Documentales", "Animación"};
     TextView count;
-    LinearLayout sorts;
+    LinearLayout sorts, loneFilter;
     int cols = 3; boolean peopleTab = false; TextView sortLabel; EditText qField;
     List<JSONObject> items = new ArrayList<>();
     int sort = 0, gen = 0;
@@ -162,6 +162,8 @@ public class ListActivity extends Activity {
             });
             crow.addView(vw, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
         }
+        loneFilter = new LinearLayout(this);
+        crow.addView(loneFilter);
         box.addView(crow);
         if (search) {
             // no empty gap when there's nothing to say
@@ -457,22 +459,22 @@ public class ListActivity extends Activity {
             for (int i : cats) segItem(seg, cats.length > 3 && i == 3 ? "Docs" : FILTERS[i], filter == i, () -> { filter = i; render(); });
         }
         if (!search && items.isEmpty()) seg.setVisibility(View.INVISIBLE);
-        if (!search && cats.length == 1) {
-            ((TextView) seg.getChildAt(0)).setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
-            seg.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(-2, -1));
-            sorts.addView(seg, new LinearLayout.LayoutParams(-2, Ui.dp(this, 46)));
-            sorts.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        } else sorts.addView(seg, new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1));
+        // a single kind needs no tabs: the filter goes down to the count's line
+        boolean one = !search && cats.length == 1 && loneFilter != null;
+        ((View) sorts.getParent()).setVisibility(one ? View.GONE : View.VISIBLE);
+        if (loneFilter != null) { loneFilter.removeAllViews(); loneFilter.setVisibility(one ? View.VISIBLE : View.GONE); }
+        if (!one) sorts.addView(seg, new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1));
         if (search) { if (sortLabel != null) sortLabel.setText(""); return; }
         LinearLayout tools = new LinearLayout(this);
         tools.setGravity(Gravity.CENTER_VERTICAL);
-        tools.setBackground(Ui.outline(this, 23));
+        if (!one) tools.setBackground(Ui.outline(this, 23));
         tools.setGravity(Gravity.CENTER);
         boolean active = !genres.isEmpty() || person > 0 || !Store.s(this, catKey()).isEmpty();
         tools.addView(icon(R.drawable.ic_filter, active, v -> filterSheet()));
+        if (one) loneFilter.addView(tools, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
         tl.leftMargin = Ui.dp(this, 10);
-        sorts.addView(tools, tl);
+        if (!one) sorts.addView(tools, tl);
         if (sortLabel != null) sortLabel.setText((discover() ? DSORT[dsort] : sort < 0 ? "Relevancia" : SORTS[sort]) + "  ↓");
     }
 
