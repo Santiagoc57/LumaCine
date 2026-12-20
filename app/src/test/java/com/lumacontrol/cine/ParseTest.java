@@ -74,4 +74,8 @@ public class ParseTest {
         assertEquals(0.5, Taste.weight(3, 1), 0.001);
         assertEquals(true, Taste.weight(20, 20) > Taste.weight(2, 2));
     }
+
+    @Test public void mixedRowTakesTurns() {
+        assertEquals(Arrays.asList("p1", "s1", "d1", "p2", "p3"), HomeActivity.mix(Arrays.asList(Arrays.asList("p1", "p2", "p3"), Arrays.asList("s1"), Arrays.asList("d1", "p1"))));
+    }
 }

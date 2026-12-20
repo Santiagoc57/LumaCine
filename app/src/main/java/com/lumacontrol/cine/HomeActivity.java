@@ -73,11 +73,11 @@ public class HomeActivity extends Activity {
     static final String[][] SECTIONS = {
             {"top", "Top estrenos en el mundo"}, {"ask", "¿Qué quieres ver? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
             {"pending", "Pendientes por ver"}, {"foryou", "Para ti"}, {"cines", "En cines en Colombia"}, {"soon", "Próximamente en cines"},
-            {"newplat", "Nuevo en plataformas"}, {"rated", "Las que calificaste"},
+            {"newplat", "Estrenos"}, {"rated", "Las que calificaste"},
             {"bestmv", "Lo mejor"},
             {"box", "Éxitos de taquilla del año"}, {"month", "Lo más visto del mes"}};
 
-    /** Once: the old separate rows (series, documentaries) now live inside «Nuevo en plataformas» and «Lo mejor»; they stay visible if any of them was, where the first one stood. */
+    /** Once: the old separate rows (series, documentaries) now live inside «Estrenos» and «Lo mejor»; they stay visible if any of them was, where the first one stood. */
     static String[] merged(String order, String hidden) {
         List<String> o = new ArrayList<>(java.util.Arrays.asList(order.split(","))), hid = new ArrayList<>(java.util.Arrays.asList(hidden.split(",")));
         for (String[] g : new String[][]{{"newplat", "newtv"}, {"bestmv", "docs", "besttv"}}) {
@@ -159,7 +159,7 @@ public class HomeActivity extends Activity {
             case "soon": sec("Próximamente en cines", "/movie/upcoming?region=" + region, "movie"); break;
             case "newplat": {
                 String plat = "watch_region=" + region + "&with_watch_monetization_types=flatrate" + Plat.filter(this) + "&sort_by=popularity.desc", since = LocalDate.now().minusDays(240).toString(), year = LocalDate.now().minusDays(365).toString();
-                multi("Nuevo en plataformas", new String[][]{
+                multi("Estrenos", new String[][]{
                         {"Películas", "/discover/movie?" + plat + "&primary_release_date.gte=" + since + "&primary_release_date.lte=" + today, "movie"},
                         {"Series", "/discover/tv?" + plat + "&first_air_date.gte=" + year, "tv"},
                         {"Documentales", "/discover/movie?with_genres=99&" + plat + "&primary_release_date.gte=" + year + "&primary_release_date.lte=" + today, "movie"}});
@@ -187,57 +187,37 @@ public class HomeActivity extends Activity {
         row(name, null, () -> Tmdb.section(this, "s" + Integer.toHexString(path.hashCode()), path, type), ListActivity.of(this, name, "section", path, type));
     }
 
-    /** One row with its own tabs (films, series, documentaries): {tab, TMDB path, type}. «Ver todo» keeps the same tabs. */
+    /** One row mixing films, series and documentaries: {tab, TMDB path, type}. The tabs are only inside «Ver todo». */
     void multi(String name, String[][] tabs) {
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
         sec.setVisibility(View.GONE);
         box.addView(sec);
-        int[] cur = {Math.min(tabs.length - 1, Pick.ipref(this, "tab_" + name, 0))};
         String[] flat = new String[tabs.length];
         for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
-        Intent more = ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat);
-        header(sec, name, more, () -> more.putExtra("tab", cur[0]).putExtra("path", tabs[cur[0]][1]).putExtra("type", tabs[cur[0]][2]));
-        LinearLayout seg = new LinearLayout(this);
-        seg.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 12));
-        sec.addView(seg);
-        FrameLayout row = new FrameLayout(this);
-        sec.addView(row);
-        Runnable[] load = {null}, chips = {null};
-        chips[0] = () -> {
-            seg.removeAllViews();
-            for (int i = 0; i < tabs.length; i++) {
-                int k = i;
-                TextView t = Ui.text(this, tabs[i][0], 13, i == cur[0] ? 0xFFFFFFFF : Ui.SOFT);
-                t.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
-                t.setBackground(Ui.round(i == cur[0] ? 0xFF166534 : Ui.CARD, Ui.dp(this, 18)));
-                t.setOnClickListener(v -> { if (cur[0] == k) return; cur[0] = k; Store.put(this, "tab_" + name, String.valueOf(k)); chips[0].run(); load[0].run(); });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-                lp.rightMargin = Ui.dp(this, 8);
-                seg.addView(t, lp);
-            }
-        };
-        load[0] = () -> {
-            int k = cur[0];
-            work.submit(() -> {
-                List<JSONObject> l = Tmdb.section(this, "s" + Integer.toHexString(tabs[k][1].hashCode()), tabs[k][1], tabs[k][2]), sorted = applySort(this, name, l, false);
-                h.post(() -> {
-                    if (cur[0] != k || isDestroyed()) return;
-                    row.removeAllViews();
-                    if (sorted.isEmpty()) {
-                        if (sec.getVisibility() == View.GONE && !l.isEmpty()) sec.setVisibility(View.VISIBLE);
-                        TextView none = Ui.text(this, "Nada por ahora", 13, Ui.DIM);
-                        none.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), 0, Ui.dp(this, 8));
-                        row.addView(none);
-                        return;
-                    }
-                    row.addView(posters(sorted));
-                    sec.setVisibility(View.VISIBLE);
-                });
+        header(sec, name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat));
+        work.submit(() -> {
+            List<List<JSONObject>> all = new ArrayList<>();
+            for (String[] t : tabs) all.add(Tmdb.section(this, "s" + Integer.toHexString(t[1].hashCode()), t[1], t[2]));
+            List<JSONObject> one = mix(all);
+            java.util.Set<String> keys = new java.util.HashSet<>();
+            one.removeIf(x -> !keys.add(Store.key(x)));
+            List<JSONObject> l = applySort(this, name, one);
+            h.post(() -> {
+                if (isDestroyed() || l.isEmpty()) return;
+                sec.addView(posters(l));
+                sec.setVisibility(View.VISIBLE);
             });
-        };
-        chips[0].run();
-        load[0].run();
+        });
+    }
+
+    /** One of each in turn, without repeats. */
+    static <T> List<T> mix(List<List<T>> all) {
+        java.util.Set<T> out = new java.util.LinkedHashSet<>();
+        int n = 0;
+        for (List<T> l : all) n = Math.max(n, l.size());
+        for (int i = 0; i < n; i++) for (List<T> l : all) if (i < l.size()) out.add(l.get(i));
+        return new ArrayList<>(out);
     }
 
     View posters(List<JSONObject> l) {
@@ -414,13 +394,11 @@ public class HomeActivity extends Activity {
         return types.contains("Películas") && !tv && !doc && !ani;
     }
 
-    static List<JSONObject> applySort(android.content.Context c, String name, List<JSONObject> in) { return applySort(c, name, in, true); }
-
-    static List<JSONObject> applySort(android.content.Context c, String name, List<JSONObject> in, boolean byType) {
+    static List<JSONObject> applySort(android.content.Context c, String name, List<JSONObject> in) {
         List<JSONObject> l = new ArrayList<>();
         String types = Store.s(c, "rowtypes_" + name), gen = Store.s(c, "rowgen_" + name);
         for (JSONObject x : in) {
-            if (byType && !typeOk(x, types)) continue;
+            if (!typeOk(x, types)) continue;
             if (!gen.isEmpty()) { boolean any = false; for (String g : gen.split(",")) if (!g.isEmpty() && Pick.has(x, Integer.parseInt(g))) any = true; if (!any) continue; }
             l.add(x);
         }
@@ -501,9 +479,7 @@ public class HomeActivity extends Activity {
         return c;
     }
 
-    void header(LinearLayout sec, String name, Intent more) { header(sec, name, more, () -> { }); }
-
-    void header(LinearLayout sec, String name, Intent more, Runnable before) {
+    void header(LinearLayout sec, String name, Intent more) {
         LinearLayout hd = new LinearLayout(this);
         hd.setGravity(Gravity.CENTER_VERTICAL);
         hd.setPadding(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), Ui.dp(this, 10));
@@ -518,7 +494,7 @@ public class HomeActivity extends Activity {
         if (more != null) {
             TextView all = Ui.text(this, "Para esta noche".equals(name) ? "¿Qué veo hoy? ›" : "Ver todo ›", 13, Ui.LIVE);
             hd.addView(all);
-            all.setOnClickListener(v -> { before.run(); startActivity(more); });
+            all.setOnClickListener(v -> startActivity(more));
         }
         sec.addView(hd);
     }
