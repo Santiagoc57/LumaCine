@@ -61,6 +61,47 @@ final class V4 {
                 n++;
             } catch (Exception ignored) { }
         }
+        // and what you took out here while TMDB didn't allow it
+        for (String k : Store.p(c).getAll().keySet()) if (k.startsWith("hide_") && !Smart.is(k.substring(5))) for (String x : Store.s(c, k).split(",")) try {
+            if (!x.startsWith("tv:")) continue;
+            JSONObject it = new JSONObject().put("type", "tv").put("id", Integer.parseInt(x.substring(3)));
+            item(c, k.substring(5), it, false);
+            Smart.hide(c, k.substring(5), it, false);
+            n++;
+        } catch (Exception ignored) { }
         return n;
+    }
+
+    /** When you scored each title ("movie:550" → "2024-03-01"). Only this API tells. The first time reads everything; then, just what's new. */
+    static synchronized JSONObject ratedDates(Context c) {
+        java.io.File f = new java.io.File(c.getFilesDir(), "rated_at.json");
+        JSONObject m;
+        try { m = new JSONObject(Store.read(f)); } catch (Exception e) { m = new JSONObject(); }
+        String who = who(Store.s(c, "v4access"));
+        if (!on(c) || who.isEmpty()) return m;
+        for (String type : new String[]{"movie", "tv"}) try {
+            boolean whole = m.optBoolean("whole_" + type);
+            for (int p = 1, pages = 1; p <= pages; p++) {
+                JSONObject r = new JSONObject(new String(Net.req("GET", API + "/account/" + who + "/" + type + "/rated?sort_by=created_at.desc&page=" + p, null, "Authorization", "Bearer " + Store.s(c, "v4access")), "UTF-8"));
+                pages = r.optInt("total_pages", 1);
+                JSONArray a = r.getJSONArray("results");
+                boolean news = false;
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject x = a.getJSONObject(i), ar = x.optJSONObject("account_rating");
+                    if (ar == null || ar.optString("created_at").length() < 10) continue;
+                    String k = type + ":" + x.optInt("id"), d = ar.optString("created_at").substring(0, 10);
+                    if (!d.equals(m.optString(k))) { m.put(k, d); news = true; }
+                }
+                if (whole && !news) break;
+            }
+            m.put("whole_" + type, true);
+        } catch (Exception ignored) { }
+        Store.write(f, m.toString());
+        return m;
+    }
+
+    /** Your id in the newer API is written inside the permission itself. */
+    static String who(String token) {
+        try { return new JSONObject(new String(java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]), "UTF-8")).optString("sub"); } catch (Exception e) { return ""; }
     }
 }

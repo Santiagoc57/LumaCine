@@ -24,7 +24,7 @@ final class RateSheet {
     /** Where you touch → stars, in halves, never less than half. */
     static double at(float x, float width) { return Math.max(0.5, Math.min(10, Math.ceil(x / width * 20) / 2)); }
 
-    static String num(double v) { return v == Math.floor(v) ? String.valueOf((int) v) : String.valueOf(v); }
+    static String num(double v) { return Ui.num(v); }
 
     static void show(Activity a, String title, double now, Save save, Runnable remove) {
         Dialog d = new Dialog(a, android.R.style.Theme_DeviceDefault_Dialog);

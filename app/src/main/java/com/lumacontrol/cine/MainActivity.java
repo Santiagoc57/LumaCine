@@ -91,8 +91,7 @@ public class MainActivity extends Activity {
         });
         findViewById(R.id.m_share).setOnClickListener(v -> { toggleFab(); if (cur != null) ShareCard.share(this, cur); });
         findViewById(R.id.m_list).setOnClickListener(v -> { toggleFab(); if (cur != null) pickList(cur); });
-        findViewById(R.id.m_fav).setOnClickListener(v -> { toggleFab(); toggleFlag(true); });
-        findViewById(R.id.m_watch).setOnClickListener(v -> { toggleFab(); toggleFlag(false); });
+        findViewById(R.id.m_watch).setOnClickListener(v -> { toggleFab(); toggleWatch(); });
         findViewById(R.id.m_seen).setOnClickListener(v -> { toggleFab(); askSeen(); });
         findViewById(R.id.top_home).setOnClickListener(v -> startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
         findViewById(R.id.tab_info).setOnClickListener(v -> tab(true));
@@ -111,6 +110,24 @@ public class MainActivity extends Activity {
         });
         ((View) backdrop.getParent()).setOnTouchListener((v, e) -> gd.onTouchEvent(e));
         bNarrate.setOnClickListener(v -> narrate());
+        // the message line only takes room when it says something
+        status.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
+            public void onTextChanged(CharSequence s, int a, int c, int d) { }
+            public void afterTextChanged(Editable s) { status.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE); }
+        });
+        // «+» steps aside going down, so it never covers the last row, and returns going up
+        View fab = findViewById(R.id.fab);
+        int[] lastY = {0};
+        boolean[] away = {false};
+        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            if (Math.abs(y - lastY[0]) < dp(12) && y > dp(24)) return;
+            boolean go = y > lastY[0] && y > dp(24);
+            lastY[0] = y;
+            if (go == away[0] || findViewById(R.id.fab_menu).getVisibility() == View.VISIBLE) return;
+            away[0] = go;
+            fab.animate().translationY(go ? dp(96) : 0).setDuration(180).start();
+        });
         around = Ui.ctx;
         Ui.ctx = null;
         findViewById(R.id.top_share).setVisibility(View.GONE);
@@ -272,13 +289,15 @@ public class MainActivity extends Activity {
         String mine = "—";
         if (state != null && state.optInt("id") == cur.optInt("id")) {
             Object rated = state.opt("rated");
-            if (rated instanceof JSONObject) mine = String.valueOf(((JSONObject) rated).optDouble("value")).replace(".0", "").replace('.', ',');
+            if (rated instanceof JSONObject) mine = String.valueOf(((JSONObject) rated).optDouble("value")).replace(".0", "");
         }
         double tv = cur.optDouble("tmdbVote", 0);
-        String[] vals = {mine, tv > 0 ? String.format(java.util.Locale.ROOT, "%.1f", tv).replace('.', ',') : "—", r[0], r[1], r[2], r[3]};
+        String[] vals = {mine, tv > 0 ? Ui.num(tv) : "—", r[0], r[1], r[2], r[3]};
         String[] kinds = {"mine", "tmdb", "imdb", "rt", "meta", "fa"};
         for (int i = 0; i < vals.length; i++)
         {
+            // no FilmAffinity score: no empty icon
+            if (kinds[i].equals("fa") && vals[i].equals("—")) continue;
             LinearLayout col = Ui.rating(this, kinds[i], vals[i]);
             if (i == 0) {
                 String mood = Store.mood(this, cur);
@@ -590,9 +609,12 @@ public class MainActivity extends Activity {
             hs.setHorizontalScrollBarEnabled(false);
             LinearLayout row = new LinearLayout(this);
             hs.addView(row);
+            java.util.Set<String> my = Plat.mine(this);
+            int[] at = {0};
             for (int i = 0; i < prov.length(); i++) {
                 JSONObject x = prov.optJSONObject(i);
                 if (x.optString("name").toLowerCase().contains("channel")) continue;
+                boolean own = my.contains(Plat.clean(x.optString("name")));
                 LinearLayout col = new LinearLayout(this);
                 col.setOrientation(LinearLayout.VERTICAL);
                 col.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -602,10 +624,10 @@ public class MainActivity extends Activity {
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 col.addView(iv, new LinearLayout.LayoutParams(dp(52), dp(52)));
                 boolean inc = "incluida".equals(x.optString("kind"));
-                TextView k = Ui.text(this, inc ? "" : x.optString("kind"), 10, Ui.DIM);
+                TextView k = Ui.text(this, own ? "La tienes" : inc ? "" : x.optString("kind"), 10, own ? Ui.LIVE : Ui.DIM);
                 k.setPadding(0, dp(4), 0, 0);
                 col.addView(k);
-                row.addView(col, new LinearLayout.LayoutParams(dp(66), -2));
+                row.addView(col, own ? at[0]++ : row.getChildCount(), new LinearLayout.LayoutParams(dp(66), -2));
                 String u = providerUrl(x.optString("name"), cur.optString("title")), fb = d.optString("provLink");
                 col.setOnClickListener(v -> { String go = u != null ? u : fb; if (!go.isEmpty()) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(go))); });
                 String logo = x.optString("logo");
@@ -613,7 +635,7 @@ public class MainActivity extends Activity {
             }
             facts.addView(hs);
         }
-        org.json.JSONArray crew = d.optJSONArray("crew");
+        org.json.JSONArray crew = Pick.crew(d.optJSONArray("crew"));
         if (crew != null && crew.length() > 0) {
             facts.addView(head("Equipo destacado"));
             GridLayout g = new GridLayout(this);
@@ -823,14 +845,13 @@ public class MainActivity extends Activity {
         sh.setVisibility(open ? View.VISIBLE : View.GONE);
         findViewById(R.id.fab).animate().rotation(open ? 45 : 0).setDuration(150).start();
         if (open) {
-            boolean fav = state != null && state.optBoolean("favorite"), wl = state != null && state.optBoolean("watchlist");
-            ((TextView) ((LinearLayout) findViewById(R.id.m_fav)).getChildAt(0)).setText(fav ? "Quitar de favoritos" : "Añadir a favoritos");
+            boolean wl = state != null && state.optBoolean("watchlist");
             ((TextView) ((LinearLayout) findViewById(R.id.m_watch)).getChildAt(0)).setText(wl ? "Quitar de la watchlist" : "Añadir a la watchlist");
             boolean seen = state != null && state.opt("rated") instanceof JSONObject;
             boolean rem = cur != null && Remind.any(this, cur);
             boolean pin = cur != null && Store.key(cur).equals(Store.s(this, "w_pinned"));
             ((TextView) ((LinearLayout) findViewById(R.id.m_remind)).getChildAt(0)).setText(rem ? "Cambiar o quitar el aviso" : "Avisarme…");
-            mark(R.id.m_fav, fav); mark(R.id.m_watch, wl); mark(R.id.m_seen, seen); mark(R.id.m_remind, rem); mark(R.id.m_pin, pin);
+            mark(R.id.m_watch, wl); mark(R.id.m_seen, seen); mark(R.id.m_remind, rem); mark(R.id.m_pin, pin);
         }
     }
 
@@ -841,16 +862,17 @@ public class MainActivity extends Activity {
         if (on) i.setColorFilter(0xFF050506); else i.clearColorFilter();
     }
 
-    void toggleFlag(boolean favorite) {
+    void toggleWatch() {
         if (cur == null) return;
         final JSONObject item = cur;
-        boolean on = state != null && state.optBoolean(favorite ? "favorite" : "watchlist");
+        boolean on = state != null && state.optBoolean("watchlist");
         work.submit(() -> {
             try {
-                if (favorite) Tmdb.favorite(this, item, !on); else { Tmdb.watchlist(this, item, !on); if (on) Ui.WATCH.remove(Store.key(item)); else Ui.WATCH.add(Store.key(item)); }
+                Tmdb.watchlist(this, item, !on);
+                if (on) Ui.WATCH.remove(Store.key(item)); else Ui.WATCH.add(Store.key(item));
                 loadState(item);
-                h.post(() -> status.setText(favorite ? (on ? "Quitada de favoritos." : "Añadida a favoritos.") : (on ? "Quitada de la watchlist." : "Añadida a la watchlist.")));
-            } catch (Exception e) { h.post(() -> status.setText("No se pudo: " + e.getMessage())); }
+                h.post(() -> Remind.toast(this, on ? "Quitada de la watchlist" : "Añadida a la watchlist"));
+            } catch (Exception e) { h.post(() -> Remind.toast(this, "No se pudo: " + e.getMessage())); }
         });
     }
 

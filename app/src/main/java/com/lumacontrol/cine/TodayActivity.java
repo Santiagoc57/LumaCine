@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -46,7 +47,8 @@ public class TodayActivity extends Activity {
         setContentView(sv);
         box.addView(Ui.backBar(this, "¿Qué veo hoy?"));
         try { time = Integer.parseInt(Store.s(this, "today_time", "3")); } catch (Exception ignored) { }
-        for (String x : Store.s(this, "today_plat").split("\\|")) if (!x.isEmpty()) plat.add(x);
+        plat.addAll(Plat.mine(this));
+        if (plat.isEmpty()) for (String x : Store.s(this, "today_plat").split("\\|")) if (!x.isEmpty()) plat.add(x);
         box.addView(label("Tengo"));
         LinearLayout times = chips(box);
         Runnable[] draw = {null};
@@ -60,13 +62,13 @@ public class TodayActivity extends Activity {
         box.addView(platBox);
         // only platforms where something of yours really is, the fullest first
         Map<String, Integer> n = new LinkedHashMap<>();
-        for (JSONObject it : Store.list(this)) for (String x : where(it)) n.merge(x, 1, Integer::sum);
+        for (JSONObject it : Store.list(this)) for (String x : Plat.where(it)) n.merge(x, 1, Integer::sum);
         List<String> names = new ArrayList<>(n.keySet());
         names.sort((x, y) -> n.get(y) - n.get(x));
         plat.retainAll(names);
         if (!names.isEmpty()) {
             platBox.addView(label("Plataformas"));
-            toggles(chips(platBox), names.subList(0, Math.min(10, names.size())), plat, () -> Store.put(this, "today_plat", String.join("|", plat)));
+            toggles(chips(platBox), names.subList(0, Math.min(10, names.size())), plat, () -> { if (Plat.mine(this).isEmpty()) Store.put(this, "today_plat", String.join("|", plat)); });
         }
         go = Ui.bold(this, "Dame tres opciones", 15);
         go.setTextColor(Ui.BG);
@@ -116,18 +118,6 @@ public class TodayActivity extends Activity {
         for (String n : names) chip(r, n, on.contains(n), v -> { if (!on.remove(n)) on.add(n); changed.run(); toggles(r, names, on, changed); });
     }
 
-    /** Platforms where it's included (not rent or buy). */
-    static List<String> where(JSONObject it) {
-        List<String> l = new ArrayList<>();
-        JSONObject d = it.optJSONObject("details");
-        JSONArray a = d == null ? null : d.optJSONArray("providers");
-        if (a != null) for (int i = 0; i < a.length(); i++) {
-            String n = a.optJSONObject(i).optString("name").replaceFirst("(?i) (standard )?with ads$", "").replaceFirst("(?i) amazon channel$", "");
-            if (!l.contains(n)) l.add(n);
-        }
-        return l;
-    }
-
     /** Fits the time you have; a series counts one episode, and an unknown length only fits without a limit. */
     static boolean fits(int runtime, int max) { return max == 0 || runtime > 0 && runtime <= max + 5; }
 
@@ -150,22 +140,32 @@ public class TodayActivity extends Activity {
         out.removeAllViews();
         go.setEnabled(false);
         go.setAlpha(0.5f);
+        reserve.clear();
         status.setText("Mirando tus pendientes…");
         Set<String> gSnap = new LinkedHashSet<>(gen), pSnap = new LinkedHashSet<>(plat);
         new Thread(() -> {
             List<JSONObject> l = new ArrayList<>();
-            for (JSONObject it : Store.list(this)) if (!Ui.seen(it) && genre(it)) l.add(it);
+            Set<String> no = Taste.no(this);
+            Taste taste = Taste.of(this);
+            for (JSONObject it : Store.list(this)) if (!Ui.seen(it) && !no.contains(Store.key(it)) && genre(it)) l.add(it);
             Collections.shuffle(l);
+            // what looks like what you score high goes first, with some chance left in
+            java.util.Map<String, Double> pts = new java.util.HashMap<>();
+            for (JSONObject it : l) pts.put(Store.key(it), taste.fit(it) * 1.5 + it.optDouble("tmdbVote", 0) / 3 + Math.random());
+            l.sort((x, y) -> Double.compare(pts.get(Store.key(y)), pts.get(Store.key(x))));
             // length and platforms come with the details: ask TMDB only for some of those that don't have them yet
             List<java.util.concurrent.Future<?>> fs = new ArrayList<>();
             for (JSONObject it : l) if (it.optJSONObject("details") == null && fs.size() < 40) try { fs.add(work.submit(() -> { try { Tmdb.details(this, it); Store.saveItem(this, it); } catch (Exception ignored) { } })); } catch (Exception e) { return; }
             for (java.util.concurrent.Future<?> f : fs) try { f.get(); } catch (Exception ignored) { }
-            List<JSONObject> ok = new ArrayList<>();
+            List<JSONObject> ok = new ArrayList<>(), other = new ArrayList<>();
             for (JSONObject it : l) {
                 if (!fits(Pick.runtime(it), MIN[time])) continue;
-                if (!pSnap.isEmpty() && Collections.disjoint(where(it), pSnap)) continue;
+                if (!pSnap.isEmpty() && Collections.disjoint(Plat.where(it), pSnap)) { other.add(it); continue; }
                 ok.add(it);
             }
+            // too few on your platforms: complete with others, saying so
+            int here = ok.size();
+            if (here < 3) ok.addAll(other.subList(0, Math.min(3 - here, other.size())));
             // not the same three every time
             List<JSONObject> fresh = new ArrayList<>(ok);
             fresh.removeIf(x -> told.contains(Store.key(x)));
@@ -175,7 +175,6 @@ public class TodayActivity extends Activity {
                 done(new ArrayList<>(), new JSONObject(), l.isEmpty() && !gSnap.isEmpty() ? "No tienes pendientes de ese género." : "Nada de tus pendientes cumple todo eso. Prueba con más tiempo u otra plataforma.");
                 return;
             }
-            cand.sort((x, y) -> Double.compare(y.optDouble("tmdbVote", 0), x.optDouble("tmdbVote", 0)));
             List<JSONObject> three = new ArrayList<>();
             JSONObject why = new JSONObject();
             if (!Store.s(this, "openai").isEmpty()) try {
@@ -184,13 +183,15 @@ public class TodayActivity extends Activity {
                 for (JSONObject it : cand) b.append(Store.key(it)).append(" | ").append(it.optString("title")).append(" (").append(it.optString("year")).append(") | ").append(length(it)).append(" | ")
                         .append(String.join(", ", Pick.genres(it))).append(" | nota ").append(Ui.num(it.optDouble("tmdbVote", 0))).append('\n');
                 JSONArray a = new JSONObject(Narrator.chat(this, "De esta lista de pendientes escoge 3 para ver hoy: buenas y distintas entre sí. Para cada una da una razón corta (máximo 18 palabras), concreta, en español latino neutro y sin spoilers. "
+                        + "Ten en cuenta sus gustos. " + taste.summary() + " "
                         + "Responde solo JSON {\"items\":[{\"id\":\"tipo:número tal como aparece\",\"why\":\"...\"}]}", b.toString(), true)).optJSONArray("items");
                 for (int i = 0; a != null && i < a.length() && three.size() < 3; i++) for (JSONObject it : cand)
                     if (Store.key(it).equals(a.getJSONObject(i).optString("id")) && !three.contains(it)) { three.add(it); why.put(Store.key(it), a.getJSONObject(i).optString("why")); }
             } catch (Exception ignored) { }
             for (JSONObject it : cand) if (three.size() < 3 && !three.contains(it)) three.add(it);
             for (JSONObject it : three) told.add(Store.key(it));
-            done(three, why, ok.size() > 3 ? "De " + ok.size() + " que cumplen" : "");
+            for (JSONObject it : cand) if (!three.contains(it)) reserve.add(it);
+            done(three, why, here < 3 && ok.size() > here ? (here == 0 ? "Nada que cumpla" : here == 1 ? "Solo una" : "Solo dos") + " en tus plataformas; completé con otras" : ok.size() > 3 ? "De " + ok.size() + " que cumplen" : "");
         }).start();
     }
 
@@ -201,11 +202,29 @@ public class TodayActivity extends Activity {
             go.setAlpha(1f);
             go.setText(l.isEmpty() ? "Dame tres opciones" : "Otras tres");
             status.setText(msg);
-            for (JSONObject it : l) card(it, why.optString(Store.key(it)), l);
+            for (JSONObject it : l) out.addView(card(it, why.optString(Store.key(it)), l));
+            again();
         });
     }
 
-    void card(JSONObject it, String why, List<JSONObject> all) {
+    /** Next ones in line, for when you say «esta no». */
+    final List<JSONObject> reserve = Collections.synchronizedList(new ArrayList<>());
+
+    /** At the end: bring back what you turned down. */
+    void again() {
+        View old = out.findViewWithTag("again");
+        if (old != null) out.removeView(old);
+        int n = Taste.no(this).size();
+        if (n == 0) return;
+        TextView t = Ui.text(this, n == 1 ? "Volver a sugerir la que descartaste" : "Volver a sugerir las " + n + " que descartaste", 13, Ui.DIM);
+        t.setTag("again");
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 10));
+        t.setOnClickListener(v -> { Store.put(this, "today_no", ""); again(); Remind.toast(this, "Listo, pueden volver a salir"); });
+        out.addView(t);
+    }
+
+    View card(JSONObject it, String why, List<JSONObject> all) {
         LinearLayout r = new LinearLayout(this);
         r.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
         r.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
@@ -220,21 +239,35 @@ public class TodayActivity extends Activity {
         TextView t = Ui.bold(this, it.optString("title"), 17);
         t.setMaxLines(2);
         col.addView(t);
-        List<String> w = where(it), m = new ArrayList<>();
+        List<String> w = Plat.where(it), m = new ArrayList<>();
         for (String x : new String[]{it.optString("year"), length(it)}) if (!x.isEmpty()) m.add(x);
         col.addView(Ui.text(this, String.join(" · ", m), 13, Ui.SOFT));
         // the ones you asked for go first
         w.sort((x, y) -> (plat.contains(x) ? 0 : 1) - (plat.contains(y) ? 0 : 1));
         col.addView(Ui.text(this, w.isEmpty() ? "No está incluida en plataformas" : "En " + String.join(", ", w.subList(0, Math.min(2, w.size()))), 13, w.isEmpty() ? Ui.DIM : Ui.LIVE));
         List<String> g = Pick.genres(it);
-        TextView y = Ui.text(this, why.isEmpty() ? (g.isEmpty() ? "" : String.join(", ", g.subList(0, Math.min(2, g.size()))) + " · ") + "nota " + Ui.num(it.optDouble("tmdbVote", 0)) + " en TMDB" : why, 14, Ui.FG);
+        String local = why.isEmpty() ? Taste.of(this).why(it) : why;
+        TextView y = Ui.text(this, local.isEmpty() ? (g.isEmpty() ? "" : String.join(", ", g.subList(0, Math.min(2, g.size()))) + " · ") + "nota " + Ui.num(it.optDouble("tmdbVote", 0)) + " en TMDB" : local, 14, Ui.FG);
         y.setPadding(0, Ui.dp(this, 8), 0, 0);
         col.addView(y);
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         r.setOnClickListener(v -> { Ui.lastTap = iv; Ui.ctx = all; Ui.open(this, it); });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = Ui.dp(this, 12);
-        out.addView(r, lp);
+        r.setLayoutParams(lp);
+        TextView no = Ui.bold(this, "Esta no", 13);
+        no.setTextColor(Ui.DIM);
+        no.setPadding(0, Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 4));
+        no.setContentDescription("Esta no: " + it.optString("title"));
+        no.setOnClickListener(v -> {
+            Taste.refuse(this, it);
+            int at = out.indexOfChild(r);
+            out.removeView(r);
+            if (!reserve.isEmpty()) { JSONObject n = reserve.remove(0); told.add(Store.key(n)); out.addView(card(n, "", all), at); }
+            again();
+        });
+        col.addView(no);
         imgs.submit(() -> { android.graphics.Bitmap bm = Img.get(this, it.optString("poster"), "w342", Ui.dp(this, 84)); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
+        return r;
     }
 }

@@ -32,12 +32,12 @@ final class Ratings {
             if (a != null) for (int i = 0; i < a.length(); i++) {
                 JSONObject x = a.getJSONObject(i);
                 String src = x.optString("Source"), v = x.optString("Value");
-                if (src.startsWith("Internet")) out.put("imdb", v.replace("/10", "").replace('.', ','));
+                if (src.startsWith("Internet")) out.put("imdb", v.replace("/10", ""));
                 else if (src.startsWith("Rotten")) out.put("rt", v);
                 else if (src.startsWith("Metacritic")) out.put("meta", v.replace("/100", ""));
             }
             if (out.length() == 0 && !r.optString("imdbRating").isEmpty() && !"N/A".equals(r.optString("imdbRating")))
-                out.put("imdb", r.optString("imdbRating").replace('.', ','));
+                out.put("imdb", r.optString("imdbRating"));
             it.put("ratings", out).put("ratingsAt", System.currentTimeMillis());
         } catch (Exception ignored) { }
     }
@@ -103,7 +103,7 @@ final class Ratings {
             JSONObject out = new JSONObject().put("src", "rapid").put("t", System.currentTimeMillis()).put("v", "").put("url", "");
             if (best != null) {
                 String v = best.isNull("rating") ? "" : best.optString("rating");
-                out.put("v", v.replace('.', ',')).put("url", best.isNull("fa_url") ? "" : best.optString("fa_url"));
+                out.put("v", v).put("url", best.isNull("fa_url") ? "" : best.optString("fa_url"));
             }
             it.put("fa", out);
             faRemember(c, Store.key(it), out);

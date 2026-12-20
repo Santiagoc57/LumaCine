@@ -98,15 +98,14 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• Mantén presionado un póster para pedir un aviso: hoy, el finde, el día que elijas, el estreno o cada capítulo\n"
-            + "• «¿Qué veo hoy?»: tres opciones según tu tiempo, género y plataformas\n"
-            + "• Calificar con estrellas, de media en media\n"
-            + "• Listas: lápiz para editarlas, tuerca para ordenar, unir y mover títulos\n"
-            + "• Buscar con una foto en un paso, y lo popular al abrir Buscar\n"
-            + "• Un check marca lo que ya viste; cada lista se puede ver en cuadrícula o en filas con sus botones\n"
-            + "• Avisos separados por tipo y a la hora que quieras\n"
-            + "• Negro más profundo, barra con nombres y pósters que se abren desde su sitio\n"
-            + "• Nueva voz: latina neutra y seria";
+    static final String NEWS = "• «Nuevo en plataformas» y «Lo mejor»: películas, series y documentales en una sola sección\n"
+            + "• «Mis plataformas», en Perfil: primero sale lo que puedes ver ya\n"
+            + "• «¿Qué veo hoy?» aprende de tus notas, y con «Esta no» no te la repite\n"
+            + "• Estadísticas con todo tu historial de calificaciones\n"
+            + "• Avisos con «Ya la vi» y «Recuérdame mañana»\n"
+            + "• Las series ya se pueden mover entre tus listas\n"
+            + "• Lo que seleccionas se marca en verde, con un check grande\n"
+            + "• Ficha más limpia: botones iguales, sin favoritos y sin espacio de sobra";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();

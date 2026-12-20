@@ -139,6 +139,22 @@ public class NotifyJob extends JobService {
         if (!l.isEmpty()) Store.put(c, "prov_off", String.valueOf((start + 40) % l.size()));
     }
 
+    private static Notification.Action button(Context c, String what, String label, JSONObject it, String ch) {
+        Intent i = new Intent(c, RemindReceiver.class).setAction(what).setData(android.net.Uri.parse("lumacine://" + what + "/" + it.optString("type") + "/" + it.optInt("id")))
+                .putExtra("item", it.toString());
+        return new Notification.Action.Builder(null, label, PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build();
+    }
+
+    /** Replaces the notice after its «Ya la vi»: a tap opens the stars. */
+    static void done(Context c, JSONObject it, String text) {
+        PendingIntent pi = PendingIntent.getActivity(c, -it.optInt("id"), new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("item", it.toString()).putExtra("seen", true),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        try {
+            c.getSystemService(NotificationManager.class).notify(it.optInt("id"), new Notification.Builder(c, Remind.MINE).setSmallIcon(R.drawable.ic_film).setColor(0xFF22C55E)
+                    .setContentTitle(it.optString("title")).setContentText(text).setContentIntent(pi).setAutoCancel(true).setOnlyAlertOnce(true).build());
+        } catch (SecurityException ignored) { }
+    }
+
     static void post(Context c, String ch, JSONObject it, String text) {
         String title = it.optString("title"), name = ch.equals(Remind.PREM) ? "Estrenos" : ch.equals(Remind.EPS) ? "Nuevos episodios" : "Recordatorios";
         NotificationManager nm = c.getSystemService(NotificationManager.class);
@@ -152,6 +168,9 @@ public class NotifyJob extends JobService {
                 .setContentText(text)
                 .setContentIntent(pi)
                 .setAutoCancel(true);
+        // an episode isn't the whole series: only «mañana» there
+        if (!ch.equals(Remind.EPS)) b.addAction(button(c, "seen", "Ya la vi", it, ch));
+        b.addAction(button(c, "later", "Recuérdame mañana", it, ch));
         android.graphics.Bitmap img = Img.get(c, it.optString("backdrop").isEmpty() ? it.optString("poster") : it.optString("backdrop"), "w780", 720);
         if (img != null) b.setLargeIcon(img).setStyle(new Notification.BigPictureStyle().bigPicture(img).setSummaryText(text));
         try { nm.notify(it.optInt("id"), b.build()); } catch (SecurityException ignored) { }

@@ -50,4 +50,28 @@ public class ParseTest {
         assertEquals(false, TodayActivity.fits(0, 90));
         assertEquals(true, TodayActivity.fits(0, 0));
     }
+
+    @Test public void joinedSectionsKeepPlaceAndVisibility() {
+        assertEquals("top,bestmv,newplat,box", HomeActivity.merged("top,docs,newtv,besttv,newplat,bestmv,box", "besttv,bestmv")[0]);
+        assertEquals("", HomeActivity.merged("top,docs", "besttv,bestmv")[1]);
+        assertEquals("newplat", HomeActivity.merged("", "newplat,newtv")[1]);
+    }
+
+    @Test public void jobsOfOnePersonTogether() {
+        assertEquals("Dirección", Pick.and(Arrays.asList("Dirección")));
+        assertEquals("Dirección y guion", Pick.and(Arrays.asList("Dirección", "Guion", "Guion")));
+        assertEquals("Dirección, guion y montaje", Pick.and(Arrays.asList("Dirección", "Guion", "Montaje")));
+    }
+
+    @Test public void decimalsWithAPoint() {
+        assertEquals("8.5", Ui.num(8.5));
+        assertEquals("10", Ui.num(10));
+        assertEquals("Amazon Prime Video", Plat.clean("Amazon Prime Video with Ads"));
+        assertEquals("Netflix", Plat.clean("Netflix Standard with Ads"));
+    }
+
+    @Test public void tasteNeedsSeveralTitles() {
+        assertEquals(0.5, Taste.weight(3, 1), 0.001);
+        assertEquals(true, Taste.weight(20, 20) > Taste.weight(2, 2));
+    }
 }

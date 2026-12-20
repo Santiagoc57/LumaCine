@@ -364,11 +364,6 @@ final class Tmdb {
         return get(c, "/" + it.optString("type") + "/" + it.optInt("id") + "/account_states?session_id=" + Store.s(c, "session"));
     }
 
-    static void favorite(Context c, JSONObject it, boolean on) throws Exception {
-        Net.post(url(c, "/account/" + Store.s(c, "account") + "/favorite?session_id=" + Store.s(c, "session")),
-                new JSONObject().put("media_type", it.optString("type")).put("media_id", it.optInt("id")).put("favorite", on).toString());
-    }
-
     static void watchlist(Context c, JSONObject it, boolean on) throws Exception {
         Net.post(url(c, "/account/" + Store.s(c, "account") + "/watchlist?session_id=" + Store.s(c, "session")),
                 new JSONObject().put("media_type", it.optString("type")).put("media_id", it.optInt("id")).put("watchlist", on).toString());
@@ -378,6 +373,8 @@ final class Tmdb {
     static void addToList(Context c, String list, JSONObject it) throws Exception {
         if ("w".equals(list)) { watchlist(c, it, true); return; }
         if (!Smart.is(list) && Pick.tv(it) && V4.on(c)) { V4.item(c, list, it, true); return; }
+        // it was hidden from this list, where TMDB still has it: just show it again
+        if (!Smart.is(list) && Smart.hidden(c, list).contains(Store.key(it))) { Smart.hide(c, list, it, false); return; }
         if (Smart.is(list) || Pick.tv(it)) { Smart.hide(c, list, it, false); Extras.set(c, list, it, true); return; }
         Net.post(url(c, "/list/" + list + "/add_item?session_id=" + Store.s(c, "session")), new JSONObject().put("media_id", it.optInt("id")).toString());
     }
@@ -385,7 +382,8 @@ final class Tmdb {
     static void removeFromList(Context c, String list, JSONObject it) throws Exception {
         if ("w".equals(list)) { watchlist(c, it, false); return; }
         if (Smart.is(list) || Extras.has(c, list, it)) { Extras.set(c, list, it, false); if (Smart.is(list)) Smart.hide(c, list, it, true); return; }
-        if (Pick.tv(it)) { V4.item(c, list, it, false); return; }
+        // without the series permission TMDB won't take it out: it leaves the list in this app, and TMDB when you connect it
+        if (Pick.tv(it)) { if (V4.on(c)) V4.item(c, list, it, false); else Smart.hide(c, list, it, true); return; }
         Net.post(url(c, "/list/" + list + "/remove_item?session_id=" + Store.s(c, "session")), new JSONObject().put("media_id", it.optInt("id")).toString());
     }
 

@@ -34,13 +34,55 @@ final class Selection {
 
     void toggle(View v, JSONObject it) {
         String k = Store.key(it);
-        if (picked.remove(k) != null) { v.setAlpha(1f); v.setScaleX(1f); v.setScaleY(1f); views.remove(k); }
-        else { picked.put(k, it); views.put(k, v); v.setAlpha(0.55f); v.setScaleX(0.93f); v.setScaleY(0.93f); }
+        if (picked.remove(k) != null) { mark(v, false); views.remove(k); }
+        else { picked.put(k, it); views.put(k, v); mark(v, true); v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); }
         show();
     }
 
+    /** Chosen: the poster turns green with a thick border and a big check; a row also gets a green background. */
+    static void mark(View v, boolean on) {
+        if (!(v instanceof LinearLayout)) return;
+        LinearLayout l = (LinearLayout) v;
+        l.getChildAt(0).setForeground(on ? new Tick(l.getContext()) : null);
+        if (l.getOrientation() == LinearLayout.HORIZONTAL) l.setBackground(on ? Ui.round(0xFF0F2E1B, Ui.dp(l.getContext(), 12)) : null);
+        else if (l.getChildCount() > 1 && l.getChildAt(1) instanceof TextView) ((TextView) l.getChildAt(1)).setTextColor(on ? Ui.LIVE : Ui.FG);
+    }
+
+    static final class Tick extends android.graphics.drawable.Drawable {
+        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        final float dp;
+
+        Tick(android.content.Context c) { dp = Ui.dp(c, 100) / 100f; }
+
+        @Override public void draw(android.graphics.Canvas c) {
+            android.graphics.Rect b = getBounds();
+            float r = 8 * dp, w = 3 * dp, k = Math.min(b.width() * 0.22f, 22 * dp), x = b.exactCenterX(), y = b.exactCenterY();
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(0x8C15803D);
+            c.drawRoundRect(b.left, b.top, b.right, b.bottom, r, r, p);
+            p.setColor(Ui.LIVE);
+            c.drawCircle(x, y, k, p);
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeWidth(w);
+            c.drawRoundRect(b.left + w / 2, b.top + w / 2, b.right - w / 2, b.bottom - w / 2, r - w / 2, r - w / 2, p);
+            p.setColor(0xFFFFFFFF);
+            p.setStrokeWidth(k * 0.2f);
+            p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            android.graphics.Path t = new android.graphics.Path();
+            t.moveTo(x - k * 0.42f, y + k * 0.02f);
+            t.lineTo(x - k * 0.1f, y + k * 0.34f);
+            t.lineTo(x + k * 0.44f, y - k * 0.3f);
+            c.drawPath(t, p);
+        }
+
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     void clear() {
-        for (View v : views.values()) { v.setAlpha(1f); v.setScaleX(1f); v.setScaleY(1f); }
+        for (View v : views.values()) mark(v, false);
         picked.clear();
         views.clear();
         show();
@@ -71,7 +113,6 @@ final class Selection {
                 act(acts, R.drawable.ic_trash, "Quitar de la lista", () -> run(() -> each(it -> Tmdb.removeFromList(a, list, it)), "Quitadas de la lista"));
             } else {
                 act(acts, R.drawable.ic_eye, "Añadir a la watchlist", () -> run(() -> each(it -> { Tmdb.watchlist(a, it, true); Ui.WATCH.add(Store.key(it)); }), "Añadidas a tu watchlist"));
-                act(acts, R.drawable.ic_heart, "Añadir a favoritos", () -> run(() -> each(it -> Tmdb.favorite(a, it, true)), "Añadidas a favoritos"));
                 act(acts, R.drawable.ic_list, "Añadir a una lista", () -> Lists.pick(a, "Añadir a…", new java.util.HashSet<>(), to -> { List<JSONObject> l = new ArrayList<>(picked.values()); clear(); Lists.run(a, l, "", to, false, () -> { }); }));
                 act(acts, R.drawable.ic_check, "Marcar como visto", () -> run(() -> each(it -> Tmdb.markSeen(a, it, 0)), "Marcadas como vistas"));
                 act(acts, R.drawable.ic_trash, "Quitar de la watchlist", () -> run(() -> each(it -> { Tmdb.watchlist(a, it, false); Ui.WATCH.remove(Store.key(it)); }), "Quitadas de la watchlist"));

@@ -73,13 +73,40 @@ public class HomeActivity extends Activity {
     static final String[][] SECTIONS = {
             {"top", "Top estrenos en el mundo"}, {"ask", "¿Qué quieres ver? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
             {"pending", "Pendientes por ver"}, {"foryou", "Para ti"}, {"cines", "En cines en Colombia"}, {"soon", "Próximamente en cines"},
-            {"newplat", "Nuevo en plataformas"}, {"newtv", "Series nuevas en plataformas"}, {"rated", "Las que calificaste"},
-            {"docs", "Mejores documentales"}, {"besttv", "Mejores series"}, {"bestmv", "Mejores películas"},
+            {"newplat", "Nuevo en plataformas"}, {"rated", "Las que calificaste"},
+            {"bestmv", "Lo mejor"},
             {"box", "Éxitos de taquilla del año"}, {"month", "Lo más visto del mes"}};
 
+    /** Once: the old separate rows (series, documentaries) now live inside «Nuevo en plataformas» and «Lo mejor»; they stay visible if any of them was, where the first one stood. */
+    static String[] merged(String order, String hidden) {
+        List<String> o = new ArrayList<>(java.util.Arrays.asList(order.split(","))), hid = new ArrayList<>(java.util.Arrays.asList(hidden.split(",")));
+        for (String[] g : new String[][]{{"newplat", "newtv"}, {"bestmv", "docs", "besttv"}}) {
+            int at = -1;
+            boolean shown = false;
+            for (String id : g) {
+                if (!hid.contains(id)) { shown = true; if (o.contains(id) && (at < 0 || o.indexOf(id) < at)) at = o.indexOf(id); }
+                hid.remove(id);
+            }
+            if (!shown) hid.add(g[0]);
+            if (at >= 0) o.set(at, "*");
+            for (String id : g) o.remove(id);
+            if (at >= 0) o.set(o.indexOf("*"), g[0]);
+        }
+        o.remove("");
+        hid.remove("");
+        return new String[]{String.join(",", o), String.join(",", hid)};
+    }
+
     static List<String> order(android.content.Context c) {
-        List<String> out = new ArrayList<>();
-        for (String id : Store.s(c, "home_order").split(",")) if (!id.isEmpty()) out.add(id);
+        if (Store.s(c, "home_merged").isEmpty()) {
+            String[] m = merged(Store.s(c, "home_order"), Store.s(c, "home_hidden"));
+            Store.put(c, "home_order", m[0]);
+            Store.put(c, "home_hidden", m[1]);
+            Store.put(c, "home_merged", "1");
+        }
+        List<String> out = new ArrayList<>(), known = new ArrayList<>();
+        for (String[] s : SECTIONS) known.add(s[0]);
+        for (String id : Store.s(c, "home_order").split(",")) if (known.contains(id) && !out.contains(id)) out.add(id);
         for (String[] s : SECTIONS) if (!out.contains(s[0])) out.add(s[0]);
         return out;
     }
@@ -123,19 +150,24 @@ public class HomeActivity extends Activity {
             case "pending": row("Pendientes por ver", null, () -> {
                 List<JSONObject> mine = new ArrayList<>(Store.list(this));
                 Collections.shuffle(mine, new Random(LocalDate.now().toEpochDay()));
+                mine.removeIf(x -> Taste.no(this).contains(Store.key(x)));
+                mine = Plat.first(this, mine);
                 return mine.subList(0, Math.min(20, mine.size()));
             }, ListActivity.of(this, "Pendientes por ver", "mine", "", "")); break;
             case "foryou": row("Para ti", null, () -> Tmdb.forYou(this), null); break;
             case "cines": sec("En cines en Colombia", "/movie/now_playing?region=" + region, "movie"); break;
             case "soon": sec("Próximamente en cines", "/movie/upcoming?region=" + region, "movie"); break;
-            case "newplat": sec("Nuevo en plataformas", "/discover/movie?watch_region=" + region + "&with_watch_monetization_types=flatrate&sort_by=popularity.desc&primary_release_date.gte="
-                    + LocalDate.now().minusDays(240) + "&primary_release_date.lte=" + today, "movie"); break;
-            case "newtv": sec("Series nuevas en plataformas", "/discover/tv?watch_region=" + region + "&with_watch_monetization_types=flatrate&sort_by=popularity.desc&first_air_date.gte="
-                    + LocalDate.now().minusDays(365), "tv"); break;
+            case "newplat": {
+                String plat = "watch_region=" + region + "&with_watch_monetization_types=flatrate" + Plat.filter(this) + "&sort_by=popularity.desc", since = LocalDate.now().minusDays(240).toString(), year = LocalDate.now().minusDays(365).toString();
+                multi("Nuevo en plataformas", new String[][]{
+                        {"Películas", "/discover/movie?" + plat + "&primary_release_date.gte=" + since + "&primary_release_date.lte=" + today, "movie"},
+                        {"Series", "/discover/tv?" + plat + "&first_air_date.gte=" + year, "tv"},
+                        {"Documentales", "/discover/movie?with_genres=99&" + plat + "&primary_release_date.gte=" + year + "&primary_release_date.lte=" + today, "movie"}});
+                break;
+            }
             case "rated": row("Las que calificaste", null, () -> Tmdb.ratedRecent(this), ListActivity.of(this, "Las que calificaste", "rated", "", "")); break;
-            case "docs": sec("Mejores documentales", "/discover/movie?with_genres=99&sort_by=vote_average.desc&vote_count.gte=400", "movie"); break;
-            case "besttv": sec("Mejores series", "/tv/top_rated", "tv"); break;
-            case "bestmv": sec("Mejores películas", "/movie/top_rated", "movie"); break;
+            case "bestmv": multi("Lo mejor", new String[][]{{"Películas", "/movie/top_rated", "movie"}, {"Series", "/tv/top_rated", "tv"},
+                    {"Documentales", "/discover/movie?with_genres=99&sort_by=vote_average.desc&vote_count.gte=400", "movie"}}); break;
             case "box": sec("Éxitos de taquilla " + y, "/discover/movie?sort_by=revenue.desc&primary_release_year=" + y, "movie"); break;
             case "month": sec("Lo más visto del mes", "/discover/movie?sort_by=popularity.desc&primary_release_date.gte=" + LocalDate.now().minusDays(30) + "&primary_release_date.lte=" + today, "movie"); break;
         }
@@ -153,6 +185,64 @@ public class HomeActivity extends Activity {
 
     void sec(String name, String path, String type) {
         row(name, null, () -> Tmdb.section(this, "s" + Integer.toHexString(path.hashCode()), path, type), ListActivity.of(this, name, "section", path, type));
+    }
+
+    /** One row with its own tabs (films, series, documentaries): {tab, TMDB path, type}. «Ver todo» keeps the same tabs. */
+    void multi(String name, String[][] tabs) {
+        LinearLayout sec = new LinearLayout(this);
+        sec.setOrientation(LinearLayout.VERTICAL);
+        sec.setVisibility(View.GONE);
+        box.addView(sec);
+        int[] cur = {Math.min(tabs.length - 1, Pick.ipref(this, "tab_" + name, 0))};
+        String[] flat = new String[tabs.length];
+        for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
+        Intent more = ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat);
+        header(sec, name, more, () -> more.putExtra("tab", cur[0]).putExtra("path", tabs[cur[0]][1]).putExtra("type", tabs[cur[0]][2]));
+        LinearLayout seg = new LinearLayout(this);
+        seg.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 12));
+        sec.addView(seg);
+        FrameLayout row = new FrameLayout(this);
+        sec.addView(row);
+        Runnable[] load = {null}, chips = {null};
+        chips[0] = () -> {
+            seg.removeAllViews();
+            for (int i = 0; i < tabs.length; i++) {
+                int k = i;
+                TextView t = Ui.text(this, tabs[i][0], 13, i == cur[0] ? 0xFFFFFFFF : Ui.SOFT);
+                t.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
+                t.setBackground(Ui.round(i == cur[0] ? 0xFF166534 : Ui.CARD, Ui.dp(this, 18)));
+                t.setOnClickListener(v -> { if (cur[0] == k) return; cur[0] = k; Store.put(this, "tab_" + name, String.valueOf(k)); chips[0].run(); load[0].run(); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.rightMargin = Ui.dp(this, 8);
+                seg.addView(t, lp);
+            }
+        };
+        load[0] = () -> {
+            int k = cur[0];
+            work.submit(() -> {
+                List<JSONObject> l = Tmdb.section(this, "s" + Integer.toHexString(tabs[k][1].hashCode()), tabs[k][1], tabs[k][2]), sorted = applySort(this, name, l, false);
+                h.post(() -> {
+                    if (cur[0] != k || isDestroyed()) return;
+                    row.removeAllViews();
+                    if (sorted.isEmpty()) {
+                        if (sec.getVisibility() == View.GONE && !l.isEmpty()) sec.setVisibility(View.VISIBLE);
+                        TextView none = Ui.text(this, "Nada por ahora", 13, Ui.DIM);
+                        none.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), 0, Ui.dp(this, 8));
+                        row.addView(none);
+                        return;
+                    }
+                    row.addView(posters(sorted));
+                    sec.setVisibility(View.VISIBLE);
+                });
+            });
+        };
+        chips[0].run();
+        load[0].run();
+    }
+
+    View posters(List<JSONObject> l) {
+        String design = Store.s(this, "home_design", "normal");
+        return design.equals("wide") ? wideRow(l) : Ui.posterRow(this, imgs, h, l, design.equals("big") ? 140 : design.equals("small") ? 92 : 112, it -> Ui.go(this, it));
     }
 
     /** One pill: search text on the left, camera and AI icons inside it on the right. */
@@ -324,11 +414,13 @@ public class HomeActivity extends Activity {
         return types.contains("Películas") && !tv && !doc && !ani;
     }
 
-    static List<JSONObject> applySort(android.content.Context c, String name, List<JSONObject> in) {
+    static List<JSONObject> applySort(android.content.Context c, String name, List<JSONObject> in) { return applySort(c, name, in, true); }
+
+    static List<JSONObject> applySort(android.content.Context c, String name, List<JSONObject> in, boolean byType) {
         List<JSONObject> l = new ArrayList<>();
         String types = Store.s(c, "rowtypes_" + name), gen = Store.s(c, "rowgen_" + name);
         for (JSONObject x : in) {
-            if (!typeOk(x, types)) continue;
+            if (byType && !typeOk(x, types)) continue;
             if (!gen.isEmpty()) { boolean any = false; for (String g : gen.split(",")) if (!g.isEmpty() && Pick.has(x, Integer.parseInt(g))) any = true; if (!any) continue; }
             l.add(x);
         }
@@ -409,7 +501,9 @@ public class HomeActivity extends Activity {
         return c;
     }
 
-    void header(LinearLayout sec, String name, Intent more) {
+    void header(LinearLayout sec, String name, Intent more) { header(sec, name, more, () -> { }); }
+
+    void header(LinearLayout sec, String name, Intent more, Runnable before) {
         LinearLayout hd = new LinearLayout(this);
         hd.setGravity(Gravity.CENTER_VERTICAL);
         hd.setPadding(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), Ui.dp(this, 10));
@@ -424,7 +518,7 @@ public class HomeActivity extends Activity {
         if (more != null) {
             TextView all = Ui.text(this, "Para esta noche".equals(name) ? "¿Qué veo hoy? ›" : "Ver todo ›", 13, Ui.LIVE);
             hd.addView(all);
-            all.setOnClickListener(v -> startActivity(more));
+            all.setOnClickListener(v -> { before.run(); startActivity(more); });
         }
         sec.addView(hd);
     }
@@ -454,9 +548,7 @@ public class HomeActivity extends Activity {
             if (sorted.isEmpty()) return;
             h.post(() -> {
                 header(sec, name, more);
-                String design = Store.s(this, "home_design", "normal");
-                if (design.equals("wide")) sec.addView(wideRow(sorted));
-                else sec.addView(Ui.posterRow(this, imgs, h, sorted, design.equals("big") ? 140 : design.equals("small") ? 92 : 112, it -> Ui.go(this, it)));
+                sec.addView(posters(sorted));
                 sec.setVisibility(View.VISIBLE);
             });
         });

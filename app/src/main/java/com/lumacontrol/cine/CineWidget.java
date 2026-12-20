@@ -193,7 +193,7 @@ public class CineWidget extends AppWidgetProvider {
             if (b != null) v.setImageViewBitmap(R.id.w_backdrop, b);
             String[] r = Pick.rates(it);
             double tv = it.optDouble("tmdbVote", 0);
-            rate(v, R.id.w_c_tmdb, R.id.w_n_tmdb, tv > 0 ? String.format(java.util.Locale.ROOT, "%.1f", tv).replace('.', ',') : "—");
+            rate(v, R.id.w_c_tmdb, R.id.w_n_tmdb, tv > 0 ? Ui.num(tv) : "—");
             rate(v, R.id.w_c_imdb, R.id.w_n_imdb, r[0]);
             rate(v, R.id.w_c_rt, R.id.w_n_rt, r[1]);
             rate(v, R.id.w_c_fa, R.id.w_n_fa, r[3]);

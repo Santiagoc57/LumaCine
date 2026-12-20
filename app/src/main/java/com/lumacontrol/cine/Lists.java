@@ -32,7 +32,7 @@ final class Lists {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject l = a.getJSONObject(i);
                 String id = l.optString("id");
-                out.add(new JSONObject().put("id", id).put("name", ListActivity.shown(c, id, l.optString("name"))).put("count", l.optInt("count") + Extras.of(c, id).size()));
+                out.add(new JSONObject().put("id", id).put("name", ListActivity.shown(c, id, l.optString("name"))).put("count", Math.max(0, l.optInt("count") + Extras.of(c, id).size() - hiddenCount(c, id))));
             }
             a = Smart.all(c);
             for (int i = 0; i < a.length(); i++) out.add(new JSONObject().put("id", a.getJSONObject(i).optString("id")).put("name", a.getJSONObject(i).optString("name")).put("count", Smart.count(c, a.getJSONObject(i).optString("id"))));
@@ -43,6 +43,11 @@ final class Lists {
     }
 
     private static int rank(List<String> order, JSONObject l) { int i = order.indexOf(l.optString("id")); return i < 0 ? 9999 : i; }
+
+    private static int hiddenCount(Context c, String id) { int n = 0; for (String x : Smart.hidden(c, id)) if (!x.isEmpty()) n++; return n; }
+
+    /** Why the last one failed, to say it. */
+    static volatile String why = "";
 
     static String titles(int n) { return n + (n == 1 ? " título" : " títulos"); }
 
@@ -83,7 +88,7 @@ final class Lists {
             try {
                 if (there.add(Store.key(it))) Tmdb.addToList(c, to, it);
                 if (move) Tmdb.removeFromList(c, from, it);
-            } catch (Exception e) { bad++; }
+            } catch (Exception e) { bad++; why = String.valueOf(e.getMessage()); }
         }
         Store.put(c, "home_built", "");
         return bad;
@@ -273,26 +278,16 @@ final class Lists {
         if (sel.size() > 5) toast(a, (move ? "Moviendo " : "Copiando ") + titles(sel.size()) + "…");
         new Thread(() -> {
             int bad = transfer(a, sel, from, to.optString("id"), move);
-            toast(a, bad == 0 ? (move ? "Movidos a «" : "Copiados a «") + to.optString("name") + "»" : "No se pudieron pasar " + bad + " de " + sel.size());
+            boolean tv = false;
+            for (JSONObject x : sel) if (Pick.tv(x)) tv = true;
+            toast(a, bad == 0 ? (move ? "Movidos a «" : "Copiados a «") + to.optString("name") + "»" + (tv && !V4.on(a) && !Smart.is(to.optString("id")) ? ". Las series cambian solo en esta app hasta que conectes «Series en tus listas»" : "")
+                    : "No se pudieron pasar " + bad + " de " + sel.size() + ": " + why);
             a.runOnUiThread(done);
         }).start();
     }
 
     /** Green check over a poster that's chosen. */
-    static void tick(Context c, LinearLayout col, boolean on) {
-        android.widget.FrameLayout fr = (android.widget.FrameLayout) col.getChildAt(0);
-        View old = fr.findViewWithTag("tick");
-        if (old != null) fr.removeView(old);
-        if (!on) return;
-        android.widget.ImageView k = new android.widget.ImageView(c);
-        k.setTag("tick");
-        k.setImageResource(R.drawable.ic_check);
-        k.setColorFilter(0xFFFFFFFF);
-        k.setBackground(Ui.round(0xFF16A34A, Ui.dp(c, 15)));
-        int p = Ui.dp(c, 5);
-        k.setPadding(p, p, p, p);
-        fr.addView(k, new android.widget.FrameLayout.LayoutParams(Ui.dp(c, 30), Ui.dp(c, 30), Gravity.CENTER));
-    }
+    static void tick(Context c, LinearLayout col, boolean on) { Selection.mark(col, on); }
 
     static void create(Activity a, Runnable done) {
         LinearLayout f = new LinearLayout(a);

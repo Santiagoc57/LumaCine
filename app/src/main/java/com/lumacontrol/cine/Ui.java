@@ -208,9 +208,6 @@ final class Ui {
     /** What you've already seen (marked here, rated, or in your «vistas» lists): a small check on the poster. */
     static final java.util.Set<String> SEEN = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
-    /** Your TMDB favourites. */
-    static final java.util.Set<String> FAV = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
-
     static boolean seen(JSONObject it) { String k = Store.key(it); return SEEN.contains(k) || MINE.containsKey(k) || it.optDouble("mine", 0) > 0; }
 
     /** Last known ratings and watchlist, so the marks show at once when the app opens. */
@@ -219,7 +216,6 @@ final class Ui {
             JSONObject m = new JSONObject(Store.s(c, "cache_mine", "{}"));
             for (java.util.Iterator<String> k = m.keys(); k.hasNext(); ) { String x = k.next(); MINE.put(x, m.optDouble(x)); }
             for (String x : Store.s(c, "cache_watch").split(",")) if (!x.isEmpty()) WATCH.add(x);
-            for (String x : Store.s(c, "cache_fav").split(",")) if (!x.isEmpty()) FAV.add(x);
             for (String p : new String[]{"cache_seen", "seen"}) for (String x : Store.s(c, p).split(",")) if (!x.isEmpty()) SEEN.add(x);
         } catch (Exception ignored) { }
     }
@@ -244,11 +240,6 @@ final class Ui {
             for (JSONObject x : Tmdb.pages(c, "acct_watchlist_m", Tmdb.acct(c, "watchlist/movies"), "movie", 500)) WATCH.add(Store.key(x));
             for (JSONObject x : Tmdb.pages(c, "acct_watchlist_t", Tmdb.acct(c, "watchlist/tv"), "tv", 500)) WATCH.add(Store.key(x));
         } catch (Exception ignored) { }
-        try {
-            for (JSONObject x : Tmdb.pages(c, "acct_favorite_m", Tmdb.acct(c, "favorite/movies"), "movie", 500)) FAV.add(Store.key(x));
-            for (JSONObject x : Tmdb.pages(c, "acct_favorite_t", Tmdb.acct(c, "favorite/tv"), "tv", 500)) FAV.add(Store.key(x));
-            Store.put(c, "cache_fav", android.text.TextUtils.join(",", FAV));
-        } catch (Exception ignored) { }
         // the «vistas» lists are long: read again twice a day at most
         try {
             if (System.currentTimeMillis() - Long.parseLong(Store.s(c, "seen_at", "0")) > 12 * 3600_000L) {
@@ -266,7 +257,7 @@ final class Ui {
         } catch (Exception ignored) { }
     }
 
-    static String num(double v) { return String.format(Locale.ROOT, "%.1f", v).replace('.', ',').replace(",0", ""); }
+    static String num(double v) { return String.format(Locale.ROOT, "%.1f", v).replace(".0", ""); }
 
     /** Poster corners: TMDB score in green on the left, your score in yellow on the right, an eye if it's in your lists. */
     static void decorate(Context a, android.widget.FrameLayout fr, JSONObject it) {

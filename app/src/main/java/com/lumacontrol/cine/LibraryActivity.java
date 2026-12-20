@@ -83,12 +83,12 @@ public class LibraryActivity extends Activity {
         row(menu, R.drawable.ic_eye_red, "Pendientes por ver", ListActivity.of(this, "Pendientes por ver", "mine", "", ""));
         row(menu, R.drawable.ic_eye, "Watchlist", ListActivity.of(this, "Watchlist", "acct", "watchlist", ""));
         row(menu, R.drawable.ic_star_w, "Calificadas", ListActivity.of(this, "Calificadas", "rated", "", ""));
-        row(menu, R.drawable.ic_heart, "Favoritos", ListActivity.of(this, "Favoritos", "acct", "favorite", ""));
         row(menu, R.drawable.ic_check, "Diario", new Intent(this, DiaryActivity.class));
         row(menu, R.drawable.ic_library, "Estadísticas y resumen del año", new Intent(this, DiaryActivity.class).putExtra("stats", true));
         row(menu, R.drawable.ic_calendar, "Calendario de estrenos y capítulos", new Intent(this, CalendarActivity.class));
         LinearLayout pref = group("Preferencias");
         row(pref, R.drawable.ic_home, "Personalizar el inicio", new Intent(this, HomeSettingsActivity.class));
+        row(pref, R.drawable.ic_tv, "Mis plataformas", () -> Plat.choose(this, () -> Remind.toast(this, Plat.mine(this).isEmpty() ? "Sin plataformas elegidas" : "Guardado: primero verás lo que está en " + String.join(", ", Plat.mine(this)))));
         row(pref, R.drawable.ic_widget, "Para esta noche y widgets", new Intent(this, WidgetSettingsActivity.class));
         LinearLayout not = group("Notificaciones");
         row(not, R.drawable.ic_bell, "Avisos y recordatorios", new Intent(this, NoticesActivity.class));
@@ -119,7 +119,9 @@ public class LibraryActivity extends Activity {
         return c;
     }
 
-    void row(LinearLayout parent, int icon, String label, Intent go) {
+    void row(LinearLayout parent, int icon, String label, Intent go) { row(parent, icon, label, () -> startActivity(go)); }
+
+    void row(LinearLayout parent, int icon, String label, Runnable go) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14));
@@ -133,7 +135,7 @@ public class LibraryActivity extends Activity {
         ImageView ch = new ImageView(this);
         ch.setImageResource(R.drawable.ic_chevron);
         r.addView(ch, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
-        r.setOnClickListener(v -> startActivity(go));
+        r.setOnClickListener(v -> go.run());
         parent.addView(r);
     }
 

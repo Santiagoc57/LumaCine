@@ -24,7 +24,9 @@ public class DiaryActivity extends Activity {
     final ExecutorService imgs = Executors.newFixedThreadPool(3);
     final Handler h = new Handler(Looper.getMainLooper());
     LinearLayout body, seg;
-    boolean stats;
+    boolean stats, total;
+    /** Every score of yours in TMDB, with its date when it's known. */
+    List<JSONObject> rated = new ArrayList<>();
     int year = LocalDate.now().getYear();
 
     @Override protected void onCreate(Bundle b) {
@@ -47,6 +49,18 @@ public class DiaryActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         box.addView(body);
         draw();
+        new Thread(() -> {
+            loadRated(Smart.saved(Tmdb.ratedFile(this)), false);
+            loadRated(Tmdb.rated(this), true);
+        }).start();
+    }
+
+    void loadRated(List<JSONObject> l, boolean ask) {
+        JSONObject at;
+        try { at = ask ? V4.ratedDates(this) : new JSONObject(Store.read(new java.io.File(getFilesDir(), "rated_at.json"))); } catch (Exception e) { at = new JSONObject(); }
+        List<JSONObject> out = new ArrayList<>();
+        for (JSONObject x : l) try { out.add(new JSONObject(x.toString()).put("key", Store.key(x)).put("score", x.optDouble("mine", 0)).put("date", at.optString(Store.key(x)))); } catch (Exception ignored) { }
+        h.post(() -> { if (isDestroyed()) return; rated = out; if (stats) draw(); });
     }
 
     @Override protected void onDestroy() { imgs.shutdownNow(); super.onDestroy(); }
@@ -56,7 +70,8 @@ public class DiaryActivity extends Activity {
         seg.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
         seg.setBackground(Ui.outline(this, 24));
         segItem("Diario", !stats, () -> { stats = false; draw(); });
-        segItem("Estadísticas " + year, stats, () -> { stats = true; draw(); });
+        segItem("Por año", stats && !total, () -> { stats = true; total = false; draw(); });
+        segItem("Todo", stats && total, () -> { stats = true; total = true; draw(); });
         body.removeAllViews();
         if (stats) drawStats(); else drawDiary();
     }
@@ -110,7 +125,7 @@ public class DiaryActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(Ui.dp(this, 12), 0, 0, 0);
         col.addView(Ui.bold(this, e.optString("title"), 15));
-        String meta = e.optString("year") + (e.optDouble("score") > 0 ? "   ★ " + String.valueOf(e.optDouble("score")).replace(".0", "") : "");
+        String meta = e.optString("year") + (e.optDouble("score") > 0 ? "   ★ " + Ui.num(e.optDouble("score")) : "");
         col.addView(Ui.text(this, meta, 12, Ui.DIM));
         String seen = LibraryActivity.dayLabel(e.optString("date"));
         boolean near = seen.equals("Hoy");
@@ -133,19 +148,31 @@ public class DiaryActivity extends Activity {
     static class Stats {
         int movies, series, minutes; double scoreSum; int scored;
         final int[] months = new int[12], scores = new int[10], week = new int[7];
+        final TreeMap<Integer, Integer> decades = new TreeMap<>();
+        int timed, all;
         Map<String, Integer> genres = new HashMap<>(), directors = new HashMap<>(), moods = new HashMap<>();
         List<JSONObject> best = new ArrayList<>();
     }
 
     Stats compute() {
         Stats s = new Stats();
-        for (JSONObject e : entries()) {
-            if (!e.optString("date").startsWith(String.valueOf(year))) continue;
+        // the diary knows more (length, director, mood); your TMDB scores complete it
+        List<JSONObject> l = entries();
+        Set<String> have = new HashSet<>();
+        for (Iterator<JSONObject> i = l.iterator(); i.hasNext(); ) { JSONObject e = i.next(); if (!have.add(e.optString("key")) && total) i.remove(); }
+        for (JSONObject x : rated) if (have.add(x.optString("key"))) l.add(x);
+        for (JSONObject e : l) {
+            if (!total && !e.optString("date").startsWith(String.valueOf(year))) continue;
+            s.all++;
+            if (e.optInt("runtime") > 0) s.timed++;
+            try { s.decades.merge(Integer.parseInt(e.optString("year")) / 10 * 10, 1, Integer::sum); } catch (NumberFormatException ignored) { }
             if ("tv".equals(e.optString("type"))) s.series++; else s.movies++;
             s.minutes += e.optInt("runtime");
-            LocalDate day = LocalDate.parse(e.optString("date"));
-            s.months[day.getMonthValue() - 1]++;
-            s.week[day.getDayOfWeek().getValue() - 1]++;
+            if (!e.optString("date").isEmpty()) {
+                LocalDate day = LocalDate.parse(e.optString("date"));
+                s.months[day.getMonthValue() - 1]++;
+                s.week[day.getDayOfWeek().getValue() - 1]++;
+            }
             if (e.optDouble("score") > 0) s.scores[(int) Math.max(1, Math.min(10, Math.round(e.optDouble("score")))) - 1]++;
             if (e.optDouble("score") > 0) { s.scoreSum += e.optDouble("score"); s.scored++; }
             JSONArray g = e.optJSONArray("genres");
@@ -181,10 +208,27 @@ public class DiaryActivity extends Activity {
         yr.addView(prev);
         yr.addView(y);
         yr.addView(next);
-        body.addView(yr);
+        if (!total) body.addView(yr);
+        if (!total && !V4.on(this)) {
+            TextView tip = Ui.text(this, "Para ver también tus años anteriores, conecta «Series en tus listas» ›", 12, Ui.LIVE);
+            tip.setGravity(Gravity.CENTER);
+            tip.setPadding(0, Ui.dp(this, 10), 0, 0);
+            tip.setOnClickListener(v -> startActivity(new android.content.Intent(this, SettingsActivity.class)));
+            body.addView(tip);
+        }
         Stats s = compute();
-        int all = s.movies + s.series;
-        if (all == 0) { empty("Nada marcado como visto en " + year + "."); return; }
+        int movies = s.movies, series = s.series;
+        if (total) {
+            // everything marked as seen, scored or not
+            Set<String> seen = new HashSet<>(Ui.SEEN);
+            seen.addAll(Ui.MINE.keySet());
+            int tv = 0;
+            for (String k : seen) if (k.startsWith("tv:")) tv++;
+            series = Math.max(series, tv);
+            movies = Math.max(movies, seen.size() - tv);
+        }
+        int all = movies + series;
+        if (all == 0) { empty(total ? "Aún no hay nada visto ni calificado." : "Nada marcado como visto en " + year + "."); return; }
 
         // the headline
         LinearLayout hero = new LinearLayout(this);
@@ -196,26 +240,39 @@ public class DiaryActivity extends Activity {
         TextView n = Ui.bold(this, String.valueOf(all), 60);
         n.setIncludeFontPadding(false);
         hero.addView(n);
-        hero.addView(Ui.text(this, (all == 1 ? "título visto" : "títulos vistos") + " · " + s.movies + (s.movies == 1 ? " película" : " películas") + " y " + s.series + (s.series == 1 ? " serie" : " series"), 14, 0xFFBBF7D0));
+        hero.addView(Ui.text(this, (all == 1 ? "título visto" : "títulos vistos") + " · " + movies + (movies == 1 ? " película" : " películas") + " y " + series + (series == 1 ? " serie" : " series"), 14, 0xFFBBF7D0));
         LinearLayout facts = new LinearLayout(this);
         facts.setPadding(0, Ui.dp(this, 18), 0, 0);
-        fact(facts, s.minutes / 60 + " h", s.minutes >= 1440 ? "unos " + Math.round(s.minutes / 1440f) + " días de cine" : "frente a la pantalla");
-        fact(facts, s.scored == 0 ? "–" : "★ " + String.format(Locale.US, "%.1f", s.scoreSum / s.scored).replace('.', ','), "tu nota promedio");
+        List<Map.Entry<String, Integer>> tops = top(s.genres, 1);
+        // hours only when every title's length is known
+        if (s.timed < s.all * 0.9) fact(facts, tops.isEmpty() ? "–" : tops.get(0).getKey(), "tu género");
+        else fact(facts, s.minutes / 60 + " h", s.minutes >= 1440 ? "unos " + Math.round(s.minutes / 1440f) + " días de cine" : "frente a la pantalla");
+        fact(facts, s.scored == 0 ? "–" : "★ " + Ui.num(s.scoreSum / s.scored), "tu nota promedio");
         int wd = 0;
         for (int i = 1; i < 7; i++) if (s.week[i] > s.week[wd]) wd = i;
-        fact(facts, new String[]{"Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"}[wd], "tu día de cine");
+        Map.Entry<Integer, Integer> dec = null;
+        for (Map.Entry<Integer, Integer> e : s.decades.entrySet()) if (dec == null || e.getValue() > dec.getValue()) dec = e;
+        if (total) fact(facts, dec == null ? "–" : "Años " + (dec.getKey() < 2000 ? String.valueOf(dec.getKey() % 100) : String.valueOf(dec.getKey())), "tu década");
+        else fact(facts, new String[]{"Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"}[wd], "tu día de cine");
         hero.addView(facts);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
         hl.topMargin = Ui.dp(this, 14);
         body.addView(hero, hl);
 
-        panel("Mes a mes").addView(new Columns(this, s.months, new String[]{"E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"}, Ui.LIVE), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
+        if (total) {
+            int[] dv = new int[s.decades.size()];
+            String[] dl = new String[dv.length];
+            int di = 0;
+            for (Map.Entry<Integer, Integer> e : s.decades.entrySet()) { dv[di] = e.getValue(); dl[di++] = e.getKey() < 2000 ? "’" + String.format(Locale.ROOT, "%02d", e.getKey() % 100) : String.valueOf(e.getKey()); }
+            if (dv.length > 0) panel("De qué década son").addView(new Columns(this, dv, dl, Ui.LIVE), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
+        } else panel("Mes a mes").addView(new Columns(this, s.months, new String[]{"E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"}, Ui.LIVE), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
         best(s);
-        bars("Tus géneros", top(s.genres, 6), all);
+        bars("Tus géneros", top(s.genres, 6), s.all);
         if (s.scored > 0) panel("Cómo calificas").addView(new Columns(this, s.scores, new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}, RateSheet.STAR), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
         moods(top(s.moods, 4));
         bars("Tus directores", top(s.directors, 5), 0);
 
+        if (total) return;
         TextView share = Ui.bold(this, "Compartir mi resumen " + year, 15);
         share.setTextColor(Ui.BG);
         share.setGravity(Gravity.CENTER);
@@ -255,7 +312,7 @@ public class DiaryActivity extends Activity {
         List<JSONObject> l = new ArrayList<>();
         for (JSONObject e : s.best) if (e.optDouble("score") > 0 && l.size() < 10) l.add(e);
         if (l.isEmpty()) return;
-        LinearLayout p = panel("Lo mejor del año");
+        LinearLayout p = panel(total ? "Tus favoritas de siempre" : "Lo mejor del año");
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout r = new LinearLayout(this);

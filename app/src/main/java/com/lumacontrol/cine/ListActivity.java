@@ -123,6 +123,7 @@ public class ListActivity extends Activity {
             t.setPadding(Ui.dp(this, 6), 0, 0, 0);
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         }
+        dsort = pathSort();
         boolean hero = "list".equals(src) || "smart".equals(src);
         if (hero) listHeader(box, getIntent().getStringExtra("path"));
         else box.addView(bar);
@@ -234,7 +235,7 @@ public class ListActivity extends Activity {
         });
     }
 
-    /** Like Cinematics: poster, year, name, genres, both scores, heart, eye and ⋮. */
+    /** Like Cinematics: poster, year, name, genres, both scores, eye and ⋮. */
     View wideRow(JSONObject it, List<JSONObject> all) {
         String k = Store.key(it);
         LinearLayout r = new LinearLayout(this);
@@ -280,8 +281,7 @@ public class ListActivity extends Activity {
         me.setOnClickListener(v -> rate(it));
         low.addView(me);
         low.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        flag(low, it, true);
-        flag(low, it, false);
+        eye(low, it);
         col.addView(low);
         r.addView(col, new LinearLayout.LayoutParams(0, Ui.dp(this, 132), 1));
         r.setOnClickListener(v -> { if (Ui.sel != null && Ui.sel.active()) { Ui.sel.toggle(r, it); return; } Ui.lastTap = iv; Ui.ctx = all; Ui.go(this, it); });
@@ -290,24 +290,23 @@ public class ListActivity extends Activity {
         return r;
     }
 
-    /** Heart (favourites) or eye (watchlist): lit if it's there; a tap changes it. */
-    void flag(LinearLayout row, JSONObject it, boolean heart) {
-        java.util.Set<String> set = heart ? Ui.FAV : Ui.WATCH;
+    /** The eye: lit if it's in your watchlist; a tap changes it. */
+    void eye(LinearLayout row, JSONObject it) {
         String k = Store.key(it);
         ImageView b = new ImageView(this);
-        b.setImageResource(heart ? R.drawable.ic_heart : R.drawable.ic_eye);
-        b.setContentDescription(heart ? "Favorita" : "Watchlist");
+        b.setImageResource(R.drawable.ic_eye);
+        b.setContentDescription("Watchlist");
         int p = Ui.dp(this, 9);
         b.setPadding(p, p, p, p);
-        Runnable draw = () -> b.setColorFilter(set.contains(k) ? heart ? 0xFFF43F5E : Ui.LIVE : 0xFF71717A);
+        Runnable draw = () -> b.setColorFilter(Ui.WATCH.contains(k) ? Ui.LIVE : 0xFF71717A);
         draw.run();
         b.setOnClickListener(v -> {
-            boolean on = !set.contains(k);
-            if (on) set.add(k); else set.remove(k);
+            boolean on = !Ui.WATCH.contains(k);
+            if (on) Ui.WATCH.add(k); else Ui.WATCH.remove(k);
             draw.run();
             work.submit(() -> {
-                try { if (heart) Tmdb.favorite(this, it, on); else Tmdb.watchlist(this, it, on); }
-                catch (Exception e) { if (on) set.remove(k); else set.add(k); h.post(() -> { draw.run(); Remind.toast(this, "No se pudo guardar"); }); }
+                try { Tmdb.watchlist(this, it, on); }
+                catch (Exception e) { if (on) Ui.WATCH.remove(k); else Ui.WATCH.add(k); h.post(() -> { draw.run(); Remind.toast(this, "No se pudo guardar"); }); }
             });
         });
         row.addView(b, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
@@ -455,12 +454,16 @@ public class ListActivity extends Activity {
         if (search) {
             segItem(seg, "Títulos", !peopleTab, () -> { peopleTab = false; render(); });
             segItem(seg, "Personas", peopleTab, () -> { peopleTab = true; render(); });
+        } else if (tabs() != null) {
+            String[] ts = tabs();
+            int on = getIntent().getIntExtra("tab", 0);
+            for (int i = 0; i < ts.length; i++) { int k = i; segItem(seg, ts[i].split("\n")[0], i == on, () -> tab(k)); }
         } else {
             for (int i : cats) segItem(seg, cats.length > 3 && i == 3 ? "Docs" : FILTERS[i], filter == i, () -> { filter = i; render(); });
         }
-        if (!search && items.isEmpty()) seg.setVisibility(View.INVISIBLE);
+        if (!search && tabs() == null && items.isEmpty()) seg.setVisibility(View.INVISIBLE);
         // a single kind needs no tabs: the filter goes down to the count's line
-        boolean one = !search && cats.length == 1 && loneFilter != null;
+        boolean one = !search && tabs() == null && cats.length == 1 && loneFilter != null;
         ((View) sorts.getParent()).setVisibility(one ? View.GONE : View.VISIBLE);
         if (loneFilter != null) { loneFilter.removeAllViews(); loneFilter.setVisibility(one ? View.VISIBLE : View.GONE); }
         if (!one) sorts.addView(seg, new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1));
@@ -476,6 +479,31 @@ public class ListActivity extends Activity {
         tl.leftMargin = Ui.dp(this, 10);
         if (!one) sorts.addView(tools, tl);
         if (sortLabel != null) sortLabel.setText((discover() ? DSORT[dsort] : sort < 0 ? "Relevancia" : SORTS[sort]) + "  ↓");
+    }
+
+    String[] tabs() { return getIntent().getStringArrayExtra("tabs"); }
+
+    void tab(int k) {
+        if (k == getIntent().getIntExtra("tab", 0)) return;
+        String[] t = tabs()[k].split("\n");
+        getIntent().putExtra("tab", k).putExtra("path", t[1]).putExtra("type", t[2]);
+        genres.clear(); person = 0; personName = ""; personKeys.clear();
+        sort = -1;
+        dsort = pathSort();
+        items = new ArrayList<>();
+        render();
+        count.setText("Cargando…");
+        work.submit(() -> {
+            List<JSONObject> l = load("section");
+            h.post(() -> { if (isDestroyed() || getIntent().getIntExtra("tab", 0) != k) return; items = l; render(); });
+        });
+    }
+
+    /** The order the section already asks for, so the label says the truth. */
+    int pathSort() {
+        String p = String.valueOf(getIntent().getStringExtra("path"));
+        for (int i = 0; i < DSORT_KEY.length; i++) if (p.contains("sort_by=" + DSORT_KEY[i])) return i;
+        return 0;
     }
 
     String catKey() { return "cats_" + getIntent().getStringExtra("src") + "_" + Integer.toHexString(String.valueOf(getIntent().getStringExtra("path")).hashCode()); }
@@ -495,6 +523,8 @@ public class ListActivity extends Activity {
             out = n > 0 && doc == n ? new int[]{3} : n > 0 && ani == n ? new int[]{4} : n == 0 || tv > 0 && tv < n ? new int[]{0, 1, 2} : new int[]{tv > 0 ? 2 : 1};
         }
         boolean ok = false;
+        // tabs of a joined section each ask TMDB for their own: nothing to filter here
+        if (tabs() != null) { filter = 0; return new int[]{0}; }
         for (int i : out) if (i == filter) ok = true;
         if (!ok) filter = out[0];
         return out;
@@ -620,7 +650,7 @@ public class ListActivity extends Activity {
 
     void filterSheet() {
         List<String> opts = new ArrayList<>();
-        opts.add("Categorías");
+        if (tabs() == null) opts.add("Categorías");
         opts.add("Géneros" + (genres.isEmpty() ? "" : " · " + genres.size()));
         opts.add(person > 0 ? "Quitar filtro: " + personName : "Actor o director");
         if (!genres.isEmpty() || person > 0) opts.add("Limpiar todo");
@@ -882,12 +912,16 @@ public class ListActivity extends Activity {
     }
 
     void reload() {
-        String base = getIntent().getStringExtra("path").replaceAll("[&?]sort_by=[^&]*", "").replaceAll("[&?]with_genres=[^&]*", "");
+        String base = getIntent().getStringExtra("path").replaceAll("[&?]sort_by=[^&]*", "").replaceFirst("&with_genres=[^&]*", "").replaceFirst("\\?with_genres=([^&]*)&?", "?").replaceFirst("\\?$", "");
+        // documentaries stay documentaries whatever else you filter
+        java.util.regex.Matcher gm = java.util.regex.Pattern.compile("with_genres=([^&]*)").matcher(getIntent().getStringExtra("path"));
+        String always = gm.find() ? gm.group(1) : "";
         String key = DSORT_KEY[dsort];
         if (key.equals("primary_release_date.desc") && base.contains("/tv")) key = "first_air_date.desc";
         if (key.equals("title.asc") && base.contains("/tv")) key = "name.asc";
-        String path = base + (base.contains("?") ? "&" : "?") + "sort_by=" + key + (key.startsWith("vote_average") ? "&vote_count.gte=300" : "")
-                + (genres.isEmpty() ? "" : "&with_genres=" + android.text.TextUtils.join("|", genres))
+        if (!base.contains("?") && base.contains("&")) base = base.replaceFirst("&", "?");
+        String path = base + (base.endsWith("?") ? "" : base.contains("?") ? "&" : "?") + "sort_by=" + key + (key.startsWith("vote_average") ? "&vote_count.gte=300" : "")
+                + (always.isEmpty() ? genres.isEmpty() ? "" : "&with_genres=" + android.text.TextUtils.join("|", genres) : "&with_genres=" + always + (genres.isEmpty() ? "" : "," + android.text.TextUtils.join(",", genres)))
                 + (person > 0 && !base.contains("/tv") ? "&with_people=" + person : "");
         String type = getIntent().getStringExtra("type");
         count.setText("Cargando…");

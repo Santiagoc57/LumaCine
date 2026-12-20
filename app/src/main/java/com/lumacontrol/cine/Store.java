@@ -113,6 +113,11 @@ final class Store {
                     .put("date", java.time.LocalDate.now().toString()).put("score", score).put("mood", mood(c, it))
                     .put("runtime", d == null ? 0 : d.optInt("runtime")).put("director", d == null ? "" : d.optString("director"));
             org.json.JSONArray a = diary(c);
+            // marked and scored the same day is one entry
+            for (int i = a.length() - 1; i >= 0; i--) if (a.getJSONObject(i).optString("key").equals(key(it)) && a.getJSONObject(i).optString("date").equals(e.optString("date"))) {
+                if (score <= 0) e.put("score", a.getJSONObject(i).optDouble("score", 0));
+                a.remove(i);
+            }
             a.put(e);
             put(c, "diary", a.toString());
         } catch (Exception ignored) { }

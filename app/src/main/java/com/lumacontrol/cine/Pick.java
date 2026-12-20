@@ -183,6 +183,10 @@ final class Pick {
         } else if (minWeekend > 0 && rt >= minWeekend) s += 0.7;
         if (minVote > 0 && it.optDouble("tmdbVote", 0) < minVote) s -= 4;
         if (recent.contains(Store.key(it))) s -= 3;
+        // your own taste, what you can watch now, and never what you turned down
+        s += Taste.of(c).fit(it);
+        if (Plat.has(it, Plat.mine(c))) s += 1.2;
+        if (Taste.no(c).contains(Store.key(it))) s -= 50;
         return s;
     }
 
@@ -230,6 +234,30 @@ final class Pick {
         return TextUtils.join(sep, l);
     }
 
+    /** One entry per person: «Dirección y guion» instead of appearing twice. */
+    static JSONArray crew(JSONArray in) {
+        if (in == null) return null;
+        java.util.Map<String, List<String>> jobs = new java.util.LinkedHashMap<>();
+        java.util.Map<String, JSONObject> who = new java.util.HashMap<>();
+        for (int i = 0; i < in.length(); i++) {
+            JSONObject x = in.optJSONObject(i);
+            String k = x.optInt("id") > 0 ? String.valueOf(x.optInt("id")) : x.optString("name");
+            who.putIfAbsent(k, x);
+            jobs.computeIfAbsent(k, z -> new ArrayList<>()).add(x.optString("job"));
+        }
+        JSONArray out = new JSONArray();
+        for (String k : jobs.keySet()) try { out.put(new JSONObject().put("id", who.get(k).optInt("id")).put("name", who.get(k).optString("name")).put("job", and(jobs.get(k)))); } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** «Dirección, guion y montaje». */
+    static String and(List<String> l) {
+        StringBuilder b = new StringBuilder();
+        List<String> u = new ArrayList<>(new java.util.LinkedHashSet<>(l));
+        for (int i = 0; i < u.size(); i++) b.append(i == 0 ? "" : i < u.size() - 1 ? ", " : " y ").append(i == 0 ? u.get(i) : u.get(i).toLowerCase());
+        return b.toString();
+    }
+
     static String length(JSONObject it) {
         JSONObject d = it.optJSONObject("details");
         if (tv(it)) { int s = d == null ? 0 : d.optInt("seasons"); return s > 0 ? s + (s == 1 ? " temporada" : " temporadas") : "Serie"; }
@@ -270,7 +298,7 @@ final class Pick {
         return new String[]{or(r, "imdb"), or(r, "rt"), or(r, "meta"), or(fa, "v")};
     }
 
-    private static String or(JSONObject o, String k) { String v = o == null ? "" : o.optString(k); return v.isEmpty() || v.equals("N/A") ? "—" : v; }
+    private static String or(JSONObject o, String k) { String v = o == null ? "" : o.optString(k); return v.isEmpty() || v.equals("N/A") ? "—" : v.replace(',', '.'); }
 
     static String providers(JSONObject it) {
         JSONObject d = it.optJSONObject("details");
