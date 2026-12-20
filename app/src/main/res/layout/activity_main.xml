@@ -39,8 +39,8 @@
                     android:text="REPARTO" android:fontFamily="monospace" android:letterSpacing="0.12" android:textSize="12sp" android:textColor="@color/dim"/>
                 <TextView android:id="@+id/tab_rev" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center"
                     android:text="MÁS" android:fontFamily="monospace" android:letterSpacing="0.12" android:textSize="12sp" android:textColor="@color/dim"/>
-                <TextView android:id="@+id/tab_cine" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:visibility="gone"
-                    android:text="CARTELERA" android:fontFamily="monospace" android:letterSpacing="0.12" android:textSize="12sp" android:textColor="@color/dim"/>
+                <ImageView android:id="@+id/tab_cine" android:layout_width="52dp" android:layout_height="match_parent" android:scaleType="center" android:visibility="gone"
+                    android:src="@drawable/ic_clock" android:tint="@color/dim" android:contentDescription="Cartelera y horarios"/>
             </LinearLayout>
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line"/>
             <LinearLayout android:id="@+id/info_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">

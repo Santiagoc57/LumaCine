@@ -659,8 +659,9 @@ public class MainActivity extends Activity {
         View[] boxes = {findViewById(R.id.info_box), cast, findViewById(R.id.reviews), findViewById(R.id.cine_box)};
         for (int i = 0; i < 4; i++) {
             boxes[i].setVisibility(i == which ? View.VISIBLE : View.GONE);
-            TextView t = findViewById(ids[i]);
-            t.setTextColor(i == which ? Ui.FG : Ui.DIM);
+            View t = findViewById(ids[i]);
+            if (t instanceof TextView) ((TextView) t).setTextColor(i == which ? Ui.FG : Ui.DIM);
+            else ((ImageView) t).setColorFilter(i == which ? Ui.FG : Ui.DIM);
             t.setBackgroundResource(i == which ? R.drawable.tab_on : 0);
         }
     }
@@ -678,19 +679,6 @@ public class MainActivity extends Activity {
         if (cineWeb != null) { ((android.view.ViewGroup) cineWeb.getParent()).removeView(cineWeb); cineWeb.destroy(); cineWeb = null; }
         ((LinearLayout) findViewById(R.id.cine_box)).removeAllViews();
         findViewById(R.id.tab_cine).setVisibility(View.GONE);
-        tabSizes(false);
-    }
-
-    /** Four names fit by giving each the room its letters need. */
-    void tabSizes(boolean four) {
-        for (int id : new int[]{R.id.tab_info, R.id.tab_cast, R.id.tab_rev, R.id.tab_cine}) {
-            TextView t = findViewById(id);
-            ((LinearLayout.LayoutParams) t.getLayoutParams()).weight = four ? t.length() + 2 : 1;
-            t.setTextSize(four ? 11 : 12);
-            t.setLetterSpacing(four ? 0.03f : 0.12f);
-            t.setSingleLine(true);
-            t.requestLayout();
-        }
     }
 
     void loadCine(JSONObject item) {
@@ -709,7 +697,6 @@ public class MainActivity extends Activity {
                 if (item != cur || isDestroyed()) return;
                 cines.add(new String[]{slug, x.optString("cinePath"), x.optString("cineDay")});
                 findViewById(R.id.tab_cine).setVisibility(View.VISIBLE);
-                tabSizes(true);
                 if (tabNow == 3) drawCine(null);
             });
         }
