@@ -25,35 +25,40 @@ public class WidgetSettingsActivity extends Activity {
         sv.setBackgroundColor(Ui.BG);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        int p = Ui.dp(this, 20);
+        int p = Ui.dp(this, 16);
         box.setPadding(p, p, p, p);
         sv.addView(box);
         setContentView(sv);
 
         String part = getIntent().getStringExtra("part");
-        box.addView(Ui.backBar(this, "data".equals(part) ? "Copia de seguridad" : "help".equals(part) ? "Ayuda" : "Esta noche y widgets"));
-        if ("data".equals(part)) { backup(box); return; }
-        if ("help".equals(part)) { about(box); return; }
-        box.addView(section("Para esta noche · entre semana"));
-        box.addView(choice("n_week_max", "115", new String[][]{{"0", "Sin límite de duración"}, {"90", "Películas de hasta 1 h 30"}, {"115", "Películas de hasta 2 h"}, {"140", "Películas de hasta 2 h 20"}}));
-        box.addView(check("Incluir series entre semana", "n_series_week", true));
-        box.addView(section("Para esta noche · fin de semana"));
-        box.addView(choice("n_weekend_min", "120", new String[][]{{"0", "Cualquier duración"}, {"120", "Preferir películas largas (2 h o más)"}}));
-        box.addView(section("Para esta noche · nota mínima en TMDB"));
-        box.addView(choice("n_min_vote", "0", new String[][]{{"0", "Cualquiera"}, {"6", "6 o más"}, {"7", "7 o más"}, {"8", "8 o más"}}));
+        box.addView(Ui.backBar(this, "data".equals(part) ? "Copia de seguridad" : "help".equals(part) ? "Ayuda" : "night".equals(part) ? "Para esta noche" : "Widgets"));
+        Ui.jump(this);
+        if ("data".equals(part)) { backup(Ui.card(this, box, "Tus datos")); return; }
+        if ("help".equals(part)) { about(Ui.card(this, box, "Acerca de")); return; }
+        LinearLayout card;
+        if ("night".equals(part)) {
+            card = Ui.card(this, box, "Entre semana");
+            card.addView(choice("n_week_max", "115", new String[][]{{"0", "Sin límite de duración"}, {"90", "Películas de hasta 1 h 30"}, {"115", "Películas de hasta 2 h"}, {"140", "Películas de hasta 2 h 20"}}));
+            card.addView(check("Incluir series entre semana", "n_series_week", true));
+            card = Ui.card(this, box, "Fin de semana");
+            card.addView(choice("n_weekend_min", "120", new String[][]{{"0", "Cualquier duración"}, {"120", "Preferir películas largas (2 h o más)"}}));
+            card = Ui.card(this, box, "Nota mínima en TMDB");
+            card.addView(choice("n_min_vote", "0", new String[][]{{"0", "Cualquiera"}, {"6", "6 o más"}, {"7", "7 o más"}, {"8", "8 o más"}}));
+            return;
+        }
         List<String[]> chips = Pick.chips(this);
 
-        box.addView(section("Widget principal · qué recomienda"));
-        box.addView(radios(chips, "w_source", "Todas tus listas"));
-        box.addView(section("Widget principal · qué muestra"));
-        box.addView(check("Etiqueta de arriba", "w_label", true));
-        box.addView(check("Notas (TMDB, IMDb, Rotten, FA)", "w_rates", true));
-        box.addView(check("Sinopsis corta", "w_over", false));
-        box.addView(check("Botones (IA, tráiler, otra, buscar)", "w_buttons", true));
+        card = Ui.card(this, box, "Widget principal · qué recomienda");
+        card.addView(radios(chips, "w_source", "Todas tus listas"));
+        card = Ui.card(this, box, "Widget principal · qué muestra");
+        card.addView(check("Etiqueta de arriba", "w_label", true));
+        card.addView(check("Notas (TMDB, IMDb, Rotten, FA)", "w_rates", true));
+        card.addView(check("Sinopsis corta", "w_over", false));
+        card.addView(check("Botones (IA, tráiler, otra, buscar)", "w_buttons", true));
 
-        box.addView(section("Widget de varias · sus tres columnas"));
-        for (int i = 0; i < 3; i++) box.addView(column(i));
-        box.addView(Ui.text(this, "En el widget, toca el nombre de una columna para ver otras tres.", 12, Ui.DIM));
+        card = Ui.card(this, box, "Cuadrícula 3×3 · sus columnas");
+        for (int i = 0; i < 3; i++) card.addView(column(i));
+        card.addView(Ui.text(this, "En el widget, toca el nombre de una columna para ver otras tres.", 12, Ui.DIM));
 
         TextView hint = Ui.text(this, "Para agregar el 3×3: mantén presionado el inicio del teléfono → Widgets → Luma Cine → «Cuadrícula 3×3». Para volver aquí: mantén presionado el widget → Ajustes del widget.", 12, Ui.DIM);
         hint.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 16));
@@ -77,7 +82,6 @@ public class WidgetSettingsActivity extends Activity {
     }
 
     void about(LinearLayout box) {
-        box.addView(section("Acerca de"));
         box.addView(Ui.text(this, "Luma Cine " + BuildConfig.VERSION_NAME, 14, Ui.FG));
         box.addView(link("Novedades de esta versión", () -> news(this)));
         java.io.File crash = new java.io.File(getFilesDir(), "crash.txt");
@@ -98,7 +102,9 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• Cartelera de Cine Colombia Vizcaya, y los miércoles te aviso a las 9 y a las 12 si hay una muy buena\n"
+    static final String NEWS = "• «Cartelera» dentro de la ficha: si la película está en cines de Medellín, ahí mismo ves sus horarios\n"
+            + "• Perfil más ordenado y con buscador: escribe lo que necesitas y te lleva justo a esa opción\n"
+            + "• Cartelera de Cine Colombia Vizcaya, y los miércoles te aviso a las 9 y a las 12 si hay una muy buena\n"
             + "• «Recomendados para ti»: se arma con lo que viste y calificaste, con «Ver todo»\n"
             + "• «Top estrenos»: en el mundo, en Colombia y próximamente; taquilla y lo más visto del mes van en su filtro\n"
             + "• «Estrenos en plataformas»: cada póster con su logo; ordena o filtra por plataforma\n"
@@ -153,12 +159,6 @@ public class WidgetSettingsActivity extends Activity {
             for (int k = 0; k < names.length; k++) names[k] = t.get(k)[1];
             Ui.dialog(this, "Columna " + (i + 1)).setItems(names, (d, w) -> { Store.put(this, "w_col" + i, t.get(w)[0]); label.run(); }).show();
         });
-        return v;
-    }
-
-    TextView section(String t) {
-        TextView v = Ui.mono(this, t);
-        v.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 8));
         return v;
     }
 

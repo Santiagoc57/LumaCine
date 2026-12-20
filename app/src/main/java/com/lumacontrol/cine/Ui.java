@@ -541,4 +541,51 @@ final class Ui {
         bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         return bar;
     }
+
+    /** A titled group inside a settings screen; returns the rounded box to fill. */
+    static LinearLayout card(Activity a, LinearLayout to, String title) {
+        TextView t = mono(a, title);
+        t.setPadding(dp(a, 4), dp(a, 24), 0, dp(a, 10));
+        to.addView(t);
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(round(CARD, dp(a, 16)));
+        c.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
+        to.addView(c, new LinearLayout.LayoutParams(-1, -2));
+        return c;
+    }
+
+    /** Opened from the search in Perfil: goes down to the option asked for and blinks it. */
+    static void jump(Activity a) {
+        String at = a.getIntent().getStringExtra("at");
+        if (at == null) return;
+        View root = a.findViewById(android.R.id.content);
+        root.postDelayed(() -> {
+            if (a.isDestroyed()) return;
+            View v = byText(root, Pick.norm(at));
+            if (v == null) return;
+            android.view.ViewParent p = v.getParent();
+            while (p != null && !(p instanceof android.widget.ScrollView)) p = p.getParent();
+            if (p == null) return;
+            android.widget.ScrollView sv = (android.widget.ScrollView) p;
+            android.graphics.Rect r = new android.graphics.Rect();
+            v.getDrawingRect(r);
+            sv.offsetDescendantRectToMyCoords(v, r);
+            sv.smoothScrollTo(0, Math.max(0, r.top - dp(a, 90)));
+            android.animation.ObjectAnimator o = android.animation.ObjectAnimator.ofFloat(v, "alpha", 1f, 0.15f, 1f);
+            o.setDuration(500);
+            o.setRepeatCount(2);
+            o.setStartDelay(250);
+            o.start();
+        }, 350);
+    }
+
+    private static View byText(View v, String at) {
+        if (v instanceof TextView && Pick.norm(((TextView) v).getText().toString()).startsWith(at)) return v;
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) {
+            View x = byText(((android.view.ViewGroup) v).getChildAt(i), at);
+            if (x != null) return x;
+        }
+        return null;
+    }
 }

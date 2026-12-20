@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -22,7 +23,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** «Perfil»: your account on top, then everything grouped — your cinema, preferences, notices, data, help. */
+/** «Perfil»: your account on top, a search over every option, the four things used most, and the rest grouped. */
 public class LibraryActivity extends Activity {
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService work = Executors.newFixedThreadPool(2);
@@ -78,64 +79,204 @@ public class LibraryActivity extends Activity {
             } catch (Exception ignored) { }
         });
 
-        LinearLayout menu = group("Tu cine");
-        row(menu, R.drawable.ic_sparkle, "¿Qué veo hoy?", new Intent(this, TodayActivity.class));
-        row(menu, R.drawable.ic_eye_red, "Pendientes por ver", ListActivity.of(this, "Pendientes por ver", "mine", "", ""));
-        row(menu, R.drawable.ic_eye, "Watchlist", ListActivity.of(this, "Watchlist", "acct", "watchlist", ""));
-        row(menu, R.drawable.ic_star_w, "Calificadas", ListActivity.of(this, "Calificadas", "rated", "", ""));
-        row(menu, R.drawable.ic_check, "Diario", new Intent(this, DiaryActivity.class));
-        row(menu, R.drawable.ic_library, "Estadísticas y resumen del año", new Intent(this, DiaryActivity.class).putExtra("stats", true));
-        row(menu, R.drawable.ic_calendar, "Calendario de estrenos y capítulos", new Intent(this, CalendarActivity.class));
-        LinearLayout pref = group("Preferencias");
-        row(pref, R.drawable.ic_home, "Personalizar el inicio", new Intent(this, HomeSettingsActivity.class));
-        row(pref, R.drawable.ic_tv, "Mis plataformas", () -> Plat.choose(this, () -> Remind.toast(this, Plat.mine(this).isEmpty() ? "Sin plataformas elegidas" : "Guardado: primero verás lo que está en " + String.join(", ", Plat.mine(this)))));
-        row(pref, R.drawable.ic_widget, "Para esta noche y widgets", new Intent(this, WidgetSettingsActivity.class));
-        LinearLayout not = group("Notificaciones");
-        row(not, R.drawable.ic_bell, "Avisos y recordatorios", new Intent(this, NoticesActivity.class));
-        LinearLayout acc = group("Cuenta y datos");
-        row(acc, R.drawable.ic_key, "Cuenta, listas y claves", new Intent(this, SettingsActivity.class));
-        row(acc, R.drawable.ic_cloud, "Copia de seguridad", new Intent(this, WidgetSettingsActivity.class).putExtra("part", "data"));
-        row(acc, R.drawable.ic_list, "Importar historial (Letterboxd, IMDb)", new Intent(this, ImportActivity.class));
-        LinearLayout hel = group("Ayuda");
-        row(hel, R.drawable.ic_help, "Novedades y acerca de", new Intent(this, WidgetSettingsActivity.class).putExtra("part", "help"));
+        find = new EditText(this);
+        find.setSingleLine(true);
+        find.setTextSize(15);
+        find.setTextColor(Ui.FG);
+        find.setHintTextColor(Ui.DIM);
+        find.setHint("Buscar en tu perfil y ajustes");
+        find.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 24)));
+        find.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 14), 0);
+        android.graphics.drawable.Drawable lens = getDrawable(R.drawable.ic_search).mutate();
+        lens.setTint(Ui.DIM);
+        lens.setBounds(0, 0, Ui.dp(this, 20), Ui.dp(this, 20));
+        find.setCompoundDrawables(lens, null, null, null);
+        find.setCompoundDrawablePadding(Ui.dp(this, 12));
+        find.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        find.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int i, int n, int m) { }
+            public void onTextChanged(CharSequence c, int i, int n, int m) { }
+            public void afterTextChanged(android.text.Editable e) { fill(); }
+        });
+        box.setFocusableInTouchMode(true);
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
+        fl.setMargins(Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 16), 0);
+        box.addView(find, fl);
+        menus = new LinearLayout(this);
+        menus.setOrientation(LinearLayout.VERTICAL);
+        box.addView(menus);
+    }
+
+    /** Back here the second lines may have changed (platforms, hour, account). */
+    @Override protected void onResume() { super.onResume(); fill(); }
+
+    @Override public void onBackPressed() { if (find.length() > 0) { find.setText(""); find.clearFocus(); } else super.onBackPressed(); }
+
+    LinearLayout menus;
+    EditText find;
+
+    /** One place of the app: where it lives, what it's called, how people may call it, and where it opens. */
+    static final class Opt {
+        final int icon; final String group, label, sub, words; final Runnable go; final boolean row;
+        Opt(int icon, String group, String label, String sub, String words, boolean row, Runnable go) { this.icon = icon; this.group = group; this.label = label; this.sub = sub; this.words = words; this.row = row; this.go = go; }
+    }
+
+    static final String[] GROUPS = {"Mi actividad", "Personalizar", "Cuenta y datos", "Ayuda"};
+
+    /** Everything there is, the options inside each screen too (those only show up when searching). */
+    List<Opt> options() {
+        List<Opt> l = new ArrayList<>();
+        Class<?> W = WidgetSettingsActivity.class, S = SettingsActivity.class, N = NoticesActivity.class, H = HomeSettingsActivity.class;
+        String q = "Accesos", a = GROUPS[0], p = GROUPS[1], c = GROUPS[2], y = GROUPS[3];
+        l.add(new Opt(R.drawable.ic_sparkle, q, "¿Qué veo hoy?", "", "recomendar sugerencia esta noche ruleta", true, to(TodayActivity.class, null, null)));
+        l.add(new Opt(R.drawable.ic_eye_red, q, "Pendientes por ver", "", "lista ver despues faltan", true, () -> startActivity(ListActivity.of(this, "Pendientes por ver", "mine", "", ""))));
+        l.add(new Opt(R.drawable.ic_film, q, "Cartelera", "", "cine colombia horarios vizcaya funciones boletas medellin", true, to(CarteleraActivity.class, null, null)));
+        l.add(new Opt(R.drawable.ic_calendar, q, "Calendario", "", "estrenos capitulos episodios fechas proximos", true, to(CalendarActivity.class, null, null)));
+
+        l.add(new Opt(R.drawable.ic_star_w, a, "Calificadas", "", "notas puntuacion mis calificaciones vistas", true, () -> startActivity(ListActivity.of(this, "Calificadas", "rated", "", ""))));
+        l.add(new Opt(R.drawable.ic_eye, a, "Watchlist", "", "lista seguimiento cinematics tmdb", true, () -> startActivity(ListActivity.of(this, "Watchlist", "acct", "watchlist", ""))));
+        l.add(new Opt(R.drawable.ic_check, a, "Diario", "", "historial vistas cuando vi", true, to(DiaryActivity.class, null, null)));
+        l.add(new Opt(R.drawable.ic_library, a, "Estadísticas y resumen del año", "", "graficas horas promedio total generos", true, () -> startActivity(new Intent(this, DiaryActivity.class).putExtra("stats", true))));
+        l.add(new Opt(R.drawable.ic_list, a, "Mis listas", "", "playlist crear ordenar eliminar borrar renombrar", false, to(ListsActivity.class, null, null)));
+
+        List<String> plat = Plat.mine(this);
+        l.add(new Opt(R.drawable.ic_home, p, "Personalizar el inicio", "Secciones, tamaño y barra de abajo", "filas orden ocultar", true, to(H, null, null)));
+        l.add(new Opt(R.drawable.ic_home, p, "Tamaño de los pósters", "", "diseño grandes pequeños tarjetas", false, to(H, null, "Diseño de las filas")));
+        l.add(new Opt(R.drawable.ic_home, p, "Barra de abajo", "", "menu iconos navegacion", false, to(H, null, "Barra de abajo")));
+        l.add(new Opt(R.drawable.ic_home, p, "Ordenar u ocultar secciones del inicio", "", "mover quitar filas", false, to(H, null, "Secciones")));
+        l.add(new Opt(R.drawable.ic_tv, p, "Mis plataformas", plat.isEmpty() ? "Elige las que tienes" : String.join(", ", plat), "netflix max hbo disney prime streaming apple paramount", true,
+                () -> Plat.choose(this, () -> { fill(); Remind.toast(this, Plat.mine(this).isEmpty() ? "Sin plataformas elegidas" : "Guardado: primero verás lo que está en " + String.join(", ", Plat.mine(this))); })));
+        l.add(new Opt(R.drawable.ic_clock, p, "Para esta noche", "Duración, series y nota mínima", "sugerencia semana fin de semana", true, to(W, "night", null)));
+        l.add(new Opt(R.drawable.ic_clock, p, "Duración máxima entre semana", "", "corta larga minutos", false, to(W, "night", "Entre semana")));
+        l.add(new Opt(R.drawable.ic_clock, p, "Nota mínima", "", "calificacion puntaje", false, to(W, "night", "Nota mínima")));
+        l.add(new Opt(R.drawable.ic_widget, p, "Widgets", "Qué recomiendan y qué muestran", "pantalla inicio telefono cuadricula 3x3", true, to(W, "widgets", null)));
+        l.add(new Opt(R.drawable.ic_widget, p, "Columnas del widget 3×3", "", "cuadricula tres temas", false, to(W, "widgets", "Cuadrícula")));
+        l.add(new Opt(R.drawable.ic_bell, p, "Avisos y recordatorios", "Te llegan a las " + Remind.hour(Remind.time(this)), "notificaciones alertas", true, to(N, null, null)));
+        l.add(new Opt(R.drawable.ic_bell, p, "Hora de los avisos", "", "notificaciones cambiar", false, to(N, null, "Te llegan a las")));
+        l.add(new Opt(R.drawable.ic_bell, p, "Aviso de estrenos", "", "notificaciones peliculas", false, to(N, null, "Estrenos")));
+        l.add(new Opt(R.drawable.ic_bell, p, "Aviso de nuevos episodios", "", "notificaciones series capitulos", false, to(N, null, "Nuevos episodios")));
+        l.add(new Opt(R.drawable.ic_bell, p, "Actores y directores que sigo", "", "notificaciones seguir personas", false, to(N, null, "Actores y directores")));
+        l.add(new Opt(R.drawable.ic_bell, p, "Miércoles de cine", "", "notificaciones vizcaya cine colombia", false, to(N, null, "Miércoles de cine")));
+
+        l.add(new Opt(R.drawable.ic_person, c, "Cuenta de TMDB y listas", Tmdb.connected(this) ? "Conectada" : "Sin conectar", "conectar sesion usuario cinematics", true, to(S, "account", null)));
+        l.add(new Opt(R.drawable.ic_person, c, "Sincronizar", "", "actualizar traer lista", false, to(S, "account", "Sincronizar")));
+        l.add(new Opt(R.drawable.ic_person, c, "Listas para recomendarme", "", "fuentes elegir marcar", false, to(S, "account", "Listas para recomendarte")));
+        l.add(new Opt(R.drawable.ic_person, c, "Lista de vistas", "", "ya la vi", false, to(S, "account", "Lista de vistas")));
+        l.add(new Opt(R.drawable.ic_person, c, "Series en tus listas", "", "conectar token v4", false, to(S, "account", "Series en tus listas")));
+        l.add(new Opt(R.drawable.ic_key, c, "Claves, voz y país", "Notas, inteligencia artificial y narración", "api ajustes", true, to(S, "keys", null)));
+        l.add(new Opt(R.drawable.ic_key, c, "Voz de la narración", "", "audio coral marin leer sinopsis modelo", false, to(S, "keys", "Voz")));
+        l.add(new Opt(R.drawable.ic_key, c, "Clave de OpenAI", "", "api ia inteligencia artificial gpt", false, to(S, "keys", "OpenAI")));
+        l.add(new Opt(R.drawable.ic_key, c, "Claves de las notas", "", "api omdb imdb rotten metascore filmaffinity rapidapi", false, to(S, "keys", "OMDb")));
+        l.add(new Opt(R.drawable.ic_key, c, "País", "", "region colombia plataformas", false, to(S, "keys", "País")));
+        l.add(new Opt(R.drawable.ic_cloud, c, "Copia de seguridad", "Guardar o restaurar", "backup exportar", true, to(W, "data", null)));
+        l.add(new Opt(R.drawable.ic_refresh, c, "Importar historial", "Desde Letterboxd o IMDb", "traer csv", true, to(ImportActivity.class, null, null)));
+
+        l.add(new Opt(R.drawable.ic_help, y, "Novedades y acerca de", "Versión " + BuildConfig.VERSION_NAME, "ayuda error soporte cambios", true, to(W, "help", null)));
+        return l;
+    }
+
+    Runnable to(Class<?> screen, String part, String at) { return () -> startActivity(new Intent(this, screen).putExtra("part", part).putExtra("at", at)); }
+
+    /** Every word typed must start some word of the option; its name counts more than its synonyms. 0 = not it. */
+    static int score(String query, String label, String words) {
+        String q = Pick.norm(query).trim(), l = " " + Pick.norm(label).replaceAll("[¿?,()]", " "), w = " " + Pick.norm(words).replaceAll("[¿?,()]", " ");
+        if (q.isEmpty()) return 0;
+        int s = 1;
+        for (String x : q.split("\\s+")) {
+            if (l.contains(" " + x)) s += 10;
+            else if (w.contains(" " + x)) s += 1;
+            else return 0;
+        }
+        return s + (l.startsWith(" " + q) ? 5 : 0);
+    }
+
+    void fill() {
+        menus.removeAllViews();
+        String q = find.getText().toString().trim();
+        List<Opt> all = options();
+        if (!q.isEmpty()) { results(q, all); return; }
+        LinearLayout line = null;
+        for (int i = 0; i < 4; i++) {
+            if (i % 2 == 0) {
+                line = new LinearLayout(this);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.setMargins(Ui.dp(this, 11), Ui.dp(this, i == 0 ? 16 : 10), Ui.dp(this, 11), 0);
+                menus.addView(line, lp);
+            }
+            tile(line, all.get(i));
+        }
+        for (String g : GROUPS) {
+            LinearLayout c = group(g);
+            for (Opt o : all) if (o.row && o.group.equals(g)) row(c, o, o.sub);
+        }
+    }
+
+    void results(String q, List<Opt> all) {
+        List<Opt> hit = new ArrayList<>();
+        for (Opt o : all) if (score(q, o.label, o.words + " " + o.sub + " " + o.group) > 0) hit.add(o);
+        hit.sort((x, z) -> score(q, z.label, z.words + " " + z.sub + " " + z.group) - score(q, x.label, x.words + " " + x.sub + " " + x.group));
+        LinearLayout c = group(hit.isEmpty() ? "No hay una opción con ese nombre" : hit.size() == 1 ? "1 resultado" : hit.size() + " resultados");
+        for (Opt o : hit) row(c, o, "Perfil › " + o.group);
+        row(c, new Opt(R.drawable.ic_search, "", "Buscar «" + q + "» en películas y series", "", "", true, () -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("q", q))), "");
+    }
+
+    void tile(LinearLayout parent, Opt o) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14));
+        t.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
+        ImageView i = new ImageView(this);
+        i.setImageResource(o.icon);
+        if (o.icon != R.drawable.ic_eye_red) i.setColorFilter(Ui.LIVE);
+        t.addView(i, new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
+        TextView n = Ui.bold(this, o.label, 15);
+        n.setSingleLine(true);
+        n.setPadding(0, Ui.dp(this, 10), 0, 0);
+        t.addView(n);
+        t.setOnClickListener(v -> o.go.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMargins(Ui.dp(this, 5), 0, Ui.dp(this, 5), 0);
+        parent.addView(t, lp);
     }
 
     LinearLayout group(String name) {
         TextView t = Ui.mono(this, name);
         t.setPadding(Ui.dp(this, 20), Ui.dp(this, 24), 0, 0);
-        box.addView(t);
-        LinearLayout c = card();
-        ((LinearLayout.LayoutParams) c.getLayoutParams()).topMargin = Ui.dp(this, 10);
-        return c;
-    }
-
-    LinearLayout card() {
+        menus.addView(t);
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
         c.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), 0);
-        box.addView(c, lp);
+        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), 0);
+        menus.addView(c, lp);
         return c;
     }
 
-    void row(LinearLayout parent, int icon, String label, Intent go) { row(parent, icon, label, () -> startActivity(go)); }
-
-    void row(LinearLayout parent, int icon, String label, Runnable go) {
+    void row(LinearLayout parent, Opt o, String sub) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14));
+        r.setMinimumHeight(Ui.dp(this, 52));
+        r.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 10), Ui.dp(this, 9));
         ImageView i = new ImageView(this);
-        i.setImageResource(icon);
-        if (icon != R.drawable.ic_eye_red) i.setColorFilter(Ui.LIVE);
+        i.setImageResource(o.icon);
+        if (o.icon != R.drawable.ic_eye_red) i.setColorFilter(Ui.LIVE);
         r.addView(i, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
-        TextView t = Ui.text(this, label, 15, Ui.FG);
-        t.setPadding(Ui.dp(this, 16), 0, 0, 0);
-        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout txt = new LinearLayout(this);
+        txt.setOrientation(LinearLayout.VERTICAL);
+        txt.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 8), 0);
+        txt.addView(Ui.text(this, o.label, 15, Ui.FG));
+        if (!sub.isEmpty()) {
+            TextView s = Ui.text(this, sub, 12, Ui.DIM);
+            s.setSingleLine(true);
+            s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            txt.addView(s);
+        }
+        r.addView(txt, new LinearLayout.LayoutParams(0, -2, 1));
         ImageView ch = new ImageView(this);
         ch.setImageResource(R.drawable.ic_chevron);
         r.addView(ch, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
-        r.setOnClickListener(v -> go.run());
+        r.setOnClickListener(v -> o.go.run());
         parent.addView(r);
     }
 

@@ -98,6 +98,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.tab_cast).setOnClickListener(v -> tab(false));
         findViewById(R.id.b_trailer).setOnClickListener(v -> trailer());
         findViewById(R.id.tab_rev).setOnClickListener(v -> tab(2));
+        findViewById(R.id.tab_cine).setOnClickListener(v -> tab(3));
         findViewById(R.id.top_back).setOnClickListener(v -> finish());
         android.view.GestureDetector gd = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(android.view.MotionEvent e) { return true; }
@@ -208,7 +209,7 @@ public class MainActivity extends Activity {
         if (Tmdb.stale(this) || Store.list(this).isEmpty()) sync();
     }
 
-    @Override protected void onDestroy() { stopVoice(); if (tts != null) tts.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() { stopVoice(); if (tts != null) tts.shutdown(); cineWork.shutdownNow(); if (cineWeb != null) cineWeb.destroy(); super.onDestroy(); }
 
     void sync() {
         status.setText("Sincronizando tu lista…");
@@ -232,6 +233,7 @@ public class MainActivity extends Activity {
         cur = it;
         ((TextView) findViewById(R.id.tab_rev)).setText(it != null && Pick.tv(it) ? "EPISODIOS" : "IMÁGENES");
         state = null;
+        clearCine();
         more.removeAllViews();
         moreHead.setVisibility(View.GONE);
         if (it != null && Store.find(this, Store.key(it)) != null) Store.put(this, "current", Store.key(it));
@@ -250,6 +252,7 @@ public class MainActivity extends Activity {
                 h.post(() -> { if (item == cur) show(); });
             });
             extra.submit(() -> loadState(item));
+            cineWork.submit(() -> loadCine(item));
             extra.submit(() -> { org.json.JSONArray m = Tmdb.moreBy(this, item); h.post(() -> renderMore(item, m)); });
             extra.submit(() -> {
                 try {
@@ -559,9 +562,11 @@ public class MainActivity extends Activity {
     void tab(boolean info) { tab(info ? 0 : 1); }
 
     void tab(int which) {
-        int[] ids = {R.id.tab_info, R.id.tab_cast, R.id.tab_rev};
-        View[] boxes = {findViewById(R.id.info_box), cast, findViewById(R.id.reviews)};
-        for (int i = 0; i < 3; i++) {
+        tabNow = which;
+        if (which == 3) drawCine(null);
+        int[] ids = {R.id.tab_info, R.id.tab_cast, R.id.tab_rev, R.id.tab_cine};
+        View[] boxes = {findViewById(R.id.info_box), cast, findViewById(R.id.reviews), findViewById(R.id.cine_box)};
+        for (int i = 0; i < 4; i++) {
             boxes[i].setVisibility(i == which ? View.VISIBLE : View.GONE);
             TextView t = findViewById(ids[i]);
             t.setTextColor(i == which ? Ui.FG : Ui.DIM);
@@ -569,14 +574,95 @@ public class MainActivity extends Activity {
         }
     }
 
-    void tabOld(boolean info) {
-        findViewById(R.id.info_box).setVisibility(info ? View.VISIBLE : View.GONE);
-        cast.setVisibility(info ? View.GONE : View.VISIBLE);
-        TextView ti = findViewById(R.id.tab_info), tc = findViewById(R.id.tab_cast);
-        ti.setTextColor(info ? Ui.FG : Ui.DIM);
-        tc.setTextColor(info ? Ui.DIM : Ui.FG);
-        ti.setBackgroundResource(info ? R.drawable.tab_on : 0);
-        tc.setBackgroundResource(info ? 0 : R.drawable.tab_on);
+    // ---------- Cartelera: only when the film is on at a Cine Colombia in Medellín ----------
+    /** Cinemas that have it: {slug, its path in their site}. */
+    final java.util.List<String[]> cines = new java.util.ArrayList<>();
+    android.webkit.WebView cineWeb;
+    int tabNow;
+    final java.util.concurrent.ExecutorService cineWork = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    void clearCine() {
+        if (tabNow == 3) tab(0);
+        cines.clear();
+        if (cineWeb != null) { ((android.view.ViewGroup) cineWeb.getParent()).removeView(cineWeb); cineWeb.destroy(); cineWeb = null; }
+        ((LinearLayout) findViewById(R.id.cine_box)).removeAllViews();
+        findViewById(R.id.tab_cine).setVisibility(View.GONE);
+        tabSizes(false);
+    }
+
+    /** Four names fit by giving each the room its letters need. */
+    void tabSizes(boolean four) {
+        for (int id : new int[]{R.id.tab_info, R.id.tab_cast, R.id.tab_rev, R.id.tab_cine}) {
+            TextView t = findViewById(id);
+            ((LinearLayout.LayoutParams) t.getLayoutParams()).weight = four ? t.length() + 2 : 1;
+            t.setTextSize(four ? 11 : 12);
+            t.setLetterSpacing(four ? 0.03f : 0.12f);
+            t.setSingleLine(true);
+            t.requestLayout();
+        }
+    }
+
+    void loadCine(JSONObject item) {
+        if (Pick.tv(item) || !"CO".equalsIgnoreCase(Store.s(this, "country", "CO"))) return;
+        String mine = Cartelera.slug(this);
+        java.util.List<String> order = new java.util.ArrayList<>();
+        order.add(mine);
+        // the other five only for something recent: an old film is hardly ever on
+        String y = item.optString("year");
+        if (!y.isEmpty() && y.compareTo(String.valueOf(java.time.LocalDate.now().getYear() - 1)) >= 0) for (String[] c : Cartelera.CINES) if (!c[0].equals(mine)) order.add(c[0]);
+        for (String slug : order) {
+            if (isDestroyed() || item != cur) return;
+            JSONObject x = Cartelera.at(this, slug, item);
+            if (x == null) continue;
+            h.post(() -> {
+                if (item != cur || isDestroyed()) return;
+                cines.add(new String[]{slug, x.optString("cinePath"), x.optString("cineDay")});
+                findViewById(R.id.tab_cine).setVisibility(View.VISIBLE);
+                tabSizes(true);
+                if (tabNow == 3) drawCine(null);
+            });
+        }
+    }
+
+    /** The cinemas on top; below, the chosen one's own page already at this film's hours. */
+    void drawCine(String slug) {
+        LinearLayout box = findViewById(R.id.cine_box);
+        boolean fresh = slug != null || cineWeb == null;
+        String[] on = cines.get(0);
+        for (String[] c : cines) if (c[0].equals(slug == null ? box.getTag() : slug)) on = c;
+        box.setTag(on[0]);
+        if (fresh && cineWeb != null) { box.removeView(cineWeb); cineWeb.destroy(); cineWeb = null; }
+        if (box.getChildCount() > 0 && box.getChildAt(0) != cineWeb) box.removeViewAt(0);
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.VERTICAL);
+        if (on[2].compareTo(java.time.LocalDate.now().toString()) > 0) {
+            TextView soon = Ui.bold(this, "Estreno: " + LibraryActivity.dayLabel(on[2]), 14);
+            soon.setPadding(0, dp(14), 0, 0);
+            top.addView(soon);
+        }
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setPadding(0, dp(14), 0, dp(12));
+        LinearLayout chips = new LinearLayout(this);
+        hs.addView(chips);
+        for (String[] c : cines) {
+            TextView t = Ui.text(this, Cartelera.name(c[0]), 13, Ui.FG);
+            t.setPadding(dp(14), dp(7), dp(14), dp(7));
+            t.setBackground(c == on ? Ui.round(0xFF166534, dp(16)) : Ui.outline(this, 16));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = dp(8);
+            chips.addView(t, lp);
+            t.setOnClickListener(v -> drawCine(c[0]));
+        }
+        top.addView(hs);
+        box.addView(top, 0);
+        if (!fresh) return;
+        cineWeb = WebActivity.page(this, Cartelera.SITE + on[0], on[1]);
+        cineWeb.setBackground(Ui.round(Ui.CARD, dp(16)));
+        cineWeb.setClipToOutline(true);
+        // inside this page the finger moves the cinema's page, not ours
+        cineWeb.setOnTouchListener((v, e) -> { v.getParent().requestDisallowInterceptTouchEvent(true); return false; });
+        box.addView(cineWeb, new LinearLayout.LayoutParams(-1, dp(440)));
     }
 
     void fact(String k, String v) {

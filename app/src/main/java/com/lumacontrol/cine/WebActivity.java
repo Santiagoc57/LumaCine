@@ -14,7 +14,6 @@ import android.widget.LinearLayout;
 public class WebActivity extends Activity {
     WebView web;
 
-    @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         String url = getIntent().getStringExtra("url");
@@ -25,10 +24,18 @@ public class WebActivity extends Activity {
         int p = Ui.dp(this, 16);
         bar.setPadding(p, p, p, Ui.dp(this, 10));
         android.widget.TextView out = Ui.text(this, "Abrir en el navegador", 13, Ui.LIVE);
-        out.setOnClickListener(v -> browser(Uri.parse(web.getUrl() == null ? url : web.getUrl())));
+        out.setOnClickListener(v -> browser(this, Uri.parse(web.getUrl() == null ? url : web.getUrl())));
         bar.addView(out);
         box.addView(bar);
-        web = new WebView(this);
+        web = page(this, url, "");
+        box.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+        setContentView(box);
+    }
+
+    /** The cinema's page; with a film, it goes down to that film once its hours are there. */
+    @SuppressLint("SetJavaScriptEnabled")
+    static WebView page(Activity a, String url, String film) {
+        WebView web = new WebView(a);
         web.setBackgroundColor(Ui.BG);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -39,18 +46,23 @@ public class WebActivity extends Activity {
                 Uri u = r.getUrl();
                 String h = String.valueOf(u.getHost()), path = String.valueOf(u.getPath());
                 if ("https".equals(u.getScheme()) && (h.equals("cinecolombia.com") || h.endsWith(".cinecolombia.com")) && !path.startsWith("/boletos")) return false;
-                browser(u);
+                browser(a, u);
                 return true;
             }
+
+            @Override public void onPageFinished(WebView v, String at) {
+                if (!film.matches("/peliculas/\\w+") || !at.startsWith(url)) return;
+                v.evaluateJavascript("(function(){var n=0,t=setInterval(function(){var a=document.querySelector('h2 a[href=\"" + film + "\"]'),r=a&&a.closest('article');"
+                        + "if(r&&(r.innerText.indexOf('Cargando')<0||n>12)){clearInterval(t);window.scrollBy(0,r.getBoundingClientRect().top-150);}if(++n>24)clearInterval(t);},400);})()", null);
+            }
         });
-        box.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
-        setContentView(box);
         web.loadUrl(url);
+        return web;
     }
 
-    void browser(Uri u) {
+    static void browser(Activity a, Uri u) {
         if (!"https".equals(u.getScheme())) return;
-        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+        try { a.startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
     }
 
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }

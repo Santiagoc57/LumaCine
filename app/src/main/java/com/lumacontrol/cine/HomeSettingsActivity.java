@@ -28,6 +28,7 @@ public class HomeSettingsActivity extends Activity {
         sv.addView(box);
         setContentView(sv);
         box.addView(Ui.backBar(this, "Personalizar el inicio"));
+        Ui.jump(this);
 
         TextView d = Ui.mono(this, "Diseño de las filas");
         d.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 6));

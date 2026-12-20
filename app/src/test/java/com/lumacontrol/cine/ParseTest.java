@@ -110,12 +110,12 @@ public class ParseTest {
     }
 
     @Test public void filmsOnAtTheCinema() {
-        String h = "<article data-testid=\"multiplex-film-row\" class=\"x\"><h2 class=\"a\"><a href=\"/p\">Dune: Parte 3</a></h2><div class=\"m\"><p class=\"t\">Dune: Part Three</p></div><dt>Estreno:</dt><dd>16 de diciembre de 2026</dd><dt>Duración:</dt><dd>2h 46m</dd></article>"
+        String h = "<article data-testid=\"multiplex-film-row\" class=\"x\"><h2 class=\"a\"><a href=\"/peliculas/HO1\" class=\"c\">Dune: Parte 3</a></h2><div class=\"m\"><p class=\"t\">Dune: Part Three</p></div><dt>Estreno:</dt><dd>16 de diciembre de 2026</dd><dt>Duración:</dt><dd>2h 46m</dd></article>"
                 + "<article data-testid=\"multiplex-film-row\"><h2><a>D&#x27;Artagnan</a></h2><div><span>Todos</span></div></article>";
         java.util.List<String[]> l = Cartelera.parse(h);
         assertEquals(2, l.size());
-        assertEquals("Dune: Parte 3|Dune: Part Three|2026-12-16|2h 46m", String.join("|", l.get(0)));
-        assertEquals("D'Artagnan|||", String.join("|", l.get(1)));
+        assertEquals("Dune: Parte 3|Dune: Part Three|2026-12-16|2h 46m|/peliculas/HO1", String.join("|", l.get(0)));
+        assertEquals("D'Artagnan||||", String.join("|", l.get(1)));
     }
 
     @Test public void wednesdaysAtNineAndTwelve() {
@@ -124,5 +124,14 @@ public class ParseTest {
         assertEquals(wed.withHour(9), Cartelera.next(wed));
         assertEquals(wed.withHour(12), Cartelera.next(wed.withHour(9)));
         assertEquals(wed.withHour(9).plusDays(7), Cartelera.next(wed.withHour(12)));
+    }
+
+    @Test public void findsAnOptionHoweverItIsTyped() {
+        assertTrue(LibraryActivity.score("pais", "País", "region") > 0);
+        assertTrue(LibraryActivity.score("netflix", "Mis plataformas", "netflix max") > 0);
+        assertTrue(LibraryActivity.score("que veo", "¿Qué veo hoy?", "") > 0);
+        assertTrue(LibraryActivity.score("widget", "Widgets", "") > LibraryActivity.score("widget", "Para esta noche", "widget"));
+        assertEquals(0, LibraryActivity.score("widget xyz", "Widgets", ""));
+        assertEquals(0, LibraryActivity.score("  ", "Widgets", ""));
     }
 }

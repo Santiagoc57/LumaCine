@@ -39,6 +39,8 @@
                     android:text="REPARTO" android:fontFamily="monospace" android:letterSpacing="0.12" android:textSize="12sp" android:textColor="@color/dim"/>
                 <TextView android:id="@+id/tab_rev" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center"
                     android:text="MÁS" android:fontFamily="monospace" android:letterSpacing="0.12" android:textSize="12sp" android:textColor="@color/dim"/>
+                <TextView android:id="@+id/tab_cine" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:visibility="gone"
+                    android:text="CARTELERA" android:fontFamily="monospace" android:letterSpacing="0.12" android:textSize="12sp" android:textColor="@color/dim"/>
             </LinearLayout>
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line"/>
             <LinearLayout android:id="@+id/info_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
@@ -52,6 +54,7 @@
             </LinearLayout>
             <LinearLayout android:id="@+id/cast" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
             <LinearLayout android:id="@+id/reviews" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
+            <LinearLayout android:id="@+id/cine_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
             <TextView android:id="@+id/explore_head" android:visibility="gone" style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="Explorar tu lista"/>
             <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
                 <LinearLayout android:id="@+id/chips" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/>

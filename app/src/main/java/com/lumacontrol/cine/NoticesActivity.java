@@ -31,6 +31,7 @@ public class NoticesActivity extends Activity {
         box.setPadding(p, p, p, Ui.dp(this, 40));
         sv.addView(box);
         setContentView(sv);
+        Ui.jump(this);
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         ImageView back = Ui.glassBtn(this, R.drawable.ic_back, "Volver", v -> finish());

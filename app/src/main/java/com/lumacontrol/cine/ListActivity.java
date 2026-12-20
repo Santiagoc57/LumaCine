@@ -120,6 +120,7 @@ public class ListActivity extends Activity {
             q.setOnEditorActionListener((v, i, e) -> { remember(); ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(q.getWindowToken(), 0); return true; });
             cols = 1;
             if (getIntent().getBooleanExtra("photo", false) && b == null) { getIntent().removeExtra("photo"); photo(); }
+            else if (getIntent().hasExtra("q")) { q.setText(getIntent().getStringExtra("q")); q.setSelection(q.length()); }
             else typeNow();
         } else {
             TextView t = Ui.bold(this, "list".equals(src) ? "" : getIntent().getStringExtra("title"), 22);

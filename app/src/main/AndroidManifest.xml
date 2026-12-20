@@ -11,7 +11,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <activity android:name=".PersonActivity" android:exported="false"/>
-        <activity android:name=".LibraryActivity" android:exported="false"/>
+        <activity android:name=".LibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden"/>
         <activity android:name=".ListActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".MainActivity" android:theme="@style/DetailTheme" android:exported="true" android:launchMode="singleTop">
             

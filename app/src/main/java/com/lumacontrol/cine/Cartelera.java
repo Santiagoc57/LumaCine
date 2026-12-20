@@ -25,11 +25,13 @@ final class Cartelera {
 
     static String slug(Context c) { return Store.s(c, "cine", "vizcaya"); }
 
-    static String name(Context c) { for (String[] x : CINES) if (x[0].equals(slug(c))) return x[1]; return "Vizcaya"; }
+    static String name(Context c) { return name(slug(c)); }
+
+    static String name(String slug) { for (String[] x : CINES) if (x[0].equals(slug)) return x[1]; return "Vizcaya"; }
 
     static String url(Context c) { return SITE + slug(c); }
 
-    /** {title, original title, "2026-12-16" or empty, "2h 46m"} of each film on the page. */
+    /** {title, original title, "2026-12-16" or empty, "2h 46m", its path in their site} of each film on the page. */
     static List<String[]> parse(String html) {
         List<String[]> out = new ArrayList<>();
         String[] parts = html.split("data-testid=\"multiplex-film-row\"");
@@ -39,7 +41,7 @@ final class Cartelera {
             if (end > 0) p = p.substring(0, end);
             String t = find(p, "<h2[^>]*>(.*?)</h2>");
             if (t.isEmpty()) continue;
-            out.add(new String[]{t, find(p, "</h2><div[^>]*><p[^>]*>(.*?)</p>"), day(find(p, "Estreno:</dt><dd[^>]*>(.*?)</dd>")), find(p, "Duración:</dt><dd[^>]*>(.*?)</dd>")});
+            out.add(new String[]{t, find(p, "</h2><div[^>]*><p[^>]*>(.*?)</p>"), day(find(p, "Estreno:</dt><dd[^>]*>(.*?)</dd>")), find(p, "Duración:</dt><dd[^>]*>(.*?)</dd>"), find(p, "<h2[^>]*><a href=\"(/peliculas/\\w+)\"")});
         }
         return out;
     }
@@ -58,10 +60,12 @@ final class Cartelera {
     }
 
     /** The films there, each found in TMDB. Read at most every 3 hours. */
-    static synchronized List<JSONObject> films(Context c) throws Exception {
-        java.io.File f = new java.io.File(c.getCacheDir(), "cine_" + slug(c) + ".json");
+    static List<JSONObject> films(Context c) throws Exception { return films(c, slug(c)); }
+
+    static synchronized List<JSONObject> films(Context c, String slug) throws Exception {
+        java.io.File f = new java.io.File(c.getCacheDir(), "cine2_" + slug + ".json");
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 3 * 3600_000L) return Smart.saved(f);
-        List<String[]> rows = parse(Net.get(url(c), "User-Agent", "LumaCine"));
+        List<String[]> rows = parse(Net.get(SITE + slug, "User-Agent", "LumaCine"));
         List<JSONObject> out = new ArrayList<>();
         for (String[] r : rows) {
             String year = r[2].isEmpty() ? "" : r[2].substring(0, 4);
@@ -69,12 +73,18 @@ final class Cartelera {
             if (it == null) it = Tmdb.findTitle(c, r[0], year, "movie");
             // not in TMDB (an opera, a concert): shown with what the cinema says
             if (it == null) it = new JSONObject().put("type", "movie").put("id", 0).put("title", r[0]).put("year", year);
-            out.add(it.put("cineDay", r[2]).put("cineLen", r[3]));
+            out.add(it.put("cineDay", r[2]).put("cineLen", r[3]).put("cinePath", r[4]));
         }
         // an empty page is more likely a change in their site than a cinema with nothing on
         if (out.isEmpty()) throw new Exception("la página de Cine Colombia no trajo películas");
         Store.write(f, new JSONArray(out).toString());
         return out;
+    }
+
+    /** This film as that cinema has it; null if it isn't on there. */
+    static JSONObject at(Context c, String slug, JSONObject it) {
+        try { for (JSONObject x : films(c, slug)) if (x.optInt("id") > 0 && Store.key(x).equals(Store.key(it))) return x; } catch (Exception ignored) { }
+        return null;
     }
 
     /** The one worth the trip: already out, not seen, 7 or more in TMDB, the closest to your taste. Null if nothing is that good. */
