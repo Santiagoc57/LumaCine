@@ -349,12 +349,19 @@ public class MainActivity extends Activity {
         if (cur == null) return;
         JSONObject d = cur.optJSONObject("details");
         String u = null;
-        if (k.equals("fa")) { JSONObject fa = cur.optJSONObject("fa"); u = fa != null && !fa.optString("url").isEmpty() ? fa.optString("url") : Ratings.searchUrl(cur); }
+        if (k.equals("fa") || k.equals("tmdb")) { JSONObject fa = cur.optJSONObject("fa"); u = fa != null && !fa.optString("url").isEmpty() ? fa.optString("url") : Ratings.searchUrl(cur); }
         else if (k.equals("imdb") && d != null && !d.optString("imdb").isEmpty()) u = "https://www.imdb.com/title/" + d.optString("imdb") + "/";
-        else if (k.equals("tmdb")) u = "https://www.themoviedb.org/" + cur.optString("type") + "/" + cur.optInt("id");
-        else if (k.equals("rt") || k.equals("meta")) { tab(2); scroll.smoothScrollTo(0, findViewById(R.id.tab_info).getTop()); return; }
+        else if (k.equals("rt")) u = "https://www.rottentomatoes.com/search?search=" + Uri.encode(original());
+        else if (k.equals("meta")) u = "https://www.metacritic.com/search/" + Uri.encode(original()) + "/";
         else if (k.equals("mine")) { askSeen(); return; }
         if (u != null) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
+    }
+
+    /** The title those sites know: the original one when there is. */
+    String original() {
+        JSONObject d = cur.optJSONObject("details");
+        String o = d == null ? "" : d.optString("original");
+        return o.isEmpty() ? cur.optString("title") : o;
     }
 
     static String providerUrl(String name, String title) {

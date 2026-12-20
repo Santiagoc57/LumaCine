@@ -68,7 +68,14 @@ final class Ui {
             case "mine": s = "★"; bg = 0x00000000; fg = LIVE; t.setTextSize(18); t.setPadding(0, 0, 0, 0); break;
             case "tmdb": s = "TMDB"; bg = 0xFF0D253F; fg = 0xFF90CEA1; break;
             case "imdb": s = "IMDb"; bg = 0xFFF5C518; break;
-            case "rt": s = "🍅"; bg = 0x00000000; t.setTextSize(20); break;
+            case "rt": {
+                // drawn, not an emoji: the emoji is taller than its line and came out cut
+                android.graphics.drawable.Drawable d = c.getDrawable(R.drawable.ic_rt);
+                d.setBounds(0, 0, dp(c, 24), dp(c, 24));
+                t.setCompoundDrawables(d, null, null, null);
+                t.setPadding(0, 0, 0, 0);
+                return t;
+            }
             case "meta": case "fa": {
                 // logo-style icon instead of letters: Metacritic dial coloured by score, FilmAffinity film reel in its blue
                 int v = 0;
