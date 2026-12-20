@@ -127,10 +127,10 @@ public class ParseTest {
     }
 
     @Test public void findsAnOptionHoweverItIsTyped() {
-        assertTrue(LibraryActivity.score("pais", "País", "region") > 0);
-        assertTrue(LibraryActivity.score("netflix", "Mis plataformas", "netflix max") > 0);
-        assertTrue(LibraryActivity.score("que veo", "¿Qué veo hoy?", "") > 0);
-        assertTrue(LibraryActivity.score("widget", "Widgets", "") > LibraryActivity.score("widget", "Para esta noche", "widget"));
+        org.junit.Assert.assertTrue(LibraryActivity.score("pais", "País", "region") > 0);
+        org.junit.Assert.assertTrue(LibraryActivity.score("netflix", "Mis plataformas", "netflix max") > 0);
+        org.junit.Assert.assertTrue(LibraryActivity.score("que veo", "¿Qué veo hoy?", "") > 0);
+        org.junit.Assert.assertTrue(LibraryActivity.score("widget", "Widgets", "") > LibraryActivity.score("widget", "Para esta noche", "widget"));
         assertEquals(0, LibraryActivity.score("widget xyz", "Widgets", ""));
         assertEquals(0, LibraryActivity.score("  ", "Widgets", ""));
     }
