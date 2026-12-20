@@ -98,7 +98,8 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• «Estrenos» y «Lo mejor»: películas, series y documentales juntos; se separan al abrir «Ver todo»\n"
+    static final String NEWS = "• «Top estrenos en el mundo» incluye lo que viene, con la etiqueta «Próximamente» y su fecha\n"
+            + "• «Estrenos» y «Lo mejor»: películas, series y documentales juntos; se separan al abrir «Ver todo»\n"
             + "• «Mis plataformas», en Perfil: primero sale lo que puedes ver ya\n"
             + "• «¿Qué veo hoy?» aprende de tus notas, y con «Esta no» no te la repite\n"
             + "• Estadísticas con todo tu historial de calificaciones\n"

@@ -72,15 +72,17 @@ public class HomeActivity extends Activity {
     /** Every home section: id, name, how to add it. Order and visibility come from «Personalizar el inicio». */
     static final String[][] SECTIONS = {
             {"top", "Top estrenos en el mundo"}, {"ask", "¿Qué quieres ver? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
-            {"pending", "Pendientes por ver"}, {"foryou", "Para ti"}, {"cines", "En cines en Colombia"}, {"soon", "Próximamente en cines"},
+            {"pending", "Pendientes por ver"}, {"foryou", "Para ti"}, {"cines", "En cines en Colombia"},
             {"newplat", "Estrenos"}, {"rated", "Las que calificaste"},
             {"bestmv", "Lo mejor"},
             {"box", "Éxitos de taquilla del año"}, {"month", "Lo más visto del mes"}};
 
+    static final String[] NEW = {"newplat", "newtv"}, BEST = {"bestmv", "docs", "besttv"}, SOON = {"top", "soon"};
+
     /** Once: the old separate rows (series, documentaries) now live inside «Estrenos» and «Lo mejor»; they stay visible if any of them was, where the first one stood. */
-    static String[] merged(String order, String hidden) {
+    static String[] merged(String order, String hidden, String[]... groups) {
         List<String> o = new ArrayList<>(java.util.Arrays.asList(order.split(","))), hid = new ArrayList<>(java.util.Arrays.asList(hidden.split(",")));
-        for (String[] g : new String[][]{{"newplat", "newtv"}, {"bestmv", "docs", "besttv"}}) {
+        for (String[] g : groups) {
             int at = -1;
             boolean shown = false;
             for (String id : g) {
@@ -99,10 +101,17 @@ public class HomeActivity extends Activity {
 
     static List<String> order(android.content.Context c) {
         if (Store.s(c, "home_merged").isEmpty()) {
-            String[] m = merged(Store.s(c, "home_order"), Store.s(c, "home_hidden"));
+            String[] m = merged(Store.s(c, "home_order"), Store.s(c, "home_hidden"), NEW, BEST);
             Store.put(c, "home_order", m[0]);
             Store.put(c, "home_hidden", m[1]);
             Store.put(c, "home_merged", "1");
+        }
+        // later, the films coming soon went into the world's top too
+        if (Store.s(c, "home_merged").equals("1")) {
+            String[] m = merged(Store.s(c, "home_order"), Store.s(c, "home_hidden"), SOON);
+            Store.put(c, "home_order", m[0]);
+            Store.put(c, "home_hidden", m[1]);
+            Store.put(c, "home_merged", "2");
         }
         List<String> out = new ArrayList<>(), known = new ArrayList<>();
         for (String[] s : SECTIONS) known.add(s[0]);
@@ -130,7 +139,13 @@ public class HomeActivity extends Activity {
         String today = LocalDate.now().toString();
         int y = LocalDate.now().getYear();
         switch (id) {
-            case "top": carousel("Top estrenos en el mundo", "/trending/movie/week"); break;
+            case "top": {
+                String from = LocalDate.now().plusDays(1).toString();
+                carousel("Top estrenos en el mundo", new String[][]{
+                        {"En tendencia", "/trending/movie/week", "movie"},
+                        {"Próximamente", "/discover/movie?region=" + region + "&with_release_type=2%7C3&release_date.gte=" + from + "&sort_by=popularity.desc", "movie"}});
+                break;
+            }
             case "ask": break;
             case "tonight": tonight(); break;
             case "lists":
@@ -156,7 +171,6 @@ public class HomeActivity extends Activity {
             }, ListActivity.of(this, "Pendientes por ver", "mine", "", "")); break;
             case "foryou": row("Para ti", null, () -> Tmdb.forYou(this), null); break;
             case "cines": sec("En cines en Colombia", "/movie/now_playing?region=" + region, "movie"); break;
-            case "soon": sec("Próximamente en cines", "/movie/upcoming?region=" + region, "movie"); break;
             case "newplat": {
                 String plat = "watch_region=" + region + "&with_watch_monetization_types=flatrate" + Plat.filter(this) + "&sort_by=popularity.desc", since = LocalDate.now().minusDays(240).toString(), year = LocalDate.now().minusDays(365).toString();
                 multi("Estrenos", new String[][]{
@@ -259,17 +273,23 @@ public class HomeActivity extends Activity {
         return i;
     }
 
-    /** Wide backdrop cards you swipe sideways: the world's top 10 this week. */
-    void carousel(String name, String path) {
+    /** Wide backdrop cards you swipe sideways: what the world is watching and what comes soon, in turns. «Ver todo» separates them. */
+    void carousel(String name, String[][] tabs) {
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
         box.addView(sec);
         work.submit(() -> {
-            List<JSONObject> l = Tmdb.section(this, "carousel", path, "movie");
+            List<List<JSONObject>> all = new ArrayList<>();
+            for (String[] t : tabs) all.add(Tmdb.section(this, "s" + Integer.toHexString(t[1].hashCode()), t[1], t[2]));
+            List<JSONObject> l = mix(all);
+            java.util.Set<String> keys = new java.util.HashSet<>();
+            l.removeIf(x -> !keys.add(Store.key(x)));
             if (l.isEmpty()) return;
-            List<JSONObject> top = l.subList(0, Math.min(10, l.size()));
+            List<JSONObject> top = new ArrayList<>(l.subList(0, Math.min(16, l.size())));
+            String[] flat = new String[tabs.length];
+            for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
             h.post(() -> {
-                header(sec, name, ListActivity.of(this, name, "section", path, "movie"));
+                header(sec, name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat));
                 android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
                 hs.setHorizontalScrollBarEnabled(false);
                 LinearLayout row = new LinearLayout(this);
@@ -290,21 +310,27 @@ public class HomeActivity extends Activity {
                     fade.setBackground(Ui.round(0, Ui.dp(this, 12)));
                     fade.setClipToOutline(true);
                     card.addView(fade, new FrameLayout.LayoutParams(w, hh));
-                    TextView num = Ui.bold(this, String.valueOf(i + 1), 34);
-                    num.setTextColor(0xCCF4F4F5);
-                    num.setPadding(Ui.dp(this, 12), 0, 0, Ui.dp(this, 6));
-                    card.addView(num, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.LEFT));
                     LinearLayout txt = new LinearLayout(this);
                     txt.setOrientation(LinearLayout.VERTICAL);
-                    txt.setPadding(Ui.dp(this, 52), 0, Ui.dp(this, 12), Ui.dp(this, 12));
+                    txt.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 12), Ui.dp(this, 12));
+                    boolean coming = it.optString("date").compareTo(LocalDate.now().toString()) > 0;
+                    if (coming) {
+                        TextView tag = Ui.bold(this, "Próximamente", 11);
+                        tag.setTextColor(0xFF052E16);
+                        tag.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 10)));
+                        tag.setPadding(Ui.dp(this, 9), Ui.dp(this, 3), Ui.dp(this, 9), Ui.dp(this, 3));
+                        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+                        tl.bottomMargin = Ui.dp(this, 6);
+                        txt.addView(tag, tl);
+                    }
                     TextView t = Ui.bold(this, it.optString("title"), 17);
                     t.setMaxLines(1);
                     t.setEllipsize(android.text.TextUtils.TruncateAt.END);
                     txt.addView(t);
-                    TextView sub = Ui.text(this, it.optString("year"), 12, Ui.SOFT);
+                    TextView sub = Ui.text(this, coming ? LibraryActivity.dayLabel(it.optString("date")) : it.optString("year"), 12, Ui.SOFT);
                     txt.addView(sub);
                     // the score is already in the corner; here, how long it is
-                    imgs.submit(() -> { int m = Tmdb.minutes(this, it.optInt("id")); if (m > 0) h.post(() -> sub.setText(it.optString("year") + "  ·  " + m + " min")); });
+                    if (!coming) imgs.submit(() -> { int m = Tmdb.minutes(this, it.optInt("id")); if (m > 0) h.post(() -> sub.setText(it.optString("year") + "  ·  " + m + " min")); });
                     card.addView(txt, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
                     Ui.decorate(this, card, it);
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, hh);

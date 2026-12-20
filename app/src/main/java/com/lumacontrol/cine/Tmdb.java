@@ -78,6 +78,7 @@ final class Tmdb {
         o.put("title", s(x, movie ? "title" : "name"));
         String d = s(x, movie ? "release_date" : "first_air_date");
         o.put("year", d.length() >= 4 ? d.substring(0, 4) : "");
+        o.put("date", d);
         o.put("overview", s(x, "overview"));
         o.put("poster", s(x, "poster_path"));
         o.put("backdrop", s(x, "backdrop_path"));

@@ -52,9 +52,11 @@ public class ParseTest {
     }
 
     @Test public void joinedSectionsKeepPlaceAndVisibility() {
-        assertEquals("top,bestmv,newplat,box", HomeActivity.merged("top,docs,newtv,besttv,newplat,bestmv,box", "besttv,bestmv")[0]);
-        assertEquals("", HomeActivity.merged("top,docs", "besttv,bestmv")[1]);
-        assertEquals("newplat", HomeActivity.merged("", "newplat,newtv")[1]);
+        assertEquals("top,bestmv,newplat,box", HomeActivity.merged("top,docs,newtv,besttv,newplat,bestmv,box", "besttv,bestmv", HomeActivity.NEW, HomeActivity.BEST)[0]);
+        assertEquals("", HomeActivity.merged("top,docs", "besttv,bestmv", HomeActivity.NEW, HomeActivity.BEST)[1]);
+        assertEquals("newplat", HomeActivity.merged("", "newplat,newtv", HomeActivity.NEW, HomeActivity.BEST)[1]);
+        assertEquals("ask,top,box", HomeActivity.merged("ask,soon,top,box", "top", HomeActivity.SOON)[0]);
+        assertEquals("", HomeActivity.merged("ask,soon,top,box", "top", HomeActivity.SOON)[1]);
     }
 
     @Test public void jobsOfOnePersonTogether() {
