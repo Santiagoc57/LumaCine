@@ -91,12 +91,20 @@ public class LibraryActivity extends Activity {
         lens.setTint(Ui.DIM);
         lens.setBounds(0, 0, Ui.dp(this, 20), Ui.dp(this, 20));
         find.setCompoundDrawables(lens, null, null, null);
+        android.graphics.drawable.Drawable x = getDrawable(R.drawable.ic_close).mutate();
+        x.setTint(Ui.SOFT);
+        x.setBounds(0, 0, Ui.dp(this, 20), Ui.dp(this, 20));
         find.setCompoundDrawablePadding(Ui.dp(this, 12));
         find.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         find.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence c, int i, int n, int m) { }
             public void onTextChanged(CharSequence c, int i, int n, int m) { }
-            public void afterTextChanged(android.text.Editable e) { fill(); }
+            public void afterTextChanged(android.text.Editable e) { find.setCompoundDrawables(lens, null, e.length() > 0 ? x : null, null); fill(); }
+        });
+        find.setOnTouchListener((v, e) -> {
+            if (find.length() == 0 || e.getX() < find.getWidth() - Ui.dp(this, 48)) return false;
+            if (e.getAction() == android.view.MotionEvent.ACTION_UP) find.setText("");
+            return true;
         });
         box.setFocusableInTouchMode(true);
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));

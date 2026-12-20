@@ -383,6 +383,11 @@ final class Ui {
         bar.setBackground(round(PANEL, dp(a, 28)));
         bar.setPadding(dp(a, 6), dp(a, 5), dp(a, 6), dp(a, 5));
         bar.setElevation(dp(a, 8));
+        // with the keyboard up there's little room: the bar steps aside
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int see = b - t < a.getResources().getDisplayMetrics().heightPixels * 0.75f ? View.GONE : View.VISIBLE;
+            if (bar.getVisibility() != see) root.post(() -> { bar.setVisibility(see); fade.setVisibility(see); });
+        });
         java.util.List<View> labels = new java.util.ArrayList<>();
         int[] icons = {R.drawable.ic_home, R.drawable.ic_list, R.drawable.ic_person};
         for (int i : navOrder(a)) {
