@@ -19,7 +19,7 @@ import java.util.List;
  */
 public class CineWidget extends AppWidgetProvider {
     static final String OTHER = "cine.OTHER", EXPLORE = "cine.EXPLORE", BACK = "cine.BACK", CHIP = "cine.CHIP", MIX = "cine.MIX";
-    static final int[] CELLS = {R.id.g0, R.id.g1, R.id.g2, R.id.g3, R.id.g4, R.id.g5, R.id.g6, R.id.g7, R.id.g8};
+    static final int[] COLS = {R.id.g0, R.id.g1, R.id.g2};
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
 
@@ -99,13 +99,23 @@ public class CineWidget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] gridIds = m.getAppWidgetIds(new ComponentName(c, CineGridWidget.class));
         if (gridIds.length > 0) {
-            for (int id : gridIds) {
-                // posters cropped to the space each one has, so they're never stretched (see widget_grid.xml for the margins)
-                Bundle o = m.getAppWidgetOptions(id);
-                float w = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) - 20 - 12 - 24) / 3f, hh = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) - 20 - 40 - 8 - 26 - 8) / 3f;
-                float ratio = w > 20 && hh > 20 ? Math.max(0.4f, Math.min(1.6f, w / hh)) : 2 / 3f;
-                m.updateAppWidget(id, Tmdb.connected(c) ? grid(c, ratio) : new RemoteViews(c.getPackageName(), R.layout.widget_empty));
+            boolean in = Tmdb.connected(c);
+            List<List<JSONObject>> cols = in ? columns(c) : null;
+            boolean[] fresh = new boolean[3];
+            for (int i = 0; in && i < 3; i++) {
+                StringBuilder sig = new StringBuilder();
+                for (JSONObject x : cols.get(i)) sig.append(Store.key(x)).append(x.optString("poster"));
+                String now = String.valueOf(sig.toString().hashCode());
+                fresh[i] = !now.equals(Store.s(c, "w_sig" + i));
+                Store.put(c, "w_sig" + i, now);
             }
+            for (int id : gridIds) {
+                RemoteViews v = in ? grid(c, id, cols, fresh) : new RemoteViews(c.getPackageName(), R.layout.widget_empty);
+                if (!in) v.setOnClickPendingIntent(R.id.w_root, open(c, null, false));
+                m.updateAppWidget(id, v);
+            }
+            // only the columns whose titles changed: the others stay where you left them
+            for (int i = 0; i < 3; i++) if (fresh[i]) m.notifyAppWidgetViewDataChanged(gridIds, COLS[i]);
         }
         int[] ids = m.getAppWidgetIds(new ComponentName(c, CineWidget.class));
         if (ids.length == 0) return;
@@ -236,54 +246,60 @@ public class CineWidget extends AppWidgetProvider {
     /** Theme of each column of the grid widget, chosen in its options. */
     static String col(Context c, int i) { String v = Store.s(c, "w_col" + i); return v.isEmpty() ? COL_DEF[i] : v; }
 
-    /** Three columns, one theme each, three titles per column; different ones every 4 hours or when you tap the column's name. A search fills all nine. */
-    static RemoteViews grid(Context c, float ratio) {
+    /** The titles of each column: one theme each, in an order that changes every 4 hours or when you tap its name. With a search, what it found goes across the three. */
+    static List<List<JSONObject>> columns(Context c) {
+        List<List<JSONObject>> out = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) out.add(new java.util.ArrayList<>());
+        if (!Store.s(c, "query").trim().isEmpty()) {
+            List<JSONObject> l = Pick.explore(c);
+            for (int i = 0; i < l.size(); i++) out.get(i % 3).add(l.get(i));
+            return out;
+        }
+        List<JSONObject> all = Store.list(c);
+        java.util.Set<String> used = new java.util.HashSet<>();
+        boolean docu = false;
+        for (int i = 0; i < 3; i++) docu |= col(c, i).equals("g:99");
+        long slot = System.currentTimeMillis() / (4 * 3600_000L);
+        for (int i = 0; i < 3; i++) {
+            String th = col(c, i);
+            List<JSONObject> l = out.get(i);
+            for (JSONObject it : all) {
+                // documentaries have their own column: not in «Películas» or «Series» too
+                if (docu && (th.equals("pelis") || th.equals("series")) && Pick.chip(it, "g:99")) continue;
+                if (!it.optString("poster").isEmpty() && Pick.chip(it, th) && used.add(Store.key(it))) l.add(it);
+            }
+            java.util.Collections.shuffle(l, new java.util.Random(slot * 31 + i + Store.s(c, "w_colmix" + i).hashCode() * 7919L));
+        }
+        return out;
+    }
+
+    /** The glass widget: the heading and the three names stay; under each, its own list scrolls (see GridService). */
+    static RemoteViews grid(Context c, int id, List<List<JSONObject>> cols, boolean[] fresh) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_grid);
         String q = Store.s(c, "query").trim();
-        JSONObject[] cells = new JSONObject[9];
-        if (!q.isEmpty()) {
-            List<JSONObject> l = Pick.explore(c);
-            for (int i = 0; i < 9 && i < l.size(); i++) cells[(i % 3) * 3 + i / 3] = l.get(i);
-            v.setTextViewText(R.id.w_title, "«" + q + "»");
-            v.setTextViewText(R.id.w_label, l.size() + (l.size() == 1 ? " título" : " títulos") + " en tus listas");
-        } else {
-            List<JSONObject> all = Store.list(c);
-            java.util.Set<String> used = new java.util.HashSet<>();
-            boolean docu = false;
-            for (int i = 0; i < 3; i++) docu |= col(c, i).equals("g:99");
-            long slot = System.currentTimeMillis() / (4 * 3600_000L);
-            for (int i = 0; i < 3; i++) {
-                String th = col(c, i);
-                List<JSONObject> l = new java.util.ArrayList<>();
-                for (JSONObject it : all) {
-                    // documentaries have their own column: not in «Películas» or «Series» too
-                    if (docu && (th.equals("pelis") || th.equals("series")) && Pick.chip(it, "g:99")) continue;
-                    if (!it.optString("poster").isEmpty() && Pick.chip(it, th) && !used.contains(Store.key(it))) l.add(it);
-                }
-                java.util.Collections.shuffle(l, new java.util.Random(slot * 31 + i + Store.s(c, "w_colmix" + i).hashCode() * 7919L));
-                for (int k = 0; k < 3 && k < l.size(); k++) { cells[i * 3 + k] = l.get(k); used.add(Store.key(l.get(k))); }
-            }
-            v.setTextViewText(R.id.w_title, "Explorar");
-            v.setTextViewText(R.id.w_label, all.size() + " títulos en tus listas");
-        }
+        int n = 0;
+        for (List<JSONObject> l : cols) n += l.size();
+        if (q.isEmpty()) n = Store.list(c).size();
+        v.setTextViewText(R.id.w_title, q.isEmpty() ? "Explorar" : "«" + q + "»");
+        v.setTextViewText(R.id.w_label, n + (n == 1 ? " título" : " títulos") + " en tus listas");
         v.setViewVisibility(R.id.w_back, q.isEmpty() ? View.GONE : View.VISIBLE);
         for (int i = 0; i < 3; i++) {
+            String name = Pick.themeName(c, col(c, i));
             v.setViewVisibility(HEADS[i], q.isEmpty() ? View.VISIBLE : View.GONE);
-            v.setTextViewText(HEAD_T[i], Pick.themeName(c, col(c, i)));
+            v.setTextViewText(HEAD_T[i], name.equals("Documentales") ? "Docs" : name.equals("Películas") ? "Pelis" : name);
+            v.setContentDescription(HEADS[i], name + ", mostrar otras");
             v.setImageViewResource(HEAD_I[i], Pick.themeIcon(col(c, i)));
             v.setOnClickPendingIntent(HEADS[i], action(c, MIX, String.valueOf(i), 20 + i));
+            Intent feed = new Intent(c, GridService.class).putExtra("col", i);
+            feed.setData(android.net.Uri.parse("lumacine://grid/" + id + "/" + i));
+            v.setRemoteAdapter(COLS[i], feed);
+            // the system adds which poster was tapped, so this one has to be fillable; it's explicit: only our screen can get it
+            Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            v.setPendingIntentTemplate(COLS[i], PendingIntent.getActivity(c, 30 + i, open, PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)));
+            if (fresh[i]) v.setScrollPosition(COLS[i], 0);
         }
-        for (int i = 0; i < CELLS.length; i++) {
-            JSONObject it = cells[i];
-            v.setViewVisibility(CELLS[i], it == null ? View.INVISIBLE : View.VISIBLE);
-            if (it == null) continue;
-            Bitmap b = Img.get(c, it.optString("poster"), "w342", 260);
-            if (b != null) v.setImageViewBitmap(CELLS[i], rounded(crop(b, ratio)));
-            else v.setImageViewResource(CELLS[i], R.drawable.poster_bg);
-            v.setContentDescription(CELLS[i], it.optString("title"));
-            v.setOnClickPendingIntent(CELLS[i], open(c, Store.key(it), false));
-        }
-        v.setOnClickPendingIntent(R.id.w_search, search(c));
+        v.setOnClickPendingIntent(R.id.w_search, PendingIntent.getActivity(c, 8, new Intent(c, ListActivity.class).putExtra("src", "search").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         v.setOnClickPendingIntent(R.id.w_back, action(c, BACK, null, 3));
         return v;
     }

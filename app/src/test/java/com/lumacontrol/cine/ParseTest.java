@@ -134,4 +134,15 @@ public class ParseTest {
         assertEquals(0, LibraryActivity.score("widget xyz", "Widgets", ""));
         assertEquals(0, LibraryActivity.score("  ", "Widgets", ""));
     }
+
+    @Test public void studiosHoweverTheyAreTyped() {
+        assertEquals("pixar", Studio.clean("Películas de Pixar"));
+        assertEquals("ghibli", Studio.clean("Studio Ghibli"));
+        assertEquals("marvel", Studio.clean("Marvel Studios"));
+        org.junit.Assert.assertTrue(Studio.known("DISNEY"));
+        org.junit.Assert.assertFalse(Studio.known("dune"));
+        org.junit.Assert.assertTrue(Studio.same("Walt Disney Animation Studios", "disney"));
+        org.junit.Assert.assertTrue(Studio.same("Cartoon Saloon", "cartoon saloon"));
+        org.junit.Assert.assertFalse(Studio.same("Dune Entertainment Partners", "dune"));
+    }
 }

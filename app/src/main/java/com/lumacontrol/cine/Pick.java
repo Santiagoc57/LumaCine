@@ -133,7 +133,10 @@ final class Pick {
             }
         }
         List<JSONObject> rest = new ArrayList<>();
-        for (JSONObject it : all) if (!seen.contains(Store.key(it)) && chip(it, chip) && matches(it, q)) rest.add(it);
+        // a studio's titles count as a match too, once they've been brought (see SearchActivity.live)
+        Set<String> made = new HashSet<>();
+        if (Studio.known(q)) for (JSONObject x : Studio.saved(c, q)) made.add(Store.key(x));
+        for (JSONObject it : all) if (!seen.contains(Store.key(it)) && chip(it, chip) && (matches(it, q) || made.contains(Store.key(it)))) rest.add(it);
         long seed;
         try { seed = Long.parseLong(Store.s(c, "shuffle", "1")); } catch (Exception e) { seed = 1; }
         Collections.shuffle(rest, new Random(seed));

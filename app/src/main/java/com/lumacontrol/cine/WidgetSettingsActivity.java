@@ -58,7 +58,7 @@ public class WidgetSettingsActivity extends Activity {
 
         card = Ui.card(this, box, "Cuadrícula 3×3 · sus columnas");
         for (int i = 0; i < 3; i++) card.addView(column(i));
-        card.addView(Ui.text(this, "En el widget, toca el nombre de una columna para ver otras tres.", 12, Ui.DIM));
+        card.addView(Ui.text(this, "En el widget, desliza cada columna, o toca su nombre para ver otras.", 12, Ui.DIM));
 
         TextView hint = Ui.text(this, "Para agregar el 3×3: mantén presionado el inicio del teléfono → Widgets → Luma Cine → «Cuadrícula 3×3». Para volver aquí: mantén presionado el widget → Ajustes del widget.", 12, Ui.DIM);
         hint.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 16));
@@ -102,7 +102,9 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• «Imágenes»: escenas y pósters; toca para ver en grande y mantén presionada para usarla de fondo\n"
+    static final String NEWS = "• Widget de vidrio: tres columnas (pelis, series y docs) y cada una se desliza por su cuenta\n"
+            + "• Busca por estudio: Pixar, Disney, Marvel, Ghibli, A24…\n"
+            + "• «Imágenes»: escenas y pósters; toca para ver en grande y mantén presionada para usarla de fondo\n"
             + "• «Cartelera» dentro de la ficha: si la película está en cines de Medellín, ahí mismo ves sus horarios\n"
             + "• Perfil más ordenado y con buscador: escribe lo que necesitas y te lleva justo a esa opción\n"
             + "• Cartelera de Cine Colombia Vizcaya, y los miércoles te aviso a las 9 y a las 12 si hay una muy buena\n"

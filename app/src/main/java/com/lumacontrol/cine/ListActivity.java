@@ -426,6 +426,9 @@ public class ListActivity extends Activity {
         }
     }
 
+    /** «200 de pixar» when what was typed is a studio. */
+    String studio = "";
+
     void runSearch(String q, int my) {
         if (q.length() < 2) { idle(); return; }
         count.setText("");
@@ -444,8 +447,14 @@ public class ListActivity extends Activity {
                 else { anyTitle = true; if (n.equals(qn) || n.startsWith(qn + " ")) titleHit = true; }
             }
             boolean people = (personHit && !titleHit) || (!anyTitle && !out.isEmpty());
+            // a studio: its films first; a lesser-known one, after the titles
+            boolean known = Studio.known(q);
+            List<JSONObject> made = known || (!titleHit && q.length() >= 4) ? Studio.titles(this, q) : new ArrayList<>();
+            if (!made.isEmpty()) { out = known ? Studio.first(made, out) : Studio.first(out, made); if (known) people = false; else if (!personHit) people = false; }
+            String who = made.isEmpty() ? "" : made.size() + " de " + q;
+            boolean persons = people;
             List<JSONObject> f = out;
-            h.post(() -> { if (my != gen) return; items = f; sort = -1; peopleTab = people; typeIcons(); render(); if (f.isEmpty()) count.setText("Sin resultados"); });
+            h.post(() -> { if (my != gen) return; studio = who; items = f; sort = -1; peopleTab = persons; typeIcons(); render(); if (f.isEmpty()) count.setText("Sin resultados"); });
         });
     }
 
@@ -1049,7 +1058,7 @@ public class ListActivity extends Activity {
             l.sort(Comparator.comparing(on::get));
         }
         if (sorts != null) buildSorts();
-        count.setText(search ? (items.isEmpty() ? count.getText() : (peopleTab ? l.size() + (l.size() == 1 ? " persona" : " personas") : Lists.titles(l.size()))) : Lists.titles(l.size()) + ("rated".equals(getIntent().getStringExtra("src")) && l.size() == items.size() ? split(l) : "") + (mode > 0 ? " · " + modes()[mode].split("\n")[0] : platName.isEmpty() ? "" : " · " + platName));
+        count.setText(search ? (items.isEmpty() ? count.getText() : (peopleTab ? l.size() + (l.size() == 1 ? " persona" : " personas") : Lists.titles(l.size()) + (studio.isEmpty() ? "" : " · " + studio))) : Lists.titles(l.size()) + ("rated".equals(getIntent().getStringExtra("src")) && l.size() == items.size() ? split(l) : "") + (mode > 0 ? " · " + modes()[mode].split("\n")[0] : platName.isEmpty() ? "" : " · " + platName));
         paint(l);
     }
 
@@ -1141,15 +1150,17 @@ public class ListActivity extends Activity {
                     wait.setVisibility(View.VISIBLE);
                     work.submit(() -> {
                         List<JSONObject> r = Tmdb.searchAll(ListActivity.this, t);
-                        r.removeIf(x -> "person".equals(x.optString("type")));
+                        if (Studio.known(t)) r = Studio.first(Studio.titles(ListActivity.this, t), r);
+                        List<JSONObject> found = r;
+                        found.removeIf(x -> "person".equals(x.optString("type")));
                         h.post(() -> {
                             if (my != turn[0] || isDestroyed()) return;
                             wait.setVisibility(View.INVISIBLE);
-                            info.setText(r.isEmpty() ? "No encontré nada con ese nombre." : "");
+                            info.setText(found.isEmpty() ? "No encontré nada con ese nombre." : "");
                             g.removeAllViews();
                             int w = (f.getWidth() - Ui.dp(ListActivity.this, 40 + 16)) / 3;
-                            for (int i = 0; i < Math.min(30, r.size()); i++) {
-                                JSONObject it = r.get(i);
+                            for (int i = 0; i < Math.min(30, found.size()); i++) {
+                                JSONObject it = found.get(i);
                                 LinearLayout[] col = {null};
                                 col[0] = Ui.tile(ListActivity.this, imgs, h, it, w, x -> toggleIn(id, it, col[0], in, added, info, changed));
                                 col[0].setOnLongClickListener(null);

@@ -94,6 +94,9 @@ public class SearchActivity extends Activity {
         count.setText((n + (n == 1 ? " TÍTULO" : " TÍTULOS") + " · ENTER = BÚSQUEDA CON IA"));
         h.removeCallbacks(push);
         h.postDelayed(push, 250);
+        if (Studio.known(q) && Studio.saved(this, q).isEmpty()) new Thread(() -> {
+            if (!Studio.titles(this, q).isEmpty()) h.post(() -> { if (!isDestroyed() && input.getText().toString().equals(q)) live(q); });
+        }).start();
     }
 
     void ai(String q) {
