@@ -27,8 +27,6 @@ public class ParseTest {
         assertEquals(0.5, RateSheet.at(0, 1000), 0);
         assertEquals(8.5, RateSheet.at(840, 1000), 0);
         assertEquals(10, RateSheet.at(1200, 1000), 0);
-        assertEquals("¡Magnífica!", RateSheet.word(8.5));
-        assertEquals("Sin calificar", RateSheet.word(0));
         assertEquals("8.5", RateSheet.num(8.5));
         assertEquals("8", RateSheet.num(8));
     }

@@ -15,15 +15,11 @@ import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The rating panel: big number, a word for it, and ten stars you tap or drag, half a star at a time (what TMDB accepts). */
+/** The rating box: ten stars you tap or drag, half a star at a time (what TMDB accepts). */
 final class RateSheet {
-    static final int STAR = 0xFFFB923C, OFF = 0xFF4A2F1C;
-    static final String[] WORDS = {"Sin calificar", "Pésima", "Muy mala", "Mala", "Floja", "Regular", "Pasable", "Buena", "Muy buena", "¡Magnífica!", "¡Obra maestra!"};
+    static final int STAR = 0xFF22C55E, OFF = 0xFF1F7A45;
 
     interface Save { void to(double score); }
-
-    /** 8.5 counts as a 9 for the word; 0 is «sin calificar». */
-    static String word(double v) { return WORDS[(int) Math.max(0, Math.min(10, Math.round(v)))]; }
 
     /** Where you touch → stars, in halves, never less than half. */
     static double at(float x, float width) { return Math.max(0.5, Math.min(10, Math.ceil(x / width * 20) / 2)); }
@@ -35,50 +31,56 @@ final class RateSheet {
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        android.graphics.drawable.GradientDrawable bg = Ui.round(Ui.CARD, 0);
-        float r = Ui.dp(a, 28);
-        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        box.setBackground(bg);
-        box.setPadding(Ui.dp(a, 24), Ui.dp(a, 10), Ui.dp(a, 24), Ui.dp(a, 28));
-        View grip = new View(a);
-        grip.setBackground(Ui.round(0xFF3F3F46, Ui.dp(a, 2)));
-        box.addView(grip, new LinearLayout.LayoutParams(Ui.dp(a, 36), Ui.dp(a, 4)));
-        TextView t = Ui.bold(a, title, 18), n = Ui.text(a, "", 64, STAR), w = Ui.text(a, "", 16, Ui.DIM);
-        t.setGravity(Gravity.CENTER);
-        t.setMaxLines(2);
-        t.setPadding(0, Ui.dp(a, 18), 0, Ui.dp(a, 18));
-        n.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        for (TextView x : new TextView[]{t, n, w}) x.setGravity(Gravity.CENTER);
+        box.setBackground(Ui.round(Ui.PANEL, Ui.dp(a, 24)));
+        box.setPadding(Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 10));
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(Ui.dp(a, 4), 0, Ui.dp(a, 4), 0);
+        TextView n = Ui.bold(a, "", 22);
+        n.setTextColor(STAR);
+        head.addView(Ui.bold(a, "Calificar", 22), new LinearLayout.LayoutParams(0, -2, 1));
+        head.addView(n);
+        box.addView(head);
+        TextView t = Ui.text(a, title, 13, Ui.DIM);
+        t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(Ui.dp(a, 4), Ui.dp(a, 2), Ui.dp(a, 4), 0);
         box.addView(t);
-        box.addView(n);
-        box.addView(w);
         double[] v = {now};
-        TextView ok = Ui.text(a, "Guardar", 16, 0xFF1C1207);
-        ok.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        Runnable draw = () -> { n.setText(v[0] > 0 ? num(v[0]) : "–"); w.setText(word(v[0])); ok.setText(v[0] > 0 ? "Guardar" : "Ya la vi, sin calificar"); };
+        TextView ok = button(a, "Calificar", STAR);
+        Runnable draw = () -> { n.setText(v[0] > 0 ? num(v[0]) : ""); ok.setEnabled(v[0] > 0); ok.setAlpha(v[0] > 0 ? 1f : 0.4f); };
         draw.run();
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, Ui.dp(a, 56));
-        sl.setMargins(0, Ui.dp(a, 24), 0, Ui.dp(a, 18));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, Ui.dp(a, 52));
+        sl.setMargins(0, Ui.dp(a, 12), 0, Ui.dp(a, 10));
         box.addView(new Stars(a, v, draw), sl);
-        ok.setGravity(Gravity.CENTER);
-        ok.setBackground(Ui.round(STAR, Ui.dp(a, 24)));
+        // left: what isn't giving a score; right: cancel and rate
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView other = now > 0 ? button(a, "Eliminar", 0xFFFDBAB0) : button(a, "Solo vista", Ui.SOFT);
+        other.setContentDescription(now > 0 ? "Eliminar valoración" : "Ya la vi, sin calificar");
+        other.setOnClickListener(x -> { d.dismiss(); if (now > 0) remove.run(); else save.to(0); });
+        TextView no = button(a, "Cancelar", Ui.SOFT);
+        no.setOnClickListener(x -> d.dismiss());
         ok.setOnClickListener(x -> { d.dismiss(); save.to(v[0]); });
-        box.addView(ok, new LinearLayout.LayoutParams(-1, Ui.dp(a, 48)));
-        if (now > 0) {
-            TextView del = Ui.text(a, "Eliminar valoración", 15, 0xFFFDBAB0);
-            del.setGravity(Gravity.CENTER);
-            del.setPadding(Ui.dp(a, 20), Ui.dp(a, 18), Ui.dp(a, 20), Ui.dp(a, 4));
-            del.setOnClickListener(x -> { d.dismiss(); remove.run(); });
-            box.addView(del);
-        }
+        row.addView(other);
+        row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
+        row.addView(no);
+        row.addView(ok);
+        box.addView(row);
         d.setContentView(box);
         Window win = d.getWindow();
         win.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-        win.setGravity(Gravity.BOTTOM);
-        win.setWindowAnimations(android.R.style.Animation_InputMethod);
         d.show();
-        win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        win.setLayout(Math.min(a.getResources().getDisplayMetrics().widthPixels - Ui.dp(a, 40), Ui.dp(a, 420)), ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private static TextView button(Context c, String label, int color) {
+        TextView t = Ui.bold(c, label, 14);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 10), 0);
+        t.setMinHeight(Ui.dp(c, 48));
+        return t;
     }
 
     static final class Stars extends View {
