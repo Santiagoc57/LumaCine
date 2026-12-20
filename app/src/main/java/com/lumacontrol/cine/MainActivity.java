@@ -234,6 +234,7 @@ public class MainActivity extends Activity {
         ((TextView) findViewById(R.id.tab_rev)).setText(it != null && Pick.tv(it) ? "EPISODIOS" : "IMÁGENES");
         state = null;
         clearCine();
+        ((LinearLayout) findViewById(R.id.saga)).removeAllViews();
         more.removeAllViews();
         moreHead.setVisibility(View.GONE);
         if (it != null && Store.find(this, Store.key(it)) != null) Store.put(this, "current", Store.key(it));
@@ -390,7 +391,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Third tab: Episodios for series (by season), Imágenes for films (saga + backdrops). Tap an image to make it the background. */
+    /** Third tab: Episodios for series (by season), Imágenes for films (scenes and posters). */
     void renderThird(JSONObject item, JSONObject media) {
         if (item != cur) return;
         boolean tv = Pick.tv(item);
@@ -430,13 +431,16 @@ public class MainActivity extends Activity {
             }
             if (!all.isEmpty()) all.get(Math.max(0, last)).performClick();
         } else {
+            // the saga is about the film, not a picture of it: it goes in Información
+            LinearLayout info = findViewById(R.id.saga);
+            info.removeAllViews();
             JSONObject col = media.optJSONObject("belongs_to_collection");
             if (col != null) {
                 TextView sh = Ui.mono(this, "Saga · " + col.optString("name"));
                 sh.setPadding(0, dp(16), 0, dp(8));
-                box.addView(sh);
+                info.addView(sh);
                 LinearLayout row = new LinearLayout(this);
-                box.addView(row);
+                info.addView(row);
                 work.submit(() -> {
                     try {
                         org.json.JSONArray parts = Tmdb.get(this, "/collection/" + col.optInt("id")).optJSONArray("parts");
@@ -498,41 +502,128 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Backdrops of the title; tap one to use it as the background of this title (kept), tap «Original» to go back. */
+    /** Scenes two by two, then posters three by three. Tap to see it big; keep pressed to make it this title's background. */
     void gallery(JSONObject item, JSONObject media, LinearLayout box) {
         JSONObject im = media.optJSONObject("images");
-        org.json.JSONArray bds = im == null ? null : im.optJSONArray("backdrops");
-        if (bds == null || bds.length() < 2) return;
-        TextView gh = Ui.mono(this, "Fondos · toca uno para usarlo");
-        gh.setPadding(0, dp(20), 0, dp(8));
-        box.addView(gh);
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(this);
-        hs.addView(row);
-        box.addView(hs);
-        String k = "bg_" + Store.key(item);
-        for (int i = 0; i < Math.min(20, bds.length()); i++) {
-            String path = bds.optJSONObject(i).optString("file_path");
+        java.util.List<String> wide = paths(im, "backdrops"), tall = paths(im, "posters"), all = new java.util.ArrayList<>(wide);
+        all.addAll(tall);
+        if (all.isEmpty()) { if (!Pick.tv(item)) { TextView none = Ui.text(this, "Aún no hay imágenes de este título.", 14, Ui.SOFT); none.setPadding(0, dp(16), 0, 0); box.addView(none); } return; }
+        int w = Math.min(12, wide.size()), t = Math.min(12, tall.size());
+        View sp = new View(this);
+        box.addView(sp, new LinearLayout.LayoutParams(1, dp(8)));
+        LinearLayout a = column(box), b = column(box);
+        photos(item, a, wide.subList(0, w), all, wide.size(), 2);
+        photos(item, b, tall.subList(0, t), all, wide.size(), 3);
+        if (w + t < all.size()) {
+            TextView more = Ui.bold(this, "Ver las " + all.size() + " imágenes", 14);
+            more.setTextColor(Ui.LIVE);
+            more.setGravity(android.view.Gravity.CENTER);
+            more.setPadding(0, dp(16), 0, dp(16));
+            more.setOnClickListener(v -> {
+                box.removeView(more);
+                a.removeAllViews();
+                b.removeAllViews();
+                photos(item, a, wide, all, wide.size(), 2);
+                photos(item, b, tall, all, wide.size(), 3);
+            });
+            box.addView(more);
+        }
+        if (!Store.s(this, "bg_" + Store.key(item)).isEmpty()) {
+            TextView reset = Ui.text(this, "Volver al fondo original", 13, Ui.LIVE);
+            reset.setGravity(android.view.Gravity.CENTER);
+            reset.setPadding(0, dp(10), 0, dp(10));
+            reset.setOnClickListener(v -> { Store.put(this, "bg_" + Store.key(item), ""); select(item); });
+            box.addView(reset);
+        }
+    }
+
+    private LinearLayout column(LinearLayout box) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        box.addView(c);
+        return c;
+    }
+
+    /** At most 60 of each: some titles have hundreds. */
+    static java.util.List<String> paths(JSONObject images, String kind) {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        org.json.JSONArray a = images == null ? null : images.optJSONArray(kind);
+        for (int i = 0; a != null && i < a.length() && l.size() < 60; i++) { String p = a.optJSONObject(i).optString("file_path"); if (!p.isEmpty() && !l.contains(p)) l.add(p); }
+        return l;
+    }
+
+    void photos(JSONObject item, LinearLayout into, java.util.List<String> l, java.util.List<String> all, int wides, int cols) {
+        int gap = dp(8), full = getResources().getDisplayMetrics().widthPixels - dp(32), w = (full - gap * (cols - 1)) / cols, hgt = cols == 2 ? w * 9 / 16 : w * 3 / 2;
+        LinearLayout row = null;
+        for (int i = 0; i < l.size(); i++) {
+            if (i % cols == 0) {
+                row = new LinearLayout(this);
+                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+                rl.topMargin = gap;
+                into.addView(row, rl);
+            }
+            String path = l.get(i);
             ImageView iv = new ImageView(this);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             iv.setBackground(Ui.round(Ui.CARD, dp(10)));
             iv.setClipToOutline(true);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(176), dp(99));
-            lp.rightMargin = dp(10);
+            iv.setContentDescription("Imagen " + (all.indexOf(path) + 1));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, hgt);
+            if (i % cols > 0) lp.leftMargin = gap;
             row.addView(iv, lp);
-            iv.setOnClickListener(v -> {
-                Store.put(this, k, path);
-                imgs.submit(() -> { Bitmap b = Img.get(this, path, "w1280", 1080); h.post(() -> { if (item == cur && b != null) { backdrop.setImageBitmap(b); scroll.smoothScrollTo(0, 0); } }); });
+            iv.setOnClickListener(v -> big(item, all, wides, all.indexOf(path)));
+            iv.setOnLongClickListener(v -> { background(item, path); return true; });
+            imgs.submit(() -> { Bitmap b = Img.get(this, path, cols == 2 ? "w300" : "w185", w); h.post(() -> { if (b != null) iv.setImageBitmap(b); }); });
+        }
+    }
+
+    void background(JSONObject item, String path) {
+        Store.put(this, "bg_" + Store.key(item), path);
+        Remind.toast(this, "Fondo cambiado");
+        extra.submit(() -> { Bitmap b = Img.get(this, path, "w1280", 1080); h.post(() -> { if (item == cur && b != null) { backdrop.setImageBitmap(b); scroll.smoothScrollTo(0, 0); } }); });
+    }
+
+    /** One picture filling the screen: swipe for the next, tap to close, keep pressed for background. */
+    void big(JSONObject item, java.util.List<String> all, int wides, int start) {
+        android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setBackgroundColor(0xFF000000);
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        root.addView(iv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        TextView n = Ui.text(this, "", 13, Ui.SOFT);
+        n.setGravity(android.view.Gravity.CENTER);
+        android.widget.FrameLayout.LayoutParams nl = new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM);
+        nl.bottomMargin = dp(28);
+        root.addView(n, nl);
+        int[] at = {start};
+        Runnable show = () -> {
+            int k = at[0];
+            String path = all.get(k);
+            n.setText((k + 1) + " de " + all.size() + "\nMantén presionada para usarla de fondo");
+            iv.setImageBitmap(null);
+            extra.submit(() -> {
+                Bitmap small = Img.get(this, path, k < wides ? "w300" : "w185", dp(176));
+                h.post(() -> { if (at[0] == k && iv.getDrawable() == null) iv.setImageBitmap(small); });
+                Bitmap b = Img.get(this, path, k < wides ? "w1280" : "w780", 1080);
+                h.post(() -> { if (at[0] == k && b != null) iv.setImageBitmap(b); });
             });
-            imgs.submit(() -> { Bitmap b = Img.get(this, path, "w300", dp(176)); h.post(() -> { if (b != null) iv.setImageBitmap(b); }); });
-        }
-        if (!Store.s(this, k).isEmpty()) {
-            TextView reset = Ui.text(this, "Volver al fondo original", 13, Ui.LIVE);
-            reset.setPadding(0, dp(10), 0, 0);
-            reset.setOnClickListener(v -> { Store.put(this, k, ""); select(item); });
-            box.addView(reset);
-        }
+        };
+        android.view.GestureDetector g = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+            @Override public boolean onSingleTapUp(android.view.MotionEvent e) { d.dismiss(); return true; }
+            @Override public void onLongPress(android.view.MotionEvent e) { background(item, all.get(at[0])); d.dismiss(); }
+            @Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
+                if (Math.abs(vx) < Math.abs(vy)) { d.dismiss(); return true; }
+                int to = at[0] + (vx < 0 ? 1 : -1);
+                if (to >= 0 && to < all.size()) { at[0] = to; show.run(); }
+                return true;
+            }
+        });
+        root.setOnTouchListener((v, e) -> g.onTouchEvent(e));
+        d.setContentView(root);
+        show.run();
+        d.show();
     }
 
     void renderReviews(JSONObject item, org.json.JSONArray a) {

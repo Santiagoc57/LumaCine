@@ -281,10 +281,10 @@ final class Ui {
             ImageView ok = new ImageView(a);
             ok.setTag("deco");
             ok.setImageResource(R.drawable.ic_check);
-            ok.setColorFilter(LIVE);
+            ok.setColorFilter(0xFF050506);
             ok.setContentDescription("Ya vista");
-            ok.setBackground(round(0xCC050506, dp(a, 11)));
-            int p = dp(a, 5);
+            ok.setBackground(round(LIVE, dp(a, 11)));
+            int p = dp(a, 4);
             ok.setPadding(p, p, p, p);
             android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(a, 22), dp(a, 22), Gravity.BOTTOM | Gravity.LEFT);
             lp.setMargins(dp(a, 6), 0, 0, dp(a, 6));

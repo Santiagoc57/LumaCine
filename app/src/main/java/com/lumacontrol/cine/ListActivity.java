@@ -43,8 +43,6 @@ public class ListActivity extends Activity {
     static final String[] FILTERS = {"Todo", "Películas", "Series", "Documentales", "Animación"};
     TextView count;
     LinearLayout sorts, loneFilter;
-    /** «Top estrenos → En Colombia»: the door to your cinema. */
-    TextView cine;
     int cols = 3; boolean peopleTab = false; TextView sortLabel; EditText qField;
     List<JSONObject> items = new ArrayList<>();
     int sort = 0, gen = 0;
@@ -142,12 +140,6 @@ public class ListActivity extends Activity {
             box.addView(hs);
             buildSorts();
         }
-        cine = Ui.bold(this, "Cartelera y horarios en " + Cartelera.name(this) + " ›", 14);
-        cine.setTextColor(Ui.LIVE);
-        cine.setPadding(Ui.dp(this, 4), Ui.dp(this, 16), 0, 0);
-        cine.setVisibility(View.GONE);
-        cine.setOnClickListener(v -> startActivity(new Intent(this, CarteleraActivity.class)));
-        box.addView(cine);
         LinearLayout crow = new LinearLayout(this);
         crow.setGravity(Gravity.CENTER_VERTICAL);
         crow.setPadding(Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 10));
@@ -479,7 +471,6 @@ public class ListActivity extends Activity {
         // a single kind needs no tabs: the filter goes down to the count's line
         boolean one = !search && tabs() == null && cats.length == 1 && loneFilter != null;
         ((View) sorts.getParent()).setVisibility(one ? View.GONE : View.VISIBLE);
-        if (cine != null) cine.setVisibility(getIntent().hasExtra("modes") && getIntent().getIntExtra("tab", 0) == 1 ? View.VISIBLE : View.GONE);
         if (loneFilter != null) loneFilter.removeAllViews();
         if (!one) sorts.addView(seg, new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1));
         if (search) { if (sortLabel != null) sortLabel.setText(""); return; }

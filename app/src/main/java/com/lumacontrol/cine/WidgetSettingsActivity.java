@@ -102,7 +102,8 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• «Cartelera» dentro de la ficha: si la película está en cines de Medellín, ahí mismo ves sus horarios\n"
+    static final String NEWS = "• «Imágenes»: escenas y pósters; toca para ver en grande y mantén presionada para usarla de fondo\n"
+            + "• «Cartelera» dentro de la ficha: si la película está en cines de Medellín, ahí mismo ves sus horarios\n"
             + "• Perfil más ordenado y con buscador: escribe lo que necesitas y te lleva justo a esa opción\n"
             + "• Cartelera de Cine Colombia Vizcaya, y los miércoles te aviso a las 9 y a las 12 si hay una muy buena\n"
             + "• «Recomendados para ti»: se arma con lo que viste y calificaste, con «Ver todo»\n"
