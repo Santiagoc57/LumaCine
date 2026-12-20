@@ -61,7 +61,7 @@ final class Cartelera {
     static synchronized List<JSONObject> films(Context c) throws Exception {
         java.io.File f = new java.io.File(c.getCacheDir(), "cine_" + slug(c) + ".json");
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 3 * 3600_000L) return Smart.saved(f);
-        List<String[]> rows = parse(Net.get(url(c)));
+        List<String[]> rows = parse(Net.get(url(c), "User-Agent", "LumaCine"));
         List<JSONObject> out = new ArrayList<>();
         for (String[] r : rows) {
             String year = r[2].isEmpty() ? "" : r[2].substring(0, 4);
@@ -101,7 +101,7 @@ final class Cartelera {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         PendingIntent pi = PendingIntent.getBroadcast(c, 62, new Intent(c, RemindReceiver.class).setAction("cine"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         if (!CineWidget.opt(c, "n_" + CH, true)) { am.cancel(pi); return; }
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next(LocalDateTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), pi);
+        Remind.at(am, next(LocalDateTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), pi);
     }
 
     static void tell(Context c) {

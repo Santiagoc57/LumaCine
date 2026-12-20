@@ -102,12 +102,18 @@ final class Remind {
     }
 
     // ---------- the alarm ----------
+    /** At that very minute; without the permission, Android may take up to an hour. */
+    static void at(AlarmManager am, long when, PendingIntent pi) {
+        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+    }
+
     static void arm(Context c) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         PendingIntent pi = PendingIntent.getBroadcast(c, 61, new Intent(c, RemindReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         List<JSONObject> l = all(c);
         if (l.isEmpty()) { am.cancel(pi); return; }
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, l.get(0).optLong("at"), pi);
+        at(am, l.get(0).optLong("at"), pi);
     }
 
     /** Shows what's due and leaves the next one set. */
