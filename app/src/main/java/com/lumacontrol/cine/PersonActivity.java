@@ -35,11 +35,9 @@ public class PersonActivity extends Activity {
         box.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 40));
         sv.addView(box);
         setContentView(sv);
-        ImageView back = new ImageView(this);
-        back.setImageResource(R.drawable.ic_back);
-        back.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
-        back.setOnClickListener(v -> finish());
-        box.addView(back, new LinearLayout.LayoutParams(-2, Ui.dp(this, 40)));
+        ImageView back = Ui.back(this);
+        ((LinearLayout.LayoutParams) back.getLayoutParams()).leftMargin = Ui.dp(this, 16);
+        box.addView(back);
         TextView wait = Ui.text(this, "Cargando…", 14, Ui.DIM);
         wait.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), 0, 0);
         box.addView(wait);

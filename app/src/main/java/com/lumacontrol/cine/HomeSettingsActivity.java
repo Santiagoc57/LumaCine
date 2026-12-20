@@ -14,7 +14,7 @@ import java.util.List;
 
 /** Reorder and hide home sections, and pick the poster design. */
 public class HomeSettingsActivity extends Activity {
-    LinearLayout rows;
+    DragRows rows;
     List<String> order;
 
     @Override protected void onCreate(Bundle b) {
@@ -53,11 +53,10 @@ public class HomeSettingsActivity extends Activity {
         LinearLayout navRow = new LinearLayout(this);
         box.addView(navRow);
         drawNav(navRow);
-        TextView s = Ui.mono(this, "Secciones · flechas para ordenar");
+        TextView s = Ui.mono(this, "Secciones · arrastra para ordenar");
         s.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 6));
         box.addView(s);
-        rows = new LinearLayout(this);
-        rows.setOrientation(LinearLayout.VERTICAL);
+        rows = new DragRows(this, () -> { order = rows.ids(); Store.put(this, "home_order", android.text.TextUtils.join(",", order)); });
         box.addView(rows);
         order = HomeActivity.order(this);
         draw();
@@ -86,14 +85,12 @@ public class HomeSettingsActivity extends Activity {
 
     void draw() {
         rows.removeAllViews();
-        for (int i = 0; i < order.size(); i++) {
-            String id = order.get(i);
-            final int k = i;
-            LinearLayout r = new LinearLayout(this);
-            r.setGravity(Gravity.CENTER_VERTICAL);
+        for (String id : order) {
             CheckBox c = new CheckBox(this);
             c.setText(name(id));
             c.setTextColor(Ui.FG);
+            c.setTextSize(16);
+            c.setPadding(Ui.dp(this, 10), 0, 0, 0);
             c.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
             c.setChecked(!HomeActivity.hidden(this, id));
             c.setOnCheckedChangeListener((x, on) -> {
@@ -102,25 +99,7 @@ public class HomeSettingsActivity extends Activity {
                 if (on) h.remove(id); else h.add(id);
                 Store.put(this, "home_hidden", android.text.TextUtils.join(",", h));
             });
-            r.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
-            r.addView(arrow("▲", () -> move(k, -1)));
-            r.addView(arrow("▼", () -> move(k, 1)));
-            rows.addView(r);
+            rows.add(id, name(id), c);
         }
-    }
-
-    TextView arrow(String t, Runnable go) {
-        TextView a = Ui.text(this, t, 16, Ui.SOFT);
-        a.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
-        a.setOnClickListener(v -> go.run());
-        return a;
-    }
-
-    void move(int i, int d) {
-        int j = i + d;
-        if (j < 0 || j >= order.size()) return;
-        java.util.Collections.swap(order, i, j);
-        Store.put(this, "home_order", android.text.TextUtils.join(",", order));
-        draw();
     }
 }

@@ -120,6 +120,7 @@ final class Selection {
             act(acts, R.drawable.ic_bell, "Avisarme", () -> { List<JSONObject> l = new ArrayList<>(picked.values()); clear(); Remind.ask(a, l); });
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             lp.setMargins(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 96));
+            bar.setElevation(Ui.dp(a, 12)); // over the floating «+»
             root.addView(bar, lp);
         }
         count.setText(picked.size() + (picked.size() == 1 ? " seleccionada" : " seleccionadas"));

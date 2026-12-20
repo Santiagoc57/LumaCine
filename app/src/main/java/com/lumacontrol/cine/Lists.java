@@ -97,11 +97,30 @@ final class Lists {
     static void delete(Activity a, String id, String name, Runnable done) {
         Ui.dialog(a, "¿Eliminar «" + name + "»?")
                 .setMessage(Smart.is(id) ? "Se borra de esta app. Las películas y series siguen en tus otras listas." : "Se borra también de TMDB y Cinematics, y no se puede deshacer. Tus calificaciones no cambian.")
-                .setPositiveButton("Eliminar", (d, w) -> new Thread(() -> {
+                .setPositiveButton("Seguir", (d, w) -> sure(a, id, name, done))
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    /** Second step: the button only works after ticking the box. */
+    private static void sure(Activity a, String id, String name, Runnable done) {
+        int n = 0;
+        for (JSONObject l : all(a)) if (l.optString("id").equals(id)) n = l.optInt("count");
+        LinearLayout f = new LinearLayout(a);
+        f.setPadding(Ui.dp(a, 20), Ui.dp(a, 8), Ui.dp(a, 20), 0);
+        android.widget.CheckBox ok = new android.widget.CheckBox(a);
+        ok.setText("Sí, quiero borrar «" + name + "» con sus " + titles(n));
+        ok.setTextColor(Ui.FG);
+        ok.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFFEF4444));
+        f.addView(ok);
+        android.app.AlertDialog d = Ui.dialog(a, "Última confirmación").setView(f)
+                .setPositiveButton("Eliminar", (x, w) -> new Thread(() -> {
                     try { remove(a, id); a.runOnUiThread(done); toast(a, "Lista eliminada"); }
                     catch (Exception e) { toast(a, "No se pudo eliminar: " + e.getMessage()); }
-                }).start())
-                .setNegativeButton("Cancelar", null).show();
+                }).start()).setNegativeButton("Cancelar", null).show();
+        android.widget.Button go = d.getButton(android.app.AlertDialog.BUTTON_POSITIVE);
+        go.setEnabled(false);
+        go.setTextColor(0xFF52525B);
+        ok.setOnCheckedChangeListener((x, on) -> { go.setEnabled(on); go.setTextColor(on ? 0xFFEF4444 : 0xFF52525B); });
     }
 
     private static void remove(Context c, String id) throws Exception {
@@ -117,43 +136,40 @@ final class Lists {
 
     /** The gear of «Mis listas». */
     static void gear(Activity a, Runnable done) {
-        Ui.dialog(a, "Organizar").setItems(new String[]{"Ordenar mis listas", "Unir listas", "Mover o copiar títulos"}, (d, w) -> {
+        Ui.dialog(a, "Organizar").setItems(new String[]{"Ordenar o eliminar listas", "Unir listas", "Mover o copiar títulos"}, (d, w) -> {
             if (w == 0) order(a, done);
             else if (w == 1) merge(a, done);
             else pick(a, "¿De qué lista?", new HashSet<>(), l -> choose(a, l, done));
         }).show();
     }
 
+    /** Drag them by the ≡ (or keeping one pressed); the bin asks twice. */
     static void order(Activity a, Runnable done) {
-        List<JSONObject> l = all(a);
         ScrollView sv = new ScrollView(a);
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.dp(a, 24), Ui.dp(a, 6), Ui.dp(a, 12), 0);
-        sv.addView(box);
-        Runnable[] draw = {null};
-        draw[0] = () -> {
-            box.removeAllViews();
-            for (int i = 0; i < l.size(); i++) {
-                int k = i;
-                LinearLayout r = new LinearLayout(a);
-                r.setGravity(Gravity.CENTER_VERTICAL);
-                TextView n = Ui.text(a, l.get(i).optString("name"), 15, Ui.FG);
-                n.setMaxLines(1);
-                n.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                r.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
-                for (int dir : new int[]{-1, 1}) {
-                    TextView t = Ui.text(a, dir < 0 ? "▲" : "▼", 16, k + dir < 0 || k + dir >= l.size() ? 0xFF3F3F46 : Ui.SOFT);
-                    t.setContentDescription((dir < 0 ? "Subir " : "Bajar ") + l.get(i).optString("name"));
-                    t.setPadding(Ui.dp(a, 14), Ui.dp(a, 11), Ui.dp(a, 14), Ui.dp(a, 11));
-                    t.setOnClickListener(v -> { if (k + dir < 0 || k + dir >= l.size()) return; java.util.Collections.swap(l, k, k + dir); draw[0].run(); });
-                    r.addView(t);
-                }
-                box.addView(r);
-            }
-        };
-        draw[0].run();
-        Ui.dialog(a, "Ordenar mis listas").setView(sv).setPositiveButton("Guardar", (d, w) -> { saveOrder(a, l); done.run(); }).setNegativeButton("Cancelar", null).show();
+        DragRows[] rows = {null};
+        rows[0] = new DragRows(a, () -> { Store.put(a, "list_order", android.text.TextUtils.join(",", rows[0].ids())); done.run(); });
+        rows[0].setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 8), 0);
+        sv.addView(rows[0]);
+        for (JSONObject l : all(a)) {
+            String id = l.optString("id"), name = l.optString("name");
+            LinearLayout r = new LinearLayout(a);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            android.widget.ImageView bin = new android.widget.ImageView(a);
+            bin.setImageResource(R.drawable.ic_trash);
+            bin.setColorFilter(Ui.DIM);
+            bin.setContentDescription("Eliminar " + name);
+            int p = Ui.dp(a, 12);
+            bin.setPadding(p, p, p, p);
+            bin.setOnClickListener(v -> delete(a, id, name, () -> { View x = rows[0].findViewWithTag(id); if (x != null) rows[0].removeView(x); done.run(); }));
+            r.addView(bin, new LinearLayout.LayoutParams(Ui.dp(a, 44), Ui.dp(a, 44)));
+            TextView n = Ui.text(a, name, 16, Ui.FG);
+            n.setMaxLines(1);
+            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            n.setPadding(Ui.dp(a, 6), 0, 0, 0);
+            r.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
+            rows[0].add(id, name, r);
+        }
+        Ui.dialog(a, "Ordenar mis listas").setView(sv).setPositiveButton("Listo", null).show();
     }
 
     static void merge(Activity a, Runnable done) {

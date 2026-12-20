@@ -71,11 +71,10 @@ public class HomeActivity extends Activity {
 
     /** Every home section: id, name, how to add it. Order and visibility come from «Personalizar el inicio». */
     static final String[][] SECTIONS = {
-            {"top", "Top estrenos en el mundo"}, {"ask", "¿Qué quieres ver? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
-            {"pending", "Pendientes por ver"}, {"foryou", "Para ti"}, {"cines", "En cines en Colombia"},
-            {"newplat", "Estrenos"}, {"rated", "Las que calificaste"},
-            {"bestmv", "Lo mejor"},
-            {"box", "Éxitos de taquilla del año"}, {"month", "Lo más visto del mes"}};
+            {"top", "Top estrenos"}, {"ask", "¿Qué quieres ver? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
+            {"pending", "Pendientes por ver"}, {"foryou", "Recomendados para ti"}, {"cines", "En cines en Colombia"},
+            {"newplat", "Estrenos en plataformas"}, {"rated", "Las que calificaste"},
+            {"bestmv", "Lo mejor"}};
 
     static final String[] NEW = {"newplat", "newtv"}, BEST = {"bestmv", "docs", "besttv"}, SOON = {"top", "soon"};
 
@@ -141,9 +140,13 @@ public class HomeActivity extends Activity {
         switch (id) {
             case "top": {
                 String from = LocalDate.now().plusDays(1).toString();
-                carousel("Top estrenos en el mundo", new String[][]{
-                        {"En tendencia", "/trending/movie/week", "movie"},
-                        {"Próximamente", "/discover/movie?region=" + region + "&with_release_type=2%7C3&release_date.gte=" + from + "&sort_by=popularity.desc", "movie"}});
+                carousel("Top estrenos", new String[][]{
+                        {"En el mundo", "/trending/movie/week", "movie"},
+                        {"En Colombia", "/movie/now_playing?region=" + region, "movie"},
+                        {"Próximamente", "/discover/movie?region=" + region + "&with_release_type=2%7C3&release_date.gte=" + from + "&sort_by=popularity.desc", "movie"}}, new String[]{
+                        "Tendencia de la semana\n/trending/movie/week\nmovie",
+                        "Lo más visto del mes\n/discover/movie?sort_by=popularity.desc&primary_release_date.gte=" + LocalDate.now().minusDays(30) + "&primary_release_date.lte=" + today + "\nmovie",
+                        "Éxitos de taquilla " + y + "\n/discover/movie?sort_by=revenue.desc&primary_release_year=" + y + "\nmovie"});
                 break;
             }
             case "ask": break;
@@ -169,21 +172,20 @@ public class HomeActivity extends Activity {
                 mine = Plat.first(this, mine);
                 return mine.subList(0, Math.min(20, mine.size()));
             }, ListActivity.of(this, "Pendientes por ver", "mine", "", "")); break;
-            case "foryou": row("Para ti", null, () -> Tmdb.forYou(this), null); break;
+            case "foryou": row("Recomendados para ti", null, () -> { List<JSONObject> l = Tmdb.recommended(this); return l.subList(0, Math.min(30, l.size())); },
+                    ListActivity.of(this, "Recomendados para ti", "foryou", "", "")); break;
             case "cines": sec("En cines en Colombia", "/movie/now_playing?region=" + region, "movie"); break;
             case "newplat": {
                 String plat = "watch_region=" + region + "&with_watch_monetization_types=flatrate" + Plat.filter(this) + "&sort_by=popularity.desc", since = LocalDate.now().minusDays(240).toString(), year = LocalDate.now().minusDays(365).toString();
-                multi("Estrenos", new String[][]{
+                multi("Estrenos en plataformas", true, new String[][]{
                         {"Películas", "/discover/movie?" + plat + "&primary_release_date.gte=" + since + "&primary_release_date.lte=" + today, "movie"},
                         {"Series", "/discover/tv?" + plat + "&first_air_date.gte=" + year, "tv"},
                         {"Documentales", "/discover/movie?with_genres=99&" + plat + "&primary_release_date.gte=" + year + "&primary_release_date.lte=" + today, "movie"}});
                 break;
             }
             case "rated": row("Las que calificaste", null, () -> Tmdb.ratedRecent(this), ListActivity.of(this, "Las que calificaste", "rated", "", "")); break;
-            case "bestmv": multi("Lo mejor", new String[][]{{"Películas", "/movie/top_rated", "movie"}, {"Series", "/tv/top_rated", "tv"},
+            case "bestmv": multi("Lo mejor", false, new String[][]{{"Películas", "/movie/top_rated", "movie"}, {"Series", "/tv/top_rated", "tv"},
                     {"Documentales", "/discover/movie?with_genres=99&sort_by=vote_average.desc&vote_count.gte=400", "movie"}}); break;
-            case "box": sec("Éxitos de taquilla " + y, "/discover/movie?sort_by=revenue.desc&primary_release_year=" + y, "movie"); break;
-            case "month": sec("Lo más visto del mes", "/discover/movie?sort_by=popularity.desc&primary_release_date.gte=" + LocalDate.now().minusDays(30) + "&primary_release_date.lte=" + today, "movie"); break;
         }
     }
 
@@ -202,14 +204,14 @@ public class HomeActivity extends Activity {
     }
 
     /** One row mixing films, series and documentaries: {tab, TMDB path, type}. The tabs are only inside «Ver todo». */
-    void multi(String name, String[][] tabs) {
+    void multi(String name, boolean plat, String[][] tabs) {
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
         sec.setVisibility(View.GONE);
         box.addView(sec);
         String[] flat = new String[tabs.length];
         for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
-        header(sec, name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat));
+        header(sec, name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat).putExtra("plat", plat));
         work.submit(() -> {
             List<List<JSONObject>> all = new ArrayList<>();
             for (String[] t : tabs) all.add(Tmdb.section(this, "s" + Integer.toHexString(t[1].hashCode()), t[1], t[2]));
@@ -219,8 +221,11 @@ public class HomeActivity extends Activity {
             List<JSONObject> l = applySort(this, name, one);
             h.post(() -> {
                 if (isDestroyed() || l.isEmpty()) return;
-                sec.addView(posters(l));
+                if (plat) Logos.mark(l);
+                View row = posters(l);
+                sec.addView(row);
                 sec.setVisibility(View.VISIBLE);
+                if (plat) Logos.fill(this, l, () -> { if (!isDestroyed()) Ui.redecorate(row); });
             });
         });
     }
@@ -274,7 +279,7 @@ public class HomeActivity extends Activity {
     }
 
     /** Wide backdrop cards you swipe sideways: what the world is watching and what comes soon, in turns. «Ver todo» separates them. */
-    void carousel(String name, String[][] tabs) {
+    void carousel(String name, String[][] tabs, String[] modes) {
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
         box.addView(sec);
@@ -289,7 +294,7 @@ public class HomeActivity extends Activity {
             String[] flat = new String[tabs.length];
             for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
             h.post(() -> {
-                header(sec, name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat));
+                header(sec, name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat).putExtra("modes", modes));
                 android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
                 hs.setHorizontalScrollBarEnabled(false);
                 LinearLayout row = new LinearLayout(this);

@@ -590,23 +590,97 @@ final class Tmdb {
         } catch (Exception e) { return null; }
     }
 
-    /** "Para ti": TMDB recommendations from what you rated highest, minus what you've rated. */
-    static List<JSONObject> forYou(Context c) {
-        List<JSONObject> rated = rated(c);
-        rated.sort((a, b) -> Double.compare(b.optDouble("mine"), a.optDouble("mine")));
-        Set<String> skip = new HashSet<>();
-        for (JSONObject r : rated) skip.add(Store.key(r));
+    private static java.io.File recFile(Context c) { return new java.io.File(c.getFilesDir(), "recommended.json"); }
+
+    /** «Recomendados para ti»: what resembles what you scored high or watched. Made twice a day; what you've seen or turned down since is left out at once. */
+    static List<JSONObject> recommended(Context c) {
+        java.io.File f = recFile(c);
+        List<JSONObject> l = f.exists() ? Smart.saved(f) : new ArrayList<>();
+        if (l.isEmpty()) l = recommend(c);
+        else if (System.currentTimeMillis() - f.lastModified() > 12 * 3600_000L) { f.setLastModified(System.currentTimeMillis()); new Thread(() -> recommend(c)).start(); }
+        Set<String> no = Taste.no(c);
         List<JSONObject> out = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        for (JSONObject r : rated.subList(0, Math.min(5, rated.size()))) {
-            for (JSONObject x : section(c, "rec_" + Store.key(r).replace(':', '_'), "/" + r.optString("type") + "/" + r.optInt("id") + "/recommendations", r.optString("type"))) {
-                String k = Store.key(x);
-                if (!skip.contains(k) && seen.add(k)) out.add(x);
-            }
-        }
-        Collections.shuffle(out, new Random(java.time.LocalDate.now().toEpochDay()));
-        return out.subList(0, Math.min(20, out.size()));
+        for (JSONObject x : l) if (!Ui.seen(x) && !no.contains(Store.key(x))) out.add(x);
+        return out;
     }
+
+    /** How much one of your titles counts: a 10 is 1, a 7 is a quarter; seen and not scored, a little. */
+    static double pull(double mine) { return mine <= 0 ? 0.2 : Math.max(0, (mine - 6) / 4); }
+
+    private static synchronized List<JSONObject> recommend(Context c) {
+        List<JSONObject> rated = new ArrayList<>(rated(c));
+        // the ones you scored higher first; among equals, a different handful every day
+        Collections.shuffle(rated, new Random(java.time.LocalDate.now().toEpochDay()));
+        rated.sort((a, b) -> Double.compare(b.optDouble("mine"), a.optDouble("mine")));
+        List<JSONObject> seeds = new ArrayList<>();
+        int mv = 0, tv = 0, doc = 0;
+        Set<String> scored = new HashSet<>();
+        for (JSONObject r : rated) {
+            scored.add(Store.key(r));
+            if (r.optDouble("mine") < 7) continue;
+            if (Pick.has(r, 99)) { if (doc++ < 12) seeds.add(r); }
+            else if (Pick.tv(r)) { if (tv++ < 16) seeds.add(r); }
+            else if (mv++ < 36) seeds.add(r);
+        }
+        List<String> seen = new ArrayList<>(Ui.SEEN);
+        Collections.shuffle(seen, new Random(java.time.LocalDate.now().toEpochDay()));
+        int extra = 0;
+        for (String k : seen) if (!scored.contains(k) && k.contains(":") && extra++ < 10) try { seeds.add(new JSONObject().put("type", k.startsWith("tv") ? "tv" : "movie").put("id", Integer.parseInt(k.substring(k.indexOf(':') + 1)))); } catch (Exception ignored) { }
+        Map<String, JSONObject> found = new HashMap<>();
+        Map<String, Double> pts = new HashMap<>(), best = new HashMap<>();
+        List<java.util.concurrent.Future<List<JSONObject>>> fs = new ArrayList<>();
+        for (JSONObject r : seeds) fs.add(PAGES.submit(() -> section(c, "rec_" + Store.key(r).replace(':', '_'), "/" + r.optString("type") + "/" + r.optInt("id") + "/recommendations", r.optString("type"))));
+        for (int i = 0; i < seeds.size(); i++) try { add(fs.get(i).get(), pull(seeds.get(i).optDouble("mine", 0)), seeds.get(i).optString("title"), found, pts, best); } catch (Exception ignored) { }
+        themes(c, seeds, found, pts, best);
+        Taste taste = Taste.of(c);
+        for (String k : pts.keySet()) pts.put(k, pts.get(k) + taste.fit(found.get(k)) * 0.25 + (found.get(k).optDouble("tmdbVote", 0) - 6.5) * 0.12);
+        List<JSONObject> out = new ArrayList<>(found.values());
+        out.removeIf(x -> scored.contains(Store.key(x)) || x.optString("poster").isEmpty() || x.optDouble("tmdbVote", 0) < 5.5);
+        out.sort((a, b) -> Double.compare(pts.get(Store.key(b)), pts.get(Store.key(a))));
+        out = new ArrayList<>(out.subList(0, Math.min(400, out.size())));
+        if (!out.isEmpty()) try { Store.write(recFile(c), new JSONArray(out).toString()); } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** The closer to the top of TMDB's list, the more it counts; what several of your titles lead to adds up. */
+    private static void add(List<JSONObject> l, double w, String why, Map<String, JSONObject> found, Map<String, Double> pts, Map<String, Double> best) throws JSONException {
+        for (int i = 0; i < l.size(); i++) {
+            String k = Store.key(l.get(i));
+            double p = w * (1 - i / 30.0);
+            found.putIfAbsent(k, l.get(i));
+            pts.merge(k, p, Double::sum);
+            if (!why.isEmpty() && p > best.getOrDefault(k, 0.0)) { best.put(k, p); found.get(k).put("because", why); }
+        }
+    }
+
+    /** The subjects you go back to (the Second World War, magic…), from the keywords of your best ones: films and documentaries about them. */
+    private static void themes(Context c, List<JSONObject> seeds, Map<String, JSONObject> found, Map<String, Double> pts, Map<String, Double> best) {
+        List<JSONObject> top = new ArrayList<>();
+        for (JSONObject s : seeds) if (!Pick.tv(s) && s.optDouble("mine", 0) >= 8 && top.size() < 30) top.add(s);
+        List<java.util.concurrent.Future<JSONArray>> fs = new ArrayList<>();
+        for (JSONObject s : top) fs.add(PAGES.submit(() -> get(c, "/movie/" + s.optInt("id") + "/keywords").optJSONArray("keywords")));
+        Map<Integer, Integer> n = new HashMap<>();
+        Map<Integer, String> from = new HashMap<>();
+        for (int i = 0; i < fs.size(); i++) try {
+            JSONArray a = fs.get(i).get();
+            for (int j = 0; a != null && j < a.length(); j++) {
+                if (!theme(a.getJSONObject(j).optString("name"))) continue;
+                n.merge(a.getJSONObject(j).optInt("id"), 1, Integer::sum);
+                from.putIfAbsent(a.getJSONObject(j).optInt("id"), top.get(i).optString("title"));
+            }
+        } catch (Exception ignored) { }
+        List<Integer> ks = new ArrayList<>(n.keySet());
+        ks.removeIf(k -> n.get(k) < 2);
+        ks.sort((a, b) -> n.get(b) - n.get(a));
+        for (int k : ks.subList(0, Math.min(5, ks.size()))) try {
+            String q = "/discover/movie?sort_by=vote_average.desc&with_keywords=" + k;
+            add(section(c, "key_" + k, q + "&vote_count.gte=800", "movie"), 0.5, from.get(k), found, pts, best);
+            add(section(c, "keydoc_" + k, q + "&with_genres=99&vote_count.gte=20", "movie"), 0.5, from.get(k), found, pts, best);
+        } catch (Exception ignored) { }
+    }
+
+    /** Keywords about the story, not about how the film was made. */
+    static boolean theme(String k) { return !k.matches("(?i).*(based on|credits|stinger|director|sequel|prequel|remake|reboot|duringcredits|aftercredits|imax|3d|black and white|anthology|live action|adaptation|franchise|one man army).*"); }
 
     // ---------- names in Latin letters (나홍진 → Na Hong-jin) ----------
     static boolean latin(String n) {

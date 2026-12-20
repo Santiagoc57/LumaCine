@@ -92,4 +92,20 @@ public class ParseTest {
         assertEquals(true, People.counts("Chani", Arrays.asList(878)));
         assertEquals(true, People.counts("Selfridge", Arrays.asList(18)));
     }
+
+    @Test public void draggingARow() {
+        assertEquals(2, DragRows.slot(2, 20, 54, 5));
+        assertEquals(3, DragRows.slot(2, 40, 54, 5));
+        assertEquals(0, DragRows.slot(2, -900, 54, 5));
+        assertEquals(4, DragRows.slot(2, 900, 54, 5));
+    }
+
+    @Test public void recommendationsWeigh() {
+        assertEquals(1, Tmdb.pull(10), 0.001);
+        assertEquals(0, Tmdb.pull(5), 0.001);
+        assertEquals(true, Tmdb.pull(9) > Tmdb.pull(7) && Tmdb.pull(7) > Tmdb.pull(0));
+        assertEquals(true, Tmdb.theme("world war ii"));
+        assertEquals(false, Tmdb.theme("based on novel or book"));
+        assertEquals(false, Tmdb.theme("duringcreditsstinger"));
+    }
 }

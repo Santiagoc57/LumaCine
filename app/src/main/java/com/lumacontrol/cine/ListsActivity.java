@@ -29,9 +29,11 @@ public class ListsActivity extends Activity {
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         int p = Ui.dp(this, 16);
-        box.setPadding(p, Ui.dp(this, 20), p, Ui.dp(this, 30));
+        box.setPadding(p, Ui.dp(this, 20), p, Ui.dp(this, 84));
         sv.addView(box);
-        setContentView(Ui.withNav(this, sv, "lists"));
+        android.widget.FrameLayout root = Ui.withNav(this, sv, "lists");
+        setContentView(root);
+        Ui.plus(this, root, "Crear una lista", () -> Lists.create(this, () -> { }));
     }
 
     @Override protected void onResume() { super.onResume(); refresh(); }
@@ -55,17 +57,6 @@ public class ListsActivity extends Activity {
         top.addView(Ui.glassBtn(this, R.drawable.ic_settings, "Organizar mis listas", v -> Lists.gear(this, this::refresh)));
         box.addView(top);
         for (JSONObject l : Lists.all(this)) box.addView(card(l));
-        FrameLayout plus = new FrameLayout(this);
-        plus.setBackground(Ui.outline(this, 16));
-        plus.setContentDescription("Crear una lista");
-        ImageView p = new ImageView(this);
-        p.setImageResource(R.drawable.ic_plus);
-        p.setColorFilter(Ui.LIVE);
-        plus.addView(p, new FrameLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32), Gravity.CENTER));
-        plus.setOnClickListener(v -> Lists.create(this, () -> { }));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 96));
-        lp.topMargin = Ui.dp(this, 14);
-        box.addView(plus, lp);
     }
 
     /** Long-press on a list. */

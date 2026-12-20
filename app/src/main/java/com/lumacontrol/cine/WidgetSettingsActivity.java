@@ -98,16 +98,12 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• «Top estrenos en el mundo» incluye lo que viene, con la etiqueta «Próximamente» y su fecha\n"
-            + "• «Estrenos» y «Lo mejor»: películas, series y documentales juntos; se separan al abrir «Ver todo»\n"
-            + "• «Mis plataformas», en Perfil: primero sale lo que puedes ver ya\n"
-            + "• «¿Qué veo hoy?» aprende de tus notas, y con «Esta no» no te la repite\n"
-            + "• Estadísticas con todo tu historial de calificaciones\n"
-            + "• Sigue a un actor o director y te aviso cuando saque película o serie\n"
-            + "• Avisos con «Ya la vi» y «Recuérdame mañana»\n"
-            + "• Las series ya se pueden mover entre tus listas\n"
-            + "• Lo que seleccionas se marca en verde, con un check grande\n"
-            + "• Ficha más limpia: botones iguales, sin favoritos y sin espacio de sobra";
+    static final String NEWS = "• «Recomendados para ti»: se arma con lo que viste y calificaste, con «Ver todo»\n"
+            + "• «Top estrenos»: en el mundo, en Colombia y próximamente; taquilla y lo más visto del mes van en su filtro\n"
+            + "• «Estrenos en plataformas»: cada póster con su logo; ordena o filtra por plataforma\n"
+            + "• Listas y secciones del inicio: se ordenan arrastrando\n"
+            + "• El «+» de las listas ahora flota, y borrar una lista pide dos confirmaciones\n"
+            + "• Sigue a un actor o director y te aviso cuando saque película o serie";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();

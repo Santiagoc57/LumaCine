@@ -290,6 +290,21 @@ final class Ui {
             lp.setMargins(dp(a, 6), 0, 0, dp(a, 6));
             fr.addView(ok, lp);
         }
+        JSONObject on = it.optBoolean("onplat") ? Logos.of(a, it) : null;
+        if (on == null || on.optString("l").isEmpty()) return;
+        // the platform's logo, in the first corner with room
+        boolean eye = WATCH.contains(Store.key(it)) || Store.find(a, Store.key(it)) != null, me = mine != null && mine > 0;
+        int at = !eye ? Gravity.BOTTOM | Gravity.RIGHT : !me ? Gravity.TOP | Gravity.RIGHT : !seen(it) ? Gravity.BOTTOM | Gravity.LEFT : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        ImageView lg = new ImageView(a);
+        lg.setTag("deco");
+        lg.setContentDescription("En " + on.optString("n"));
+        lg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        lg.setBackground(round(CARD, dp(a, 6)));
+        lg.setClipToOutline(true);
+        android.widget.FrameLayout.LayoutParams ll = new android.widget.FrameLayout.LayoutParams(dp(a, 24), dp(a, 24), at);
+        ll.setMargins(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
+        fr.addView(lg, ll);
+        Logos.into(a, lg, on.optString("l"), dp(a, 24));
     }
 
     static TextView chip(Context a, String s, int color) {
@@ -494,17 +509,35 @@ final class Ui {
     }
 
     /** Back arrow + title bar for secondary screens. */
+    /** The same round «back» everywhere. */
+    static ImageView back(Activity a) {
+        ImageView b = glassBtn(a, R.drawable.ic_back, "Volver", v -> a.finish());
+        ((LinearLayout.LayoutParams) b.getLayoutParams()).leftMargin = 0;
+        return b;
+    }
+
+    /** The round white «+», floating over the bottom bar. */
+    static ImageView plus(Activity a, android.widget.FrameLayout root, String desc, Runnable go) {
+        ImageView f = new ImageView(a);
+        f.setImageResource(R.drawable.ic_plus);
+        f.setBackgroundResource(R.drawable.fab_bg);
+        int p = dp(a, 16);
+        f.setPadding(p, p, p, p);
+        f.setElevation(dp(a, 6));
+        f.setContentDescription(desc);
+        f.setOnClickListener(v -> go.run());
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(a, 56), dp(a, 56), Gravity.BOTTOM | Gravity.RIGHT);
+        lp.setMargins(0, 0, dp(a, 20), dp(a, 100));
+        root.addView(f, lp);
+        return f;
+    }
+
     static LinearLayout backBar(Activity a, String title) {
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        ImageView back = new ImageView(a);
-        back.setImageResource(R.drawable.ic_back);
-        int p = dp(a, 10);
-        back.setPadding(p, p, p, p);
-        back.setOnClickListener(v -> a.finish());
-        bar.addView(back, new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));
+        bar.addView(back(a));
         TextView t = bold(a, title, 22);
-        t.setPadding(dp(a, 6), 0, 0, 0);
+        t.setPadding(dp(a, 14), 0, 0, 0);
         bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         return bar;
     }
