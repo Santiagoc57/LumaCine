@@ -973,6 +973,11 @@ public class MainActivity extends Activity {
         more.removeAllViews();
         JSONObject d = item.optJSONObject("details");
         String who = d == null ? "" : d.optString("director").split(",")[0];
+        moreHead.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        moreHead.setLetterSpacing(0);
+        moreHead.setAllCaps(false);
+        moreHead.setTextSize(18);
+        moreHead.setTextColor(Ui.FG);
         moreHead.setText(a.length() == 0 || who.isEmpty() ? "" : "Más de " + who);
         moreHead.setVisibility(a.length() == 0 ? View.GONE : View.VISIBLE);
         int w = dp(104);

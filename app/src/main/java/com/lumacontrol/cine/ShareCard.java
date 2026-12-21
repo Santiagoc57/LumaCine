@@ -124,6 +124,7 @@ final class ShareCard {
         else { i.setImageResource(R.drawable.ic_share); i.setBackground(Ui.round(Ui.CARD, Ui.dp(a, 26))); int p = Ui.dp(a, 15); i.setPadding(p, p, p, p); }
         c.addView(i, new LinearLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52)));
         TextView t = Ui.text(a, name, 12, Ui.SOFT);
+        t.setGravity(Gravity.CENTER);
         t.setPadding(0, Ui.dp(a, 6), 0, 0);
         c.addView(t);
         c.setContentDescription("Compartir en " + name);

@@ -108,18 +108,7 @@ public class WidgetSettingsActivity extends Activity {
             + "• Compartir: elige el formato (feed, cuadrado o historia) y mándala directo a Instagram o WhatsApp\n"
             + "• Buscar: pósters o lista, orden, filtros y listas populares de otras personas\n"
             + "• Personalizar el inicio con ejemplos, y «+ Añadir» en los avisos\n"
-            + "• Widget de vidrio: tres columnas (pelis, series y docs) y cada una se desliza por su cuenta\n"
-            + "• Busca por estudio: Pixar, Disney, Marvel, Ghibli, A24…\n"
-            + "• «Imágenes»: escenas y pósters; toca para ver en grande y mantén presionada para usarla de fondo\n"
-            + "• «Cartelera» dentro de la ficha: si la película está en cines de Medellín, ahí mismo ves sus horarios\n"
-            + "• Perfil más ordenado y con buscador: escribe lo que necesitas y te lleva justo a esa opción\n"
-            + "• Cartelera de Cine Colombia Vizcaya, y los miércoles te aviso a las 9 y a las 12 si hay una muy buena\n"
-            + "• «Recomendados para ti»: se arma con lo que viste y calificaste, con «Ver todo»\n"
-            + "• «Top estrenos»: en el mundo, en Colombia y próximamente; taquilla y lo más visto del mes van en su filtro\n"
-            + "• «Estrenos en plataformas»: cada póster con su logo; ordena o filtra por plataforma\n"
-            + "• Listas y secciones del inicio: se ordenan arrastrando\n"
-            + "• El «+» de las listas ahora flota, y borrar una lista pide dos confirmaciones\n"
-            + "• Sigue a un actor o director y te aviso cuando saque película o serie";
+            + "• Busca por estudio (Pixar, Marvel, Ghibli…) y widget de vidrio de tres columnas";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();

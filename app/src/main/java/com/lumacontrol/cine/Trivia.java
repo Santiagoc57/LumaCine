@@ -39,17 +39,20 @@ final class Trivia {
         return out;
     }
 
+    /** Wikipedia asks programs to say they are one, instead of passing for a browser. */
+    private static String wiki(String u) throws Exception { return Net.get(u, "User-Agent", "MovieInfoClient/2.0 (Android)"); }
+
     /** {address, text} of its article, found by its IMDb number so it can't be another film. */
     private static String[] article(String imdb) throws Exception {
         if (!imdb.matches("tt\\d+")) return null;
-        JSONArray s = new JSONObject(Net.get("https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srsearch=haswbstatement:P345=" + imdb)).getJSONObject("query").getJSONArray("search");
+        JSONArray s = new JSONObject(wiki("https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srsearch=haswbstatement:P345=" + imdb)).getJSONObject("query").getJSONArray("search");
         if (s.length() == 0) return null;
         String q = s.getJSONObject(0).optString("title");
-        JSONObject links = new JSONObject(Net.get("https://www.wikidata.org/w/api.php?action=wbgetentities&props=sitelinks&format=json&sitefilter=enwiki%7Ceswiki&ids=" + q)).getJSONObject("entities").getJSONObject(q).optJSONObject("sitelinks");
+        JSONObject links = new JSONObject(wiki("https://www.wikidata.org/w/api.php?action=wbgetentities&props=sitelinks&format=json&sitefilter=enwiki%7Ceswiki&ids=" + q)).getJSONObject("entities").getJSONObject(q).optJSONObject("sitelinks");
         for (String w : new String[]{"en", "es"}) {
             JSONObject l = links == null ? null : links.optJSONObject(w + "wiki");
             if (l == null) continue;
-            JSONObject pages = new JSONObject(Net.get("https://" + w + ".wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&redirects=1&titles=" + Net.enc(l.optString("title")))).getJSONObject("query").getJSONObject("pages");
+            JSONObject pages = new JSONObject(wiki("https://" + w + ".wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&redirects=1&titles=" + Net.enc(l.optString("title")))).getJSONObject("query").getJSONObject("pages");
             String t = pages.getJSONObject(pages.keys().next()).optString("extract");
             if (t.length() > 1500) return new String[]{"https://" + w + ".wikipedia.org/wiki/" + Net.enc(l.optString("title").replace(' ', '_')), t};
         }

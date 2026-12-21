@@ -32,18 +32,18 @@ final class Pop {
             } catch (Exception ignored) { }
             for (JSONObject x : Tmdb.searchAll(c, q)) if ("movie".equals(x.optString("type")) && seeds.size() < 8) seeds.add(x);
             try {
-                JSONArray k = Tmdb.get(c, "/search/keyword?query=" + Net.enc(q)).optJSONArray("results");
+                JSONArray k = Tmdb.get(c, "/search/keyword?query=" + Net.enc(english(q))).optJSONArray("results");
                 if (k != null && k.length() > 0) {
                     int kid = k.getJSONObject(0).optInt("id");
                     List<JSONObject> l = Tmdb.section(c, "pop_k" + kid, "/discover/movie?sort_by=vote_count.desc&with_keywords=" + kid, "movie");
-                    seeds.addAll(l.subList(0, Math.min(8, l.size())));
+                    seeds.addAll(l.subList(0, Math.min(14, l.size())));
                 }
             } catch (Exception ignored) { }
         }
         Set<String> once = new HashSet<>();
         seeds.removeIf(x -> !once.add(Store.key(x)));
         List<Future<JSONArray>> fs = new ArrayList<>();
-        for (JSONObject x : seeds) for (int p = 1; p <= 2; p++) {
+        for (JSONObject x : seeds) for (int p = 1; p <= (q.isEmpty() ? 2 : 3); p++) {
             int pg = p;
             fs.add(Tmdb.PAGES.submit(() -> { try { return Tmdb.get(c, "/movie/" + x.optInt("id") + "/lists?page=" + pg).optJSONArray("results"); } catch (Exception e) { return null; } }));
         }
@@ -56,6 +56,8 @@ final class Pop {
                 all.put(l.optString("id"), new JSONObject().put("id", l.optString("id")).put("name", l.optString("name").trim()).put("count", l.optInt("item_count")).put("fav", l.optInt("favorite_count")).put("hits", 1).put("about", Tmdb.s(l, "description").isEmpty() ? 0 : 1));
             }
         } catch (Exception ignored) { }
+        // your own lists are in «Mis listas»
+        try { JSONArray own = Tmdb.lists(c); for (int i = 0; i < own.length(); i++) all.remove(own.optJSONObject(i).optString("id")); } catch (Exception ignored) { }
         List<JSONObject> out = rank(new ArrayList<>(all.values()), q);
         out.addAll(0, sagas);
         if (!out.isEmpty()) Store.write(f, new JSONArray(out).toString());
@@ -69,17 +71,29 @@ final class Pop {
         List<JSONObject> out = new ArrayList<>();
         Set<String> names = new HashSet<>();
         l.sort((a, b) -> score(b) - score(a));
-        String[] want = Pick.norm(q).trim().split("\\s+");
+        String[] want = (Pick.norm(q) + " " + english(q)).trim().split("\\s+");
         for (JSONObject x : l) {
             String n = Pick.norm(x.optString("name")).trim();
             if (n.length() < 4 || x.optInt("count") < 5 || x.optInt("count") > 1500 || !Tmdb.latin(x.optString("name"))) continue;
+            if (n.matches("(mis |my )?(peliculas|pelis|cine|series|movies?|films?|todas?|all|favoritas?|lista|list|filmes|filme|filmek|filmy)( .{0,3})?")) continue;
             // somebody's own drawer, not a list for others
             if (n.matches(".*\\b(watched|seen|to watch|watchlist|my movies|my collection|movies|films|test|plex|owned|vistas|por ver|favou?rites?|dvds?|blu.?ray|radarr|library|kodi)\\b.*") && !n.matches(".*\\b(best|top|great|greatest|must|mejores|oscars?|imdb|academy)\\b.*")) continue;
-            if (!q.isEmpty()) { boolean ok = false; for (String w : want) if (w.length() > 2 && n.contains(w)) ok = true; if (!ok) continue; }
+            if (!q.isEmpty()) { boolean ok = false; for (String w : want) if (w.length() > 2 && !w.matches("los|las|del|una|the|and|con|por|para|peliculas?|pelis|movies?|films?") && n.contains(w)) ok = true; if (!ok) continue; }
             if (names.add(n.replaceAll("[^a-z0-9]", ""))) out.add(x);
             if (out.size() == 40) break;
         }
         return out;
+    }
+
+    /** Most public lists are named in English. */
+    static String english(String q) {
+        String n = " " + Pick.norm(q).trim() + " ";
+        for (String[] w : new String[][]{{"navidad", "christmas"}, {"terror", "horror"}, {"guerra", "war"}, {"zombis?|zombies", "zombie"}, {"espacio", "space"}, {"viajes? en el tiempo", "time travel"}, {"vampiros?", "vampire"}, {"superheroes?", "superhero"},
+                {"asesinos? en serie", "serial killer"}, {"amor|romance|romanticas?", "romance"}, {"comedias?", "comedy"}, {"animacion|animadas?", "animation"}, {"infantiles|ninos|familia", "family"}, {"suspenso", "thriller"}, {"mafia|gangsters?", "gangster"},
+                {"deportes?", "sports"}, {"musicales|musica", "music"}, {"robos?|atracos?", "heist"}, {"prision|carcel", "prison"}, {"magia", "magic"}, {"dinosaurios?", "dinosaur"}, {"brujas?", "witch"}, {"fantasmas?", "ghost"}, {"extraterrestres|alienigenas?", "alien"},
+                {"distopias?|distopicas?", "dystopia"}, {"halloween", "halloween"}, {"documentales", "documentary"}, {"coreanas?|corea", "korean"}, {"japonesas?|japon", "japanese"}, {"francesas?|francia", "french"}, {"ciencia ficcion", "sci-fi"}, {"clasicas?|clasicos?", "classic"}, {"mejores", "best"}})
+            n = n.replaceAll(" (" + w[0] + ") ", " " + w[1] + " ");
+        return n.trim();
     }
 
     static int score(JSONObject x) { return Math.min(60, x.optInt("fav") * 6) + x.optInt("hits") * 5 + x.optInt("about") * 4 + (Pick.norm(x.optString("name")).matches(".*\\b(best|top|greatest|must|mejores|oscars?|imdb|academy|1001|afi|criterion)\\b.*") ? 12 : 0); }

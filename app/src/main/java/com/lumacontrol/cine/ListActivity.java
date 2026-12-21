@@ -160,7 +160,7 @@ public class ListActivity extends Activity {
             // the search remembers its own way of showing, posters to begin with
             String keep = search ? "search_rows" : "view_rows";
             rows = "1".equals(Store.s(this, keep));
-            ImageView vw = icon(rows ? R.drawable.ic_grid : R.drawable.ic_list, false, null);
+            ImageView vw = viewBtn = icon(rows ? R.drawable.ic_grid : R.drawable.ic_list, false, null);
             vw.setColorFilter(Ui.SOFT);
             vw.setContentDescription(rows ? "Ver en cuadrícula" : "Ver en lista");
             vw.setOnClickListener(v -> {
@@ -211,13 +211,14 @@ public class ListActivity extends Activity {
     static final String[] KINDS = {"Todo", "Películas", "Series", "Documentales", "Personas", "Listas"};
     static final int PEOPLE = 4, LISTS = 5;
     Pills kindPills;
+    ImageView viewBtn;
     LinearLayout recent;
     int kind = 0;
     boolean idling;
     List<JSONObject> lists = new ArrayList<>();
     String listsFor;
 
-    void drawKinds() { if (kindPills != null) kindPills.set(KINDS, kind, k -> { kind = k; if (k == LISTS) popLists(); else render(); }); }
+    void drawKinds() { if (kindPills != null) kindPills.set(KINDS, kind, k -> { kind = k; ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(qField.getWindowToken(), 0); if (k == LISTS) popLists(); else render(); }); }
 
     /** Other people's lists: the best known, or the ones about what's typed. */
     void popLists() {
@@ -564,7 +565,7 @@ public class ListActivity extends Activity {
         tools.addView(fi);
         // the filter is always in the same place: the count's line
         if (loneFilter != null) loneFilter.addView(tools, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
-        if (sortLabel != null) sortLabel.setText((byPlat ? "Plataforma" : discover() ? DSORT[dsort] : sort < 0 ? "Relevancia" : SORTS[sort]) + "  ↓");
+        if (sortLabel != null) sortLabel.setText((byPlat ? "Plataforma" : discover() ? DSORT[dsort] : sort < 0 ? first() : SORTS[sort]) + "  ↓");
     }
 
     Pills kindTabs;
@@ -791,9 +792,12 @@ public class ListActivity extends Activity {
 
     void noPhoto(String why) { idle(); count.setText(why); typeNow(); }
 
-    static String[] withRelevance() {
+    /** What no order at all means here: the best match, or the last you added. */
+    String first() { String q = String.valueOf(getIntent().getStringExtra("src")); return q.matches("mine|rated|acct") ? "Recientes" : "Relevancia"; }
+
+    static String[] withRelevance(String first) {
         String[] o = new String[SORTS.length + 1];
-        o[0] = "Relevancia";
+        o[0] = first;
         System.arraycopy(SORTS, 0, o, 1, SORTS.length);
         return o;
     }
@@ -810,7 +814,7 @@ public class ListActivity extends Activity {
                 reload();
             }).show();
         }
-        else Ui.dialog(this, "Ordenar por").setItems(withRelevance(), (d, w) -> { sort = w - 1; render(); }).show();
+        else Ui.dialog(this, "Ordenar por").setItems(withRelevance(first()), (d, w) -> { sort = w - 1; render(); }).show();
     }
 
     void filterSheet() {
@@ -1129,6 +1133,7 @@ public class ListActivity extends Activity {
 
     void render() {
         boolean search = qField != null;
+        if (search) viewBtn.setVisibility(kind == LISTS ? View.GONE : View.VISIBLE);
         if (search && kind == LISTS) {
             sortLabel.setText("");
             loneFilter.removeAllViews();

@@ -174,6 +174,7 @@ public class ParseTest {
         for (String[] x : new String[][]{{"1", "Movies I watched", "300"}, {"2", "Best of the 90s", "90"}, {"3", "Best of the 90s!", "50"}, {"4", "Oscar winners", "3"}, {"5", "Christmas", "40"}})
             l.add(new org.json.JSONObject().put("id", x[0]).put("name", x[1]).put("count", Integer.parseInt(x[2])).put("hits", 1));
         assertEquals(2, Pop.rank(new java.util.ArrayList<>(l), "").size());
-        assertEquals("5", Pop.rank(new java.util.ArrayList<>(l), "christmas").get(0).optString("id"));
+        assertEquals("5", Pop.rank(new java.util.ArrayList<>(l), "navidad").get(0).optString("id"));
+        assertEquals("time travel", Pop.english("viajes en el tiempo"));
     }
 }

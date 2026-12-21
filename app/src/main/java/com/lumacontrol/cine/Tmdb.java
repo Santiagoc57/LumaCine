@@ -370,6 +370,9 @@ final class Tmdb {
         Net.post(url(c, "/account/" + Store.s(c, "account") + "/watchlist?session_id=" + Store.s(c, "session")),
                 new JSONObject().put("media_type", it.optString("type")).put("media_id", it.optInt("id")).put("watchlist", on).toString());
         if (on) Ui.WATCH.add(Store.key(it)); else Ui.WATCH.remove(Store.key(it));
+        Set<String> re = new LinkedHashSet<>(Arrays.asList(Store.s(c, "rewatch").split(",")));
+        re.remove("");
+        if (on && Ui.seen(it) ? re.add(Store.key(it)) : re.remove(Store.key(it))) Store.put(c, "rewatch", String.join(",", re));
         Store.put(c, "cache_watch", android.text.TextUtils.join(",", Ui.WATCH));
         forget(c, "acct_watchlist_");
     }
@@ -396,6 +399,7 @@ final class Tmdb {
     /** All you have to watch: your TMDB watchlist and, after it, the lists you chose, without repeats. */
     static List<JSONObject> toWatch(Context c) {
         List<JSONObject> l = account(c, "watchlist");
+        l.removeIf(x -> Ui.seen(x) && !Ui.again(c, x));
         Set<String> had = new HashSet<>();
         for (JSONObject x : l) had.add(Store.key(x));
         for (JSONObject x : Store.list(c)) if (!Ui.seen(x) && had.add(Store.key(x))) l.add(x);

@@ -216,7 +216,10 @@ final class Ui {
     static final java.util.Set<String> SEEN = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
     /** The eye: in your watchlist, or in your lists and not seen yet. */
-    static boolean pending(Context c, JSONObject it) { return WATCH.contains(Store.key(it)) || !seen(it) && Store.find(c, Store.key(it)) != null; }
+    static boolean pending(Context c, JSONObject it) { return seen(it) ? again(c, it) : WATCH.contains(Store.key(it)) || Store.find(c, Store.key(it)) != null; }
+
+    /** Seen, but you put it in the watchlist afterwards, on purpose, to see it again. */
+    static boolean again(Context c, JSONObject it) { return WATCH.contains(Store.key(it)) && ("," + Store.s(c, "rewatch") + ",").contains("," + Store.key(it) + ","); }
 
     static boolean seen(JSONObject it) { String k = Store.key(it); return SEEN.contains(k) || MINE.containsKey(k) || it.optDouble("mine", 0) > 0; }
 
