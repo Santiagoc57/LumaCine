@@ -102,7 +102,13 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• Widget de vidrio: tres columnas (pelis, series y docs) y cada una se desliza por su cuenta\n"
+    static final String NEWS = "• Visto, Watchlist, Mis listas y Favoritos, a un toque en tu perfil\n"
+            + "• Al marcar una como vista sale sola de la Watchlist; y cada cambio se avisa, con «Deshacer»\n"
+            + "• Ficha: datos en dos columnas, curiosidades y banda sonora con fragmentos de 30 segundos\n"
+            + "• Compartir: elige el formato (feed, cuadrado o historia) y mándala directo a Instagram o WhatsApp\n"
+            + "• Buscar: pósters o lista, orden, filtros y listas populares de otras personas\n"
+            + "• Personalizar el inicio con ejemplos, y «+ Añadir» en los avisos\n"
+            + "• Widget de vidrio: tres columnas (pelis, series y docs) y cada una se desliza por su cuenta\n"
             + "• Busca por estudio: Pixar, Disney, Marvel, Ghibli, A24…\n"
             + "• «Imágenes»: escenas y pósters; toca para ver en grande y mantén presionada para usarla de fondo\n"
             + "• «Cartelera» dentro de la ficha: si la película está en cines de Medellín, ahí mismo ves sus horarios\n"

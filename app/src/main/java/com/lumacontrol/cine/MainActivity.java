@@ -87,11 +87,12 @@ public class MainActivity extends Activity {
             Store.put(this, "w_pinned_json", cur.toString());
             Store.put(this, "w_current", Store.key(cur));
             work.submit(() -> CineWidget.refresh(this));
-            android.widget.Toast.makeText(this, "Fijada en el widget principal", android.widget.Toast.LENGTH_SHORT).show();
+            Notice.show(this, cur, "Fijada en el widget principal");
         });
         findViewById(R.id.m_share).setOnClickListener(v -> { toggleFab(); if (cur != null) ShareCard.share(this, cur); });
         findViewById(R.id.m_list).setOnClickListener(v -> { toggleFab(); if (cur != null) pickList(cur); });
         findViewById(R.id.m_watch).setOnClickListener(v -> { toggleFab(); toggleWatch(); });
+        findViewById(R.id.m_fav).setOnClickListener(v -> { toggleFab(); toggleFav(); });
         findViewById(R.id.m_seen).setOnClickListener(v -> { toggleFab(); askSeen(); });
         findViewById(R.id.top_home).setOnClickListener(v -> startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
         findViewById(R.id.tab_info).setOnClickListener(v -> tab(true));
@@ -209,7 +210,7 @@ public class MainActivity extends Activity {
         if (Tmdb.stale(this) || Store.list(this).isEmpty()) sync();
     }
 
-    @Override protected void onDestroy() { stopVoice(); if (tts != null) tts.shutdown(); cineWork.shutdownNow(); if (cineWeb != null) cineWeb.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { stopVoice(); stopClip(); if (tts != null) tts.shutdown(); cineWork.shutdownNow(); if (cineWeb != null) cineWeb.destroy(); super.onDestroy(); }
 
     void sync() {
         status.setText("Sincronizando tu lista…");
@@ -234,7 +235,8 @@ public class MainActivity extends Activity {
         ((TextView) findViewById(R.id.tab_rev)).setText(it != null && Pick.tv(it) ? "EPISODIOS" : "IMÁGENES");
         state = null;
         clearCine();
-        ((LinearLayout) findViewById(R.id.saga)).removeAllViews();
+        for (int id : new int[]{R.id.saga, R.id.curious, R.id.music}) ((LinearLayout) findViewById(id)).removeAllViews();
+        stopClip();
         more.removeAllViews();
         moreHead.setVisibility(View.GONE);
         if (it != null && Store.find(this, Store.key(it)) != null) Store.put(this, "current", Store.key(it));
@@ -253,6 +255,8 @@ public class MainActivity extends Activity {
                 h.post(() -> { if (item == cur) show(); });
             });
             extra.submit(() -> loadState(item));
+            h.post(() -> curious(item));
+            extra.submit(() -> { try { JSONObject m = Music.of(this, item); h.post(() -> music(item, m, false)); } catch (Exception ignored) { } });
             cineWork.submit(() -> loadCine(item));
             extra.submit(() -> { org.json.JSONArray m = Tmdb.moreBy(this, item); h.post(() -> renderMore(item, m)); });
             extra.submit(() -> {
@@ -312,6 +316,7 @@ public class MainActivity extends Activity {
             col.setOnClickListener(v -> openRating(k));
         }
         renderFacts(cur.optJSONObject("details"));
+        renderRecs(cur.optJSONObject("details"));
         JSONObject d = cur.optJSONObject("details");
         findViewById(R.id.b_trailer).setVisibility(d != null && !d.optString("trailer").isEmpty() ? View.VISIBLE : View.GONE);
         renderCast(d == null ? null : d.optJSONArray("people"));
@@ -443,9 +448,7 @@ public class MainActivity extends Activity {
             info.removeAllViews();
             JSONObject col = media.optJSONObject("belongs_to_collection");
             if (col != null) {
-                TextView sh = Ui.mono(this, "Saga · " + col.optString("name"));
-                sh.setPadding(0, dp(16), 0, dp(8));
-                info.addView(sh);
+                info.addView(head("Saga · " + Pop.saga(col.optString("name"))));
                 LinearLayout row = new LinearLayout(this);
                 info.addView(row);
                 work.submit(() -> {
@@ -454,7 +457,12 @@ public class MainActivity extends Activity {
                         java.util.List<JSONObject> l = new java.util.ArrayList<>();
                         for (int i = 0; parts != null && i < parts.length(); i++) if (!parts.getJSONObject(i).optString("poster_path").isEmpty()) l.add(Tmdb.item("movie", parts.getJSONObject(i)));
                         l.sort((a, b) -> a.optString("year").compareTo(b.optString("year")));
-                        h.post(() -> { if (item == cur) row.addView(Ui.posterRow(this, imgs, h, l, 96, it -> select(it))); });
+                        h.post(() -> { if (item == cur) {
+                            HorizontalScrollView hs = Ui.posterRow(this, imgs, h, l, 104, it -> select(it));
+                            // the same left edge as everything else in this page
+                            ((LinearLayout) hs.getChildAt(0)).setPadding(0, 0, 0, 0);
+                            row.addView(hs);
+                        } });
                     } catch (Exception ignored) { }
                 });
             }
@@ -752,18 +760,6 @@ public class MainActivity extends Activity {
         box.addView(cineWeb, new LinearLayout.LayoutParams(-1, dp(440)));
     }
 
-    void fact(String k, String v) {
-        if (v == null || v.isEmpty() || v.equals("0")) return;
-        LinearLayout row = new LinearLayout(this);
-        row.setPadding(0, dp(6), 0, dp(6));
-        TextView a = Ui.text(this, k, 13, Ui.DIM);
-        row.addView(a, new LinearLayout.LayoutParams(dp(130), -2));
-        TextView b = Ui.text(this, v, 13, Ui.FG);
-        row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
-        if (v.startsWith("http")) { b.setTextColor(Ui.LIVE); b.setOnClickListener(x -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(v)))); }
-        facts.addView(row);
-    }
-
     static String money(long v) { return v <= 0 ? "" : "US$" + String.format(java.util.Locale.ROOT, "%,d", v).replace(',', '.'); }
 
     void renderFacts(JSONObject d) {
@@ -787,20 +783,22 @@ public class MainActivity extends Activity {
             for (int i = 0; i < prov.length(); i++) {
                 JSONObject x = prov.optJSONObject(i);
                 if (x.optString("name").toLowerCase().contains("channel")) continue;
-                boolean own = my.contains(Plat.clean(x.optString("name")));
+                boolean own = my.contains(Plat.clean(x.optString("name"))), inc = "incluida".equals(x.optString("kind"));
                 LinearLayout col = new LinearLayout(this);
                 col.setOrientation(LinearLayout.VERTICAL);
-                col.setGravity(Gravity.CENTER_HORIZONTAL);
                 ImageView iv = new ImageView(this);
+                iv.setContentDescription(x.optString("name"));
                 iv.setBackground(Ui.round(Ui.CARD, dp(12)));
                 iv.setClipToOutline(true);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 col.addView(iv, new LinearLayout.LayoutParams(dp(52), dp(52)));
-                boolean inc = "incluida".equals(x.optString("kind"));
-                TextView k = Ui.text(this, own ? "La tienes" : inc ? "" : x.optString("kind"), 10, own ? Ui.LIVE : Ui.DIM);
-                k.setPadding(0, dp(4), 0, 0);
-                col.addView(k);
-                row.addView(col, own ? at[0]++ : row.getChildCount(), new LinearLayout.LayoutParams(dp(66), -2));
+                // yours go first, with nothing written under them
+                if (!inc) {
+                    TextView k = Ui.text(this, x.optString("kind"), 10, Ui.DIM);
+                    k.setPadding(0, dp(4), 0, 0);
+                    col.addView(k);
+                }
+                row.addView(col, own ? at[0]++ : row.getChildCount(), new LinearLayout.LayoutParams(dp(62), -2));
                 String u = providerUrl(x.optString("name"), cur.optString("title")), fb = d.optString("provLink");
                 col.setOnClickListener(v -> { String go = u != null ? u : fb; if (!go.isEmpty()) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(go))); });
                 String logo = x.optString("logo");
@@ -808,36 +806,80 @@ public class MainActivity extends Activity {
             }
             facts.addView(hs);
         }
-        org.json.JSONArray crew = Pick.crew(d.optJSONArray("crew"));
-        if (crew != null && crew.length() > 0) {
-            facts.addView(head("Equipo destacado"));
-            GridLayout g = new GridLayout(this);
-            g.setColumnCount(2);
-            int w = (getResources().getDisplayMetrics().widthPixels - dp(32)) / 2;
-            for (int i = 0; i < crew.length(); i++) {
-                JSONObject x = crew.optJSONObject(i);
-                LinearLayout c = new LinearLayout(this);
-                c.setOrientation(LinearLayout.VERTICAL);
-                c.setPadding(0, dp(6), dp(8), dp(6));
-                c.addView(Ui.bold(this, x.optString("name"), 14));
-                c.addView(Ui.text(this, x.optString("job"), 12, Ui.DIM));
-                int pid = x.optInt("id");
-                if (pid > 0) c.setOnClickListener(v -> startActivity(new Intent(this, PersonActivity.class).putExtra("id", pid)));
-                GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-                lp.width = w;
-                g.addView(c, lp);
-            }
-            facts.addView(g);
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        pairs(sheet, new String[][]{{"Título original", d.optString("original")}, {"Idioma original", LANGS.getOrDefault(d.optString("lang"), d.optString("lang").toUpperCase())},
+                {"País", countries(d.optJSONArray("countries"))}, {"Estudios", Pick.join(d.optJSONArray("companies"), ", ")},
+                {"Presupuesto", money(d.optLong("budget"))}, {"Recaudación", money(d.optLong("revenue"))}});
+        if (sheet.getChildCount() > 0) { facts.addView(head("Datos")); facts.addView(sheet); }
+    }
+
+    /** Name above, value below, two by two; what's unknown leaves no hole. */
+    void pairs(LinearLayout to, String[][] kv) {
+        LinearLayout row = null;
+        int n = 0;
+        for (String[] x : kv) {
+            if (x[1] == null || x[1].isEmpty() || x[1].equals("0")) continue;
+            if (n++ % 2 == 0) { row = new LinearLayout(this); to.addView(row); }
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setPadding(0, dp(6), dp(14), dp(8));
+            c.addView(Ui.text(this, x[0], 12, Ui.DIM));
+            TextView v = Ui.bold(this, x[1], 14);
+            v.setMaxLines(3);
+            v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            v.setPadding(0, dp(2), 0, 0);
+            c.addView(v);
+            row.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
         }
+        if (n % 2 == 1) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+    }
+
+    /** TMDB gives them in English, or as two letters for series. */
+    static String countries(org.json.JSONArray a) {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        java.util.Locale es = new java.util.Locale("es", "CO");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            String n = a.optString(i), code = n.length() == 2 ? n : n.startsWith("United States") ? "US" : "";
+            if (code.isEmpty()) for (String c : java.util.Locale.getISOCountries()) if (new java.util.Locale("", c).getDisplayCountry(java.util.Locale.ENGLISH).equalsIgnoreCase(n)) { code = c; break; }
+            l.add(code.isEmpty() ? n : new java.util.Locale("", code).getDisplayCountry(es));
+        }
+        return String.join(", ", l);
+    }
+
+    /** Who made it, two by two; a tap opens the person. */
+    void crew(LinearLayout to, org.json.JSONArray crew, int w) {
+        GridLayout g = new GridLayout(this);
+        g.setColumnCount(2);
+        for (int i = 0; i < crew.length(); i++) {
+            JSONObject x = crew.optJSONObject(i);
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setPadding(0, dp(6), dp(8), dp(6));
+            c.addView(Ui.bold(this, x.optString("name"), 14));
+            c.addView(Ui.text(this, x.optString("job"), 12, Ui.DIM));
+            int pid = x.optInt("id");
+            if (pid > 0) c.setOnClickListener(v -> startActivity(new Intent(this, PersonActivity.class).putExtra("id", pid)));
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = w;
+            g.addView(c, lp);
+        }
+        to.addView(g);
+    }
+
+    void renderRecs(JSONObject d) {
+        LinearLayout to = findViewById(R.id.recs);
+        to.removeAllViews();
+        if (d == null) return;
         org.json.JSONArray recs = d.optJSONArray("recs");
         if (recs != null && recs.length() > 0) {
-            facts.addView(head("Relacionadas"));
+            to.addView(head("Relacionadas"));
             java.util.List<JSONObject> l = new java.util.ArrayList<>();
             for (int i = 0; i < recs.length(); i++) l.add(recs.optJSONObject(i));
             HorizontalScrollView row = Ui.posterRow(this, imgs, h, l, 104, it -> { stopVoice(); JSONObject mine = Store.find(this, Store.key(it)); select(mine != null ? mine : it); scroll.smoothScrollTo(0, 0); });
             row.setPadding(0, 0, 0, 0);
             ((LinearLayout) row.getChildAt(0)).setPadding(0, 0, 0, 0);
-            facts.addView(row);
+            to.addView(row);
         }
     }
 
@@ -873,11 +915,6 @@ public class MainActivity extends Activity {
         box.addView(t);
         int rt = Pick.runtime(cur);
         infoRow(box, "Duración", rt > 0 ? (rt / 60 > 0 ? rt / 60 + "h " : "") + rt % 60 + "m" : "");
-        infoRow(box, "Idioma original", LANGS.getOrDefault(d.optString("lang"), d.optString("lang").toUpperCase()));
-        infoRow(box, "Título original", d.optString("original"));
-        infoRow(box, "País", Pick.join(d.optJSONArray("countries"), ", "));
-        infoRow(box, "Presupuesto", money(d.optLong("budget")));
-        infoRow(box, "Recaudación", money(d.optLong("revenue")));
         if (Pick.tv(cur)) { infoRow(box, "Temporadas", String.valueOf(d.optInt("seasons"))); infoRow(box, "Episodios", String.valueOf(d.optInt("episodes"))); infoRow(box, "Cadena", Pick.join(d.optJSONArray("networks"), ", ")); }
         infoRow(box, "Estado", d.optString("status").replace("Released", "Estrenada").replace("Ended", "Terminada").replace("Returning Series", "En emisión").replace("Canceled", "Cancelada").replace("In Production", "En producción").replace("Post Production", "Posproducción"));
         org.json.JSONArray rel = d.optJSONArray("releases");
@@ -904,22 +941,10 @@ public class MainActivity extends Activity {
             }
             box.addView(hs);
         }
-        org.json.JSONArray comp = d.optJSONArray("companies");
-        if (comp != null && comp.length() > 0) {
-            box.addView(head("Estudios"));
-            HorizontalScrollView hs = new HorizontalScrollView(this);
-            hs.setHorizontalScrollBarEnabled(false);
-            LinearLayout row = new LinearLayout(this);
-            hs.addView(row);
-            for (int i = 0; i < comp.length(); i++) {
-                TextView c = Ui.text(this, comp.optString(i), 13, Ui.FG);
-                c.setBackground(Ui.round(Ui.CARD, dp(8)));
-                c.setPadding(dp(12), dp(7), dp(12), dp(7));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-                lp.rightMargin = dp(8);
-                row.addView(c, lp);
-            }
-            box.addView(hs);
+        org.json.JSONArray crew = Pick.crew(d.optJSONArray("crew"));
+        if (crew != null && crew.length() > 0) {
+            box.addView(head("Equipo"));
+            crew(box, crew, (getResources().getDisplayMetrics().widthPixels - dp(64)) / 2);
         }
         android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
         sv.setBackground(Ui.round(0xFF141416, dp(20)));
@@ -1019,12 +1044,14 @@ public class MainActivity extends Activity {
         findViewById(R.id.fab).animate().rotation(open ? 45 : 0).setDuration(150).start();
         if (open) {
             boolean wl = state != null && state.optBoolean("watchlist");
-            ((TextView) ((LinearLayout) findViewById(R.id.m_watch)).getChildAt(0)).setText(wl ? "Quitar de la watchlist" : "Añadir a la watchlist");
-            boolean seen = state != null && state.opt("rated") instanceof JSONObject;
+            ((TextView) ((LinearLayout) findViewById(R.id.m_watch)).getChildAt(0)).setText(wl ? "En tu Watchlist" : "Añadir a la Watchlist");
+            boolean seen = seenNow(), fav = state != null && state.optBoolean("favorite");
             boolean rem = cur != null && Remind.any(this, cur);
             boolean pin = cur != null && Store.key(cur).equals(Store.s(this, "w_pinned"));
             ((TextView) ((LinearLayout) findViewById(R.id.m_remind)).getChildAt(0)).setText(rem ? "Cambiar o quitar el aviso" : "Avisarme…");
-            mark(R.id.m_watch, wl); mark(R.id.m_seen, seen); mark(R.id.m_remind, rem); mark(R.id.m_pin, pin);
+            ((TextView) ((LinearLayout) findViewById(R.id.m_fav)).getChildAt(0)).setText(fav ? "En Favoritos" : "Añadir a Favoritos");
+            ((TextView) ((LinearLayout) findViewById(R.id.m_seen)).getChildAt(0)).setText(seen ? "Vista" : "Ya la vi");
+            mark(R.id.m_fav, fav); mark(R.id.m_watch, wl); mark(R.id.m_seen, seen); mark(R.id.m_remind, rem); mark(R.id.m_pin, pin);
         }
     }
 
@@ -1035,22 +1062,23 @@ public class MainActivity extends Activity {
         if (on) i.setColorFilter(0xFF050506); else i.clearColorFilter();
     }
 
-    void toggleWatch() {
+    boolean seenNow() { return cur != null && (Ui.seen(cur) || state != null && state.opt("rated") instanceof JSONObject); }
+
+    void toggleWatch() { flip("watchlist"); }
+
+    void toggleFav() { flip("favorite"); }
+
+    /** The new mark shows at once; if it can't be saved, TMDB's own answer puts it back. */
+    private void flip(String what) {
         if (cur == null) return;
         final JSONObject item = cur;
-        boolean on = state != null && state.optBoolean("watchlist");
-        work.submit(() -> {
-            try {
-                Tmdb.watchlist(this, item, !on);
-                if (on) Ui.WATCH.remove(Store.key(item)); else Ui.WATCH.add(Store.key(item));
-                loadState(item);
-                h.post(() -> Remind.toast(this, on ? "Quitada de la watchlist" : "Añadida a la watchlist"));
-            } catch (Exception e) { h.post(() -> Remind.toast(this, "No se pudo: " + e.getMessage())); }
-        });
+        boolean on = state == null || !state.optBoolean(what);
+        try { if (state == null) state = new JSONObject().put("id", item.optInt("id")); state.put(what, on); } catch (Exception ignored) { }
+        Notice.mark(this, item, what.equals("favorite"), on, () -> { if (!extra.isShutdown()) extra.submit(() -> loadState(item)); });
     }
 
     void pickList(JSONObject item) {
-        Lists.pick(this, "Añadir a…", new java.util.HashSet<>(), l -> Lists.run(this, java.util.Collections.singletonList(item), "", l, false, () -> { }));
+        Lists.add(this, item);
     }
 
     void loadState(JSONObject item) {
@@ -1122,6 +1150,7 @@ public class MainActivity extends Activity {
     void narrate() {
         if (cur == null) return;
         if (player != null || (tts != null && tts.isSpeaking())) { stopVoice(); return; }
+        stopClip();
         final JSONObject item = cur;
         bNarrate.setAlpha(0.5f);
         voice.submit(() -> {
@@ -1173,26 +1202,167 @@ public class MainActivity extends Activity {
         double now = r != null ? r.optDouble("value", 0) : known == null ? 0 : known;
         RateSheet.show(this, item.optString("title"), now, score -> {
             askMood(item);
-            status.setText("Guardando en TMDB…");
             stopVoice();
             work.submit(() -> {
                 String p = Tmdb.markSeen(this, item, score);
                 h.post(() -> {
-                    status.setText(p.isEmpty() ? "Listo: «" + item.optString("title") + "» pasó a vistas" + (score > 0 ? " con " + RateSheet.num(score) : "") + "."
-                            : "Guardado, pero falló:" + " " + p);
+                    status.setText("");
+                    Notice.show(this, item, p.isEmpty() ? (score > 0 ? "Agregada a Visto con " + RateSheet.num(score) : "Agregada a Visto") : "Guardada en Visto, pero falló:" + " " + p, "Cambiar nota", (Runnable) () -> { if (item == cur) askSeen(); });
+                    try { if (item == cur && state != null) state.put("watchlist", false); } catch (Exception ignored) { }
                     // stay on the film you just rated
                     if (item == cur) { show(); extra.submit(() -> loadState(item)); }
                     renderGrid();
                 });
                 CineWidget.refresh(this);
             });
-        }, () -> work.submit(() -> {
-            String msg = "Valoración eliminada.";
-            try { Tmdb.unrate(this, item); } catch (Exception e) { msg = "No se pudo eliminar: " + e.getMessage(); }
-            String m = msg;
-            h.post(() -> { status.setText(m); android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_SHORT).show(); if (item == cur) extra.submit(() -> loadState(item)); });
-        }));
+        }, () -> undo(item, false), seenNow() ? () -> undo(item, true) : null);
     }
+
+    /** Takes back the score, or also that you've seen it. */
+    private void undo(JSONObject item, boolean seen) {
+        work.submit(() -> {
+            String msg = seen ? "Quitada de Visto" : "Nota eliminada; sigue en Visto";
+            try { if (seen) Tmdb.unsee(this, item); else { Ui.SEEN.add(Store.key(item)); Tmdb.unrate(this, item); } } catch (Exception e) { msg = "No se pudo: " + e.getMessage(); }
+            String m = msg;
+            h.post(() -> { Notice.show(this, item, m); if (item == cur) extra.submit(() -> loadState(item)); });
+        });
+    }
+
+    // ---------- curiosidades y banda sonora ----------
+    /** Closed until asked for (making them uses the AI); the ones already made show at once. */
+    void curious(JSONObject item) {
+        if (item != cur || isDestroyed()) return;
+        LinearLayout box = findViewById(R.id.curious);
+        box.removeAllViews();
+        if (!Trivia.can(this, item)) return;
+        JSONObject had = Trivia.saved(this, item);
+        if (had != null) { trivia(box, had); return; }
+        box.addView(head("Curiosidades"));
+        TextView go = Ui.text(this, "Ver curiosidades de cómo se hizo", 14, Ui.FG);
+        go.setBackground(Ui.round(Ui.CARD, dp(16)));
+        go.setPadding(dp(16), dp(15), dp(16), dp(15));
+        box.addView(go, new LinearLayout.LayoutParams(-1, -2));
+        go.setOnClickListener(v -> {
+            go.setOnClickListener(null);
+            go.setText("Buscando en Wikipedia…");
+            extra.submit(() -> {
+                try { JSONObject t = Trivia.make(this, item); h.post(() -> { if (item == cur) { box.removeAllViews(); trivia(box, t); } }); }
+                catch (Exception e) { h.post(() -> { if (item == cur) { curious(item); Notice.show(this, null, "No se pudieron traer las curiosidades: " + e.getMessage()); } }); }
+            });
+        });
+    }
+
+    private void trivia(LinearLayout box, JSONObject t) {
+        org.json.JSONArray a = t.optJSONArray("c");
+        box.addView(head("Curiosidades"));
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.round(Ui.CARD, dp(16)));
+        card.setPadding(dp(16), dp(6), dp(16), dp(14));
+        box.addView(card, new LinearLayout.LayoutParams(-1, -2));
+        if (a == null || a.length() == 0) { TextView no = Ui.text(this, "No encontré curiosidades confiables de este título.", 14, Ui.SOFT); no.setPadding(0, dp(8), 0, 0); card.addView(no); return; }
+        for (int i = 0; i < a.length(); i++) {
+            LinearLayout r = new LinearLayout(this);
+            r.setPadding(0, dp(8), 0, 0);
+            TextView dot = Ui.bold(this, "•", 14);
+            dot.setTextColor(Ui.LIVE);
+            r.addView(dot, new LinearLayout.LayoutParams(dp(16), -2));
+            TextView x = Ui.text(this, a.optString(i), 14, Ui.SOFT);
+            x.setLineSpacing(0, 1.15f);
+            r.addView(x, new LinearLayout.LayoutParams(0, -2, 1));
+            card.addView(r);
+        }
+        String u = t.optString("url");
+        if (u.isEmpty()) return;
+        TextView src = Ui.text(this, "Con datos de Wikipedia ›", 12, Ui.DIM);
+        src.setPadding(dp(16), dp(12), 0, 0);
+        src.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))));
+        card.addView(src);
+    }
+
+    MediaPlayer clip;
+    ImageView clipBtn;
+
+    void stopClip() {
+        if (clip != null) { try { clip.release(); } catch (Exception ignored) { } clip = null; }
+        if (clipBtn != null) { clipBtn.setImageResource(R.drawable.ic_play); clipBtn.setAlpha(1f); clipBtn = null; }
+    }
+
+    /** Its songs with a 30-second sample; nothing at all if there's no album that is surely this one. */
+    void music(JSONObject item, JSONObject m, boolean all) {
+        if (item != cur || isDestroyed()) return;
+        org.json.JSONArray t = m.optJSONArray("tracks");
+        LinearLayout box = findViewById(R.id.music);
+        box.removeAllViews();
+        if (t == null) return;
+        TextView hd = head("Banda sonora");
+        hd.setPadding(0, dp(22), 0, 0);
+        box.addView(hd);
+        TextView by = Ui.text(this, m.optString("artist"), 13, Ui.DIM);
+        by.setPadding(0, dp(2), 0, dp(10));
+        box.addView(by);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.round(Ui.CARD, dp(16)));
+        card.setPadding(dp(16), dp(6), dp(8), dp(6));
+        box.addView(card, new LinearLayout.LayoutParams(-1, -2));
+        int show = all ? t.length() : Math.min(4, t.length());
+        for (int i = 0; i < show; i++) {
+            JSONObject x = t.optJSONObject(i);
+            LinearLayout r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.addView(Ui.text(this, String.valueOf(i + 1), 13, Ui.DIM), new LinearLayout.LayoutParams(dp(26), -2));
+            TextView n = Ui.text(this, x.optString("name"), 14, Ui.FG);
+            n.setMaxLines(1);
+            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            r.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
+            String u = x.optString("clip");
+            ImageView play = new ImageView(this);
+            play.setImageResource(R.drawable.ic_play);
+            play.setColorFilter(Ui.LIVE);
+            int p = dp(13);
+            play.setPadding(p, p, p, p);
+            play.setContentDescription("Escuchar " + x.optString("name"));
+            play.setVisibility(u.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+            r.addView(play, new LinearLayout.LayoutParams(dp(44), dp(44)));
+            if (!u.isEmpty()) r.setOnClickListener(v -> clip(play, u));
+            if (!u.isEmpty()) play.setOnClickListener(v -> clip(play, u));
+            card.addView(r);
+        }
+        LinearLayout low = new LinearLayout(this);
+        low.setGravity(Gravity.CENTER_VERTICAL);
+        low.setPadding(0, dp(6), dp(8), dp(8));
+        TextView more = Ui.bold(this, all ? "" : t.length() > show ? "Ver las " + t.length() : "", 14);
+        more.setTextColor(Ui.LIVE);
+        more.setOnClickListener(v -> { stopClip(); music(item, m, true); });
+        low.addView(more, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView full = Ui.text(this, "Escucharla completa ›", 13, Ui.SOFT);
+        String q = m.optString("name");
+        full.setOnClickListener(v -> Ui.dialog(this, "¿Dónde la escuchas?").setItems(new String[]{"Spotify", "YouTube Music", "Apple Music"}, (d, w) ->
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(w == 0 ? "https://open.spotify.com/search/" + Uri.encode(q) : w == 1 ? "https://music.youtube.com/search?q=" + Uri.encode(q) : m.optString("url"))))).show());
+        low.addView(full);
+        card.addView(low);
+    }
+
+    void clip(ImageView b, String u) {
+        boolean same = b == clipBtn;
+        stopVoice();
+        stopClip();
+        if (same) return;
+        clipBtn = b;
+        b.setAlpha(0.4f);
+        MediaPlayer m = new MediaPlayer();
+        clip = m;
+        try {
+            m.setDataSource(u);
+            m.setOnPreparedListener(x -> { if (clip != m) return; b.setAlpha(1f); b.setImageResource(R.drawable.ic_stop); m.start(); });
+            m.setOnCompletionListener(x -> { if (clip == m) stopClip(); });
+            m.setOnErrorListener((x, w, e) -> { if (clip == m) { stopClip(); Notice.show(this, null, "No se pudo reproducir"); } return true; });
+            m.prepareAsync();
+        } catch (Exception e) { stopClip(); }
+    }
+
+    @Override protected void onPause() { super.onPause(); stopClip(); }
 
     static final String[] MOODS = {"❤️ La amé", "😂 Divertida", "🤯 Wow", "😢 Triste", "😱 Tensa", "🤔 Me dejó pensando", "😌 Reconfortante", "😐 Indiferente", "🥱 Aburrida"};
 

@@ -105,6 +105,18 @@ public class NoticesActivity extends Activity {
                 if (it.optInt("id") > 0) row(card, it, tv ? "Cada capítulo nuevo" : "El día del estreno", () -> { Remind.clear(this, it); draw(); });
             } catch (Exception ignored) { }
         }
+        if (tv != null) {
+            TextView add = Ui.bold(this, tv ? "+ Añadir una serie" : "+ Añadir una película", 14);
+            add.setTextColor(Ui.LIVE);
+            add.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+            add.setOnClickListener(v -> Finder.one(this, tv ? "Avisarme de una serie" : "Avisarme de un estreno", tv, tv ? "/tv/on_the_air" : "/discover/movie?sort_by=popularity.desc&primary_release_date.gte=" + java.time.LocalDate.now(), it -> {
+                Remind.follow(this, java.util.Collections.singletonList(it), tv);
+                draw();
+                // its date takes a moment to arrive
+                body.postDelayed(() -> { if (!isDestroyed()) draw(); }, 3000);
+            }));
+            card.addView(add);
+        }
         if (ch.equals(People.CH)) {
             for (JSONObject p : People.all(this)) row(card, p, People.line(p), () -> { People.follow(this, p.optInt("id"), "", "", false); draw(); });
             TextView add = Ui.bold(this, "+ Buscar a alguien", 14);

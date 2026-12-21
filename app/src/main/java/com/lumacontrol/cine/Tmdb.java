@@ -147,7 +147,7 @@ final class Tmdb {
      * TMDB's v3 lists only hold movies, so a series is rated and removed from the watchlist only.
      */
     static String markSeen(Context c, JSONObject it, double score) {
-        String sid = Store.s(c, "session"), acc = Store.s(c, "account"), type = it.optString("type");
+        String sid = Store.s(c, "session"), type = it.optString("type");
         int id = it.optInt("id");
         StringBuilder problems = new StringBuilder();
         try {
@@ -161,13 +161,14 @@ final class Tmdb {
         Ui.SEEN.add(Store.key(it));
         JSONObject known = Store.find(c, Store.key(it));
         JSONArray ls = (known == null ? it : known).optJSONArray("lists");
-        if (Ui.WATCH.remove(Store.key(it)) && (ls == null || !ls.toString().contains("\"w\""))) try { watchlist(c, it, false); } catch (Exception e) { problems.append(" quitar de Watchlist"); }
+        // seen: out of the watchlist, always (it may be there even if this phone hadn't heard)
+        try { watchlist(c, it, false); } catch (Exception e) { problems.append(" quitar de Watchlist"); }
+        Store.put(c, "cache_seen", android.text.TextUtils.join(",", Ui.SEEN));
         if (ls != null) for (int i = 0; i < ls.length(); i++) {
             String l = ls.optString(i);
             try {
-                if (l.equals("w")) Net.post(url(c, "/account/" + acc + "/watchlist?session_id=" + sid),
-                        new JSONObject().put("media_type", type).put("media_id", id).put("watchlist", false).toString());
-                else if (type.equals("movie") && !l.equals(seenList)) Net.post(url(c, "/list/" + l + "/remove_item?session_id=" + sid),
+                if (l.equals("w")) continue;
+                if (type.equals("movie") && !l.equals(seenList)) Net.post(url(c, "/list/" + l + "/remove_item?session_id=" + sid),
                         new JSONObject().put("media_id", id).toString());
             } catch (Exception e) { problems.append(" quitar de ").append(listName(c, l)); }
         }
@@ -368,6 +369,76 @@ final class Tmdb {
     static void watchlist(Context c, JSONObject it, boolean on) throws Exception {
         Net.post(url(c, "/account/" + Store.s(c, "account") + "/watchlist?session_id=" + Store.s(c, "session")),
                 new JSONObject().put("media_type", it.optString("type")).put("media_id", it.optInt("id")).put("watchlist", on).toString());
+        if (on) Ui.WATCH.add(Store.key(it)); else Ui.WATCH.remove(Store.key(it));
+        Store.put(c, "cache_watch", android.text.TextUtils.join(",", Ui.WATCH));
+        forget(c, "acct_watchlist_");
+    }
+
+    static void favorite(Context c, JSONObject it, boolean on) throws Exception {
+        Net.post(url(c, "/account/" + Store.s(c, "account") + "/favorite?session_id=" + Store.s(c, "session")),
+                new JSONObject().put("media_type", it.optString("type")).put("media_id", it.optInt("id")).put("favorite", on).toString());
+        forget(c, "acct_favorite_");
+    }
+
+    /** What was kept of a listing that has just changed: it's asked again. */
+    static void forget(Context c, String name) {
+        java.io.File[] fs = c.getCacheDir().listFiles();
+        if (fs != null) for (java.io.File f : fs) if (f.getName().startsWith("sec_" + name)) f.delete();
+    }
+
+    /** One of your account's lists, films and series, the last added first. */
+    static List<JSONObject> account(Context c, String what) {
+        List<JSONObject> l = pages(c, "acct_" + what + "_m", acct(c, what + "/movies"), "movie", 500);
+        l.addAll(pages(c, "acct_" + what + "_t", acct(c, what + "/tv"), "tv", 500));
+        return l;
+    }
+
+    /** All you have to watch: your TMDB watchlist and, after it, the lists you chose, without repeats. */
+    static List<JSONObject> toWatch(Context c) {
+        List<JSONObject> l = account(c, "watchlist");
+        Set<String> had = new HashSet<>();
+        for (JSONObject x : l) had.add(Store.key(x));
+        for (JSONObject x : Store.list(c)) if (!Ui.seen(x) && had.add(Store.key(x))) l.add(x);
+        return l;
+    }
+
+    /** Everything you've seen: what you marked without a score, what you rated, and your «vistas» lists («quick»: only the latest). */
+    static List<JSONObject> watched(Context c, boolean quick) {
+        List<JSONObject> rated = quick ? ratedRecent(c) : rated(c), out = new ArrayList<>();
+        Set<String> had = new HashSet<>();
+        for (JSONObject x : rated) had.add(Store.key(x));
+        JSONArray d = Store.diary(c);
+        for (int i = d.length() - 1; i >= 0; i--) try {
+            JSONObject e = d.getJSONObject(i);
+            if (!Ui.SEEN.contains(e.optString("key")) || e.optString("poster").isEmpty() || !had.add(e.optString("key"))) continue;
+            out.add(new JSONObject().put("type", e.optString("type")).put("id", e.optInt("id")).put("title", e.optString("title")).put("year", e.optString("year")).put("poster", e.optString("poster")).put("backdrop", e.optString("backdrop")).put("genres", e.optJSONArray("genres")));
+        } catch (Exception ignored) { }
+        out.addAll(rated);
+        if (quick) return out;
+        java.io.File f = new java.io.File(c.getFilesDir(), "watched.json");
+        List<JSONObject> lists = f.exists() ? Smart.saved(f) : new ArrayList<>();
+        if (!f.exists() || System.currentTimeMillis() - f.lastModified() > 12 * 3600_000L) try {
+            List<JSONObject> now = new ArrayList<>();
+            Set<String> ids = new LinkedHashSet<>(Arrays.asList(seenList(c, "movie"), seenList(c, "tv")));
+            ids.remove("");
+            for (String id : ids) now.addAll(listAll(c, id));
+            if (!now.isEmpty() || lists.isEmpty()) { lists = now; Store.write(f, new JSONArray(now).toString()); }
+        } catch (Exception ignored) { }
+        for (JSONObject x : lists) if (Ui.seen(x) && had.add(Store.key(x))) out.add(x);
+        return out;
+    }
+
+    /** It turns out you hadn't seen it: out of your «vistas» list and of what's remembered as seen. */
+    static void unsee(Context c, JSONObject it) throws Exception {
+        if (Ui.MINE.containsKey(Store.key(it))) unrate(c, it);
+        String id = seenList(c, it.optString("type"));
+        if (!id.isEmpty()) try { removeFromList(c, id, it); } catch (Exception ignored) { }
+        Ui.SEEN.remove(Store.key(it));
+        Set<String> seen = seen(c);
+        seen.remove(Store.key(it));
+        Store.put(c, "seen", android.text.TextUtils.join(",", seen));
+        Store.put(c, "cache_seen", android.text.TextUtils.join(",", Ui.SEEN));
+        new java.io.File(c.getFilesDir(), "watched.json").setLastModified(0);
     }
 
     /** The old API only takes films (a series' number would add some other film): series go by the new one, or stay on the phone if it's not connected. */

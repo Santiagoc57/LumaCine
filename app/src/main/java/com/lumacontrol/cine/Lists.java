@@ -9,7 +9,6 @@ import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
@@ -48,6 +47,8 @@ final class Lists {
 
     /** Why the last one failed, to say it. */
     static volatile String why = "";
+    /** How many of the last ones weren't there yet. */
+    static volatile int fresh;
 
     static String titles(int n) { return n + (n == 1 ? " título" : " títulos"); }
 
@@ -66,7 +67,9 @@ final class Lists {
         saveOrder(c, l);
     }
 
-    static void toast(Activity a, String t) { a.runOnUiThread(() -> Toast.makeText(a, t, Toast.LENGTH_LONG).show()); }
+    static void toast(Activity a, String t) { a.runOnUiThread(() -> Remind.toast(a, t)); }
+
+    static void add(Activity a, JSONObject it) { pick(a, "Añadir a…", new HashSet<>(), l -> run(a, java.util.Collections.singletonList(it), "", l, false, () -> { })); }
 
     /** Pick a list by name. */
     static void pick(Activity a, String title, Set<String> except, Consumer<JSONObject> go) {
@@ -84,9 +87,10 @@ final class Lists {
         Set<String> there = new HashSet<>();
         for (JSONObject x : items(c, to)) there.add(Store.key(x));
         int bad = 0;
+        fresh = 0;
         for (JSONObject it : what) {
             try {
-                if (there.add(Store.key(it))) Tmdb.addToList(c, to, it);
+                if (there.add(Store.key(it))) { Tmdb.addToList(c, to, it); fresh++; }
                 if (move) Tmdb.removeFromList(c, from, it);
             } catch (Exception e) { bad++; why = String.valueOf(e.getMessage()); }
         }
@@ -296,6 +300,24 @@ final class Lists {
             int bad = transfer(a, sel, from, to.optString("id"), move);
             boolean tv = false;
             for (JSONObject x : sel) if (Pick.tv(x)) tv = true;
+            JSONObject one = sel.size() == 1 && bad == 0 ? sel.get(0) : null;
+            String id = to.optString("id"), name = "«" + to.optString("name") + "»";
+            if (one != null) {
+                boolean had = fresh == 0;
+                String local = Pick.tv(one) && !V4.on(a) && !Smart.is(id) ? " (solo en esta app hasta que conectes «Series en tus listas»)" : "";
+                Runnable back = () -> new Thread(() -> {
+                    try { if (move) Tmdb.addToList(a, from, one); if (!had) Tmdb.removeFromList(a, id, one); Store.put(a, "home_built", ""); a.runOnUiThread(() -> { done.run(); Notice.show(a, one, "Quitada de " + name); }); }
+                    catch (Exception e) { toast(a, "No se pudo: " + e.getMessage()); }
+                }).start();
+                Runnable other = () -> pick(a, "Cambiar a…", new HashSet<>(Arrays.asList(id)), l -> run(a, sel, id, l, true, done));
+                a.runOnUiThread(() -> {
+                    done.run();
+                    if (move) Notice.show(a, one, "Movida a " + name + local, "Deshacer", back);
+                    else if (had) Notice.show(a, one, "Ya estaba en " + name);
+                    else Notice.show(a, one, "Agregada a " + name + local, "Cambiar lista", other, "Deshacer", back);
+                });
+                return;
+            }
             toast(a, bad == 0 ? (move ? "Movidos a «" : "Copiados a «") + to.optString("name") + "»" + (tv && !V4.on(a) && !Smart.is(to.optString("id")) ? ". Las series cambian solo en esta app hasta que conectes «Series en tus listas»" : "")
                     : "No se pudieron pasar " + bad + " de " + sel.size() + ": " + why);
             a.runOnUiThread(done);

@@ -72,8 +72,8 @@ public class HomeActivity extends Activity {
     /** Every home section: id, name, how to add it. Order and visibility come from «Personalizar el inicio». */
     static final String[][] SECTIONS = {
             {"top", "Top estrenos"}, {"ask", "¿Qué quieres ver? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
-            {"pending", "Pendientes por ver"}, {"foryou", "Recomendados para ti"},
-            {"newplat", "Estrenos en plataformas"}, {"rated", "Las que calificaste"},
+            {"pending", "Watchlist"}, {"foryou", "Recomendados para ti"},
+            {"newplat", "Estrenos en plataformas"}, {"rated", "Visto"},
             {"bestmv", "Lo mejor"}};
 
     static final String[] NEW = {"newplat", "newtv"}, BEST = {"bestmv", "docs", "besttv"}, SOON = {"top", "soon"};
@@ -111,6 +111,12 @@ public class HomeActivity extends Activity {
             Store.put(c, "home_order", m[0]);
             Store.put(c, "home_hidden", m[1]);
             Store.put(c, "home_merged", "2");
+        }
+        // two rows changed their name: their own order and filters go with them
+        if (Store.s(c, "home_names").isEmpty()) {
+            for (String[] n : new String[][]{{"Pendientes por ver", "Watchlist"}, {"Las que calificaste", "Visto"}}) for (String k : new String[]{"rowsort_", "rowtypes_", "rowgen_"})
+                if (!Store.s(c, k + n[0]).isEmpty()) Store.put(c, k + n[1], Store.s(c, k + n[0]));
+            Store.put(c, "home_names", "1");
         }
         List<String> out = new ArrayList<>(), known = new ArrayList<>();
         for (String[] s : SECTIONS) known.add(s[0]);
@@ -165,13 +171,13 @@ public class HomeActivity extends Activity {
                     row(n, null, () -> Tmdb.listItems(this, lid, 1), ListActivity.of(this, n, "list", lid, ""));
                 }
                 break;
-            case "pending": row("Pendientes por ver", null, () -> {
-                List<JSONObject> mine = new ArrayList<>(Store.list(this));
+            case "pending": row("Watchlist", null, () -> {
+                List<JSONObject> mine = Tmdb.toWatch(this);
                 Collections.shuffle(mine, new Random(LocalDate.now().toEpochDay()));
                 mine.removeIf(x -> Taste.no(this).contains(Store.key(x)));
                 mine = Plat.first(this, mine);
                 return mine.subList(0, Math.min(20, mine.size()));
-            }, ListActivity.of(this, "Pendientes por ver", "mine", "", "")); break;
+            }, ListActivity.of(this, "Watchlist", "mine", "", "")); break;
             case "foryou": row("Recomendados para ti", null, () -> { List<JSONObject> l = Tmdb.recommended(this); return l.subList(0, Math.min(30, l.size())); },
                     ListActivity.of(this, "Recomendados para ti", "foryou", "", "")); break;
             case "newplat": {
@@ -182,7 +188,7 @@ public class HomeActivity extends Activity {
                         {"Documentales", "/discover/movie?with_genres=99&" + plat + "&primary_release_date.gte=" + year + "&primary_release_date.lte=" + today, "movie"}});
                 break;
             }
-            case "rated": row("Las que calificaste", null, () -> Tmdb.ratedRecent(this), ListActivity.of(this, "Las que calificaste", "rated", "", "")); break;
+            case "rated": row("Visto", null, () -> Tmdb.watched(this, true), ListActivity.of(this, "Visto", "rated", "", "")); break;
             case "bestmv": multi("Lo mejor", false, new String[][]{{"Películas", "/movie/top_rated", "movie"}, {"Series", "/tv/top_rated", "tv"},
                     {"Documentales", "/discover/movie?with_genres=99&sort_by=vote_average.desc&vote_count.gte=400", "movie"}}); break;
         }

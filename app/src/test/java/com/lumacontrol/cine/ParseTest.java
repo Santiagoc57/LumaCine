@@ -145,4 +145,35 @@ public class ParseTest {
         org.junit.Assert.assertTrue(Studio.same("Cartoon Saloon", "cartoon saloon"));
         org.junit.Assert.assertFalse(Studio.same("Dune Entertainment Partners", "dune"));
     }
+
+    private static org.json.JSONObject album(String name, String artist, String year) throws Exception {
+        return new org.json.JSONObject().put("collectionName", name).put("artistName", artist).put("releaseDate", year + "-01-01").put("trackCount", 12).put("primaryGenreName", "Soundtrack");
+    }
+
+    @Test public void theRightSoundtrack() throws Exception {
+        org.junit.Assert.assertTrue(Music.score(album("The Godfather (Soundtrack from the Motion Picture)", "Nino Rota", "1991"), "The Godfather", "Nino Rota", "1972", false) > 0);
+        assertEquals(0, Music.score(album("The Godfather, Pt. II (Original Soundtrack)", "Somebody", "1974"), "The Godfather", "Nino Rota", "1972", false));
+        assertEquals(0, Music.score(album("Dune: Part Two (Original Motion Picture Soundtrack)", "Hans Zimmer", "2024"), "Dune", "Hans Zimmer", "2021", false));
+        assertEquals(0, Music.score(album("Up All Night Soundtrack", "One Direction", "2009"), "Up", "Michael Giacchino", "2015", false));
+    }
+
+    @Test public void sagasWithoutTheWordCollection() {
+        assertEquals("El padrino", Pop.saga("El padrino - Colección"));
+        assertEquals("Harry Potter", Pop.saga("Harry Potter Collection"));
+        assertEquals("Harry Potter", Pop.saga("Harry Potter - Colección"));
+    }
+
+    @Test public void triviaNeverReadsThePlot() {
+        String s = Trivia.strip("Intro text.\n\n== Plot ==\nThe butler did it.\n\n== Production ==\nShot in 40 days.\n\n=== Casting ===\nMany tried.\n\n== References ==\nx");
+        org.junit.Assert.assertFalse(s.contains("butler"));
+        org.junit.Assert.assertTrue(s.contains("40 days") && s.contains("Many tried") && s.contains("Intro text"));
+    }
+
+    @Test public void listsWorthShowing() throws Exception {
+        java.util.List<org.json.JSONObject> l = new java.util.ArrayList<>();
+        for (String[] x : new String[][]{{"1", "Movies I watched", "300"}, {"2", "Best of the 90s", "90"}, {"3", "Best of the 90s!", "50"}, {"4", "Oscar winners", "3"}, {"5", "Christmas", "40"}})
+            l.add(new org.json.JSONObject().put("id", x[0]).put("name", x[1]).put("count", Integer.parseInt(x[2])).put("hits", 1));
+        assertEquals(2, Pop.rank(new java.util.ArrayList<>(l), "").size());
+        assertEquals("5", Pop.rank(new java.util.ArrayList<>(l), "christmas").get(0).optString("id"));
+    }
 }

@@ -26,7 +26,8 @@ final class RateSheet {
 
     static String num(double v) { return Ui.num(v); }
 
-    static void show(Activity a, String title, double now, Save save, Runnable remove) {
+    /** «unseen»: for one already marked as seen without a score, to take that back; null if it isn't. */
+    static void show(Activity a, String title, double now, Save save, Runnable remove, Runnable unseen) {
         Dialog d = new Dialog(a, android.R.style.Theme_DeviceDefault_Dialog);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(a);
@@ -56,9 +57,9 @@ final class RateSheet {
         // left: what isn't giving a score; right: cancel and rate
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView other = now > 0 ? button(a, "Eliminar", 0xFFFDBAB0) : button(a, "Solo vista", Ui.SOFT);
-        other.setContentDescription(now > 0 ? "Eliminar valoración" : "Ya la vi, sin calificar");
-        other.setOnClickListener(x -> { d.dismiss(); if (now > 0) remove.run(); else save.to(0); });
+        TextView other = now > 0 ? button(a, "Quitar nota", 0xFFFDBAB0) : unseen != null ? button(a, "No la he visto", 0xFFFDBAB0) : button(a, "Solo vista", Ui.SOFT);
+        other.setContentDescription(now > 0 ? "Eliminar valoración" : unseen != null ? "Quitar de Visto" : "Ya la vi, sin calificar");
+        other.setOnClickListener(x -> { d.dismiss(); if (now > 0) remove.run(); else if (unseen != null) unseen.run(); else save.to(0); });
         TextView no = button(a, "Cancelar", Ui.SOFT);
         no.setOnClickListener(x -> d.dismiss());
         ok.setOnClickListener(x -> { d.dismiss(); save.to(v[0]); });

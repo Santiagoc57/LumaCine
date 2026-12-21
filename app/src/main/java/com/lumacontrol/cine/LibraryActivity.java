@@ -136,16 +136,16 @@ public class LibraryActivity extends Activity {
         List<Opt> l = new ArrayList<>();
         Class<?> W = WidgetSettingsActivity.class, S = SettingsActivity.class, N = NoticesActivity.class, H = HomeSettingsActivity.class;
         String q = "Accesos", a = GROUPS[0], p = GROUPS[1], c = GROUPS[2], y = GROUPS[3];
-        l.add(new Opt(R.drawable.ic_sparkle, q, "¿Qué veo hoy?", "", "recomendar sugerencia esta noche ruleta", true, to(TodayActivity.class, null, null)));
-        l.add(new Opt(R.drawable.ic_eye_red, q, "Pendientes por ver", "", "lista ver despues faltan", true, () -> startActivity(ListActivity.of(this, "Pendientes por ver", "mine", "", ""))));
-        l.add(new Opt(R.drawable.ic_film, q, "Cartelera", "", "cine colombia horarios vizcaya funciones boletas medellin", true, to(CarteleraActivity.class, null, null)));
-        l.add(new Opt(R.drawable.ic_calendar, q, "Calendario", "", "estrenos capitulos episodios fechas proximos", true, to(CalendarActivity.class, null, null)));
+        l.add(new Opt(R.drawable.ic_check, q, "Visto", "", "vistas calificadas notas puntuacion mis calificaciones mis peliculas ya la vi", true, () -> startActivity(ListActivity.of(this, "Visto", "rated", "", ""))));
+        l.add(new Opt(R.drawable.ic_eye, q, "Watchlist", "", "pendientes por ver lista despues faltan seguimiento", true, () -> startActivity(ListActivity.of(this, "Watchlist", "mine", "", ""))));
+        l.add(new Opt(R.drawable.ic_list, q, "Mis listas", "", "playlist crear ordenar eliminar borrar renombrar", true, to(ListsActivity.class, null, null)));
+        l.add(new Opt(R.drawable.ic_heart, q, "Favoritos", "", "favoritas corazon me encantan", true, () -> startActivity(ListActivity.of(this, "Favoritos", "acct", "favorite", ""))));
+        l.add(new Opt(R.drawable.ic_sparkle, q, "¿Qué veo hoy?", "Una para esta noche, según tu gusto", "recomendar sugerencia esta noche ruleta", true, to(TodayActivity.class, null, null)));
 
-        l.add(new Opt(R.drawable.ic_star_w, a, "Calificadas", "", "notas puntuacion mis calificaciones vistas", true, () -> startActivity(ListActivity.of(this, "Calificadas", "rated", "", ""))));
-        l.add(new Opt(R.drawable.ic_eye, a, "Watchlist", "", "lista seguimiento cinematics tmdb", true, () -> startActivity(ListActivity.of(this, "Watchlist", "acct", "watchlist", ""))));
+        l.add(new Opt(R.drawable.ic_film, a, "Cartelera", "Cine Colombia " + Cartelera.name(this), "cine colombia horarios vizcaya funciones boletas medellin", true, to(CarteleraActivity.class, null, null)));
+        l.add(new Opt(R.drawable.ic_calendar, a, "Calendario", "Estrenos y capítulos que vienen", "estrenos capitulos episodios fechas proximos", true, to(CalendarActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_check, a, "Diario", "", "historial vistas cuando vi", true, to(DiaryActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_library, a, "Estadísticas y resumen del año", "", "graficas horas promedio total generos", true, () -> startActivity(new Intent(this, DiaryActivity.class).putExtra("stats", true))));
-        l.add(new Opt(R.drawable.ic_list, a, "Mis listas", "", "playlist crear ordenar eliminar borrar renombrar", false, to(ListsActivity.class, null, null)));
 
         java.util.Set<String> plat = Plat.mine(this);
         l.add(new Opt(R.drawable.ic_home, p, "Personalizar el inicio", "Secciones, tamaño y barra de abajo", "filas orden ocultar", true, to(H, null, null)));
@@ -213,6 +213,13 @@ public class LibraryActivity extends Activity {
             }
             tile(line, all.get(i));
         }
+        LinearLayout today = new LinearLayout(this);
+        today.setOrientation(LinearLayout.VERTICAL);
+        today.setBackground(Ui.round(0xFF14532D, Ui.dp(this, 16)));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+        tl.setMargins(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), 0);
+        menus.addView(today, tl);
+        row(today, all.get(4), all.get(4).sub);
         for (String g : GROUPS) {
             LinearLayout c = group(g);
             for (Opt o : all) if (o.row && o.group.equals(g)) row(c, o, o.sub);

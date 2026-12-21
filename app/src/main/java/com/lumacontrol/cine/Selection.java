@@ -8,7 +8,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -109,13 +108,13 @@ final class Selection {
             bar.addView(acts);
             if (!list.isEmpty()) {
                 act(acts, R.drawable.ic_move, "Mover a otra lista", () -> Lists.pick(a, "Mover a…", new java.util.HashSet<>(java.util.Arrays.asList(list)), to -> { List<JSONObject> l = new ArrayList<>(picked.values()); clear(); Lists.run(a, l, list, to, true, after); }));
-                act(acts, R.drawable.ic_check, "Marcar como visto", () -> run(() -> each(it -> Tmdb.markSeen(a, it, 0)), "Marcadas como vistas"));
+                act(acts, R.drawable.ic_check, "Marcar como visto", () -> run(() -> each(it -> Tmdb.markSeen(a, it, 0)), "Agregadas a Visto"));
                 act(acts, R.drawable.ic_trash, "Quitar de la lista", () -> run(() -> each(it -> Tmdb.removeFromList(a, list, it)), "Quitadas de la lista"));
             } else {
-                act(acts, R.drawable.ic_eye, "Añadir a la watchlist", () -> run(() -> each(it -> { Tmdb.watchlist(a, it, true); Ui.WATCH.add(Store.key(it)); }), "Añadidas a tu watchlist"));
+                act(acts, R.drawable.ic_eye, "Añadir a la Watchlist", () -> run(() -> each(it -> { Tmdb.watchlist(a, it, true); Ui.WATCH.add(Store.key(it)); }), "Agregadas a tu Watchlist"));
                 act(acts, R.drawable.ic_list, "Añadir a una lista", () -> Lists.pick(a, "Añadir a…", new java.util.HashSet<>(), to -> { List<JSONObject> l = new ArrayList<>(picked.values()); clear(); Lists.run(a, l, "", to, false, () -> { }); }));
-                act(acts, R.drawable.ic_check, "Marcar como visto", () -> run(() -> each(it -> Tmdb.markSeen(a, it, 0)), "Marcadas como vistas"));
-                act(acts, R.drawable.ic_trash, "Quitar de la watchlist", () -> run(() -> each(it -> { Tmdb.watchlist(a, it, false); Ui.WATCH.remove(Store.key(it)); }), "Quitadas de la watchlist"));
+                act(acts, R.drawable.ic_check, "Marcar como visto", () -> run(() -> each(it -> Tmdb.markSeen(a, it, 0)), "Agregadas a Visto"));
+                act(acts, R.drawable.ic_trash, "Quitar de la Watchlist", () -> run(() -> each(it -> { Tmdb.watchlist(a, it, false); Ui.WATCH.remove(Store.key(it)); }), "Quitadas de tu Watchlist"));
             }
             act(acts, R.drawable.ic_bell, "Avisarme", () -> { List<JSONObject> l = new ArrayList<>(picked.values()); clear(); Remind.ask(a, l); });
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -150,7 +149,7 @@ final class Selection {
             String msg;
             try { job.run(); msg = done; } catch (Exception e) { msg = "No se pudo: " + e.getMessage(); }
             String m = msg;
-            h.post(() -> { if (m != null) Toast.makeText(a, m, Toast.LENGTH_SHORT).show(); if (m != null) { clear(); Ui.redecorate(root); if (after != null) after.run(); } });
+            h.post(() -> { JSONObject one = picked.size() == 1 ? picked.values().iterator().next() : null; clear(); Ui.redecorate(root); if (after != null) after.run(); Notice.show(a, one, one == null ? m : m.replaceFirst("das ", "da "));  });
         });
     }
 }

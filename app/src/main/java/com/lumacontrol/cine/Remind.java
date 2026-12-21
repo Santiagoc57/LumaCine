@@ -233,7 +233,7 @@ final class Remind {
     }
 
     /** Premieres and episodes: the date comes from TMDB and is checked again twice a day, in case it moves. */
-    private static void follow(Activity a, List<JSONObject> items, boolean tv) {
+    static void follow(Activity a, List<JSONObject> items, boolean tv) {
         for (JSONObject it : items) if (Pick.tv(it) == tv) NotifyJob.setRemind(a, it, true);
         NotifyJob.schedule(a);
         permission(a);
@@ -256,5 +256,5 @@ final class Remind {
             a.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
     }
 
-    static void toast(Activity a, String t) { android.widget.Toast.makeText(a, t, android.widget.Toast.LENGTH_LONG).show(); }
+    static void toast(Activity a, String t) { Notice.show(a, null, t); }
 }

@@ -215,6 +215,9 @@ final class Ui {
     /** What you've already seen (marked here, rated, or in your «vistas» lists): a small check on the poster. */
     static final java.util.Set<String> SEEN = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
+    /** The eye: in your watchlist, or in your lists and not seen yet. */
+    static boolean pending(Context c, JSONObject it) { return WATCH.contains(Store.key(it)) || !seen(it) && Store.find(c, Store.key(it)) != null; }
+
     static boolean seen(JSONObject it) { String k = Store.key(it); return SEEN.contains(k) || MINE.containsKey(k) || it.optDouble("mine", 0) > 0; }
 
     /** Last known ratings and watchlist, so the marks show at once when the app opens. */
@@ -244,8 +247,10 @@ final class Ui {
     static void loadMine(Context c) {
         try { for (JSONObject x : Tmdb.rated(c)) MINE.put(Store.key(x), x.optDouble("mine")); } catch (Exception ignored) { }
         try {
-            for (JSONObject x : Tmdb.pages(c, "acct_watchlist_m", Tmdb.acct(c, "watchlist/movies"), "movie", 500)) WATCH.add(Store.key(x));
-            for (JSONObject x : Tmdb.pages(c, "acct_watchlist_t", Tmdb.acct(c, "watchlist/tv"), "tv", 500)) WATCH.add(Store.key(x));
+            java.util.Set<String> now = new java.util.HashSet<>();
+            for (JSONObject x : Tmdb.account(c, "watchlist")) now.add(Store.key(x));
+            // what was taken out in Cinematics leaves here too (nothing came: no connection, keep what we knew)
+            if (!now.isEmpty()) { WATCH.retainAll(now); WATCH.addAll(now); }
         } catch (Exception ignored) { }
         // the «vistas» lists are long: read again twice a day at most
         try {
@@ -273,7 +278,7 @@ final class Ui {
         Double mine = it.has("mine") ? Double.valueOf(it.optDouble("mine")) : MINE.get(Store.key(it));
         if (tv > 0) { View c1 = chip(a, num(tv), LIVE); c1.setTag("deco"); fr.addView(c1, corner(a, Gravity.TOP | Gravity.LEFT)); }
         if (mine != null && mine > 0) { View c2 = chip(a, "★ " + num(mine), 0xFFFACC15); c2.setTag("deco"); fr.addView(c2, corner(a, Gravity.TOP | Gravity.RIGHT)); }
-        if (WATCH.contains(Store.key(it)) || Store.find(a, Store.key(it)) != null) {
+        if (pending(a, it)) {
             ImageView eye = new ImageView(a);
             eye.setTag("deco");
             eye.setImageResource(R.drawable.ic_eye_red);
@@ -300,7 +305,7 @@ final class Ui {
         JSONObject on = it.optBoolean("onplat") ? Logos.of(a, it) : null;
         if (on == null || on.optString("l").isEmpty()) return;
         // the platform's logo, in the first corner with room
-        boolean eye = WATCH.contains(Store.key(it)) || Store.find(a, Store.key(it)) != null, me = mine != null && mine > 0;
+        boolean eye = pending(a, it), me = mine != null && mine > 0;
         int at = !eye ? Gravity.BOTTOM | Gravity.RIGHT : !me ? Gravity.TOP | Gravity.RIGHT : !seen(it) ? Gravity.BOTTOM | Gravity.LEFT : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         ImageView lg = new ImageView(a);
         lg.setTag("deco");

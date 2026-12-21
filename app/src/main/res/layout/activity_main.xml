@@ -47,7 +47,10 @@
                 <TextView android:id="@+id/overview" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp"
                     android:textColor="@color/soft" android:textSize="14sp" android:lineSpacingMultiplier="1.2"/>
                 <LinearLayout android:id="@+id/facts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp"/>
+                <LinearLayout android:id="@+id/curious" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+                <LinearLayout android:id="@+id/music" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <LinearLayout android:id="@+id/saga" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+                <LinearLayout android:id="@+id/recs" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <TextView android:id="@+id/more_head" style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp"/>
                 <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:scrollbars="none">
                     <LinearLayout android:id="@+id/more" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/>
@@ -91,6 +94,11 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Añadir a una lista" android:textColor="@color/fg" android:textSize="14sp"
                 android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
             <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_list" android:layout_marginRight="6dp"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/m_fav" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Favoritos" android:textColor="@color/fg" android:textSize="14sp"
+                android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
+            <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_heart" android:layout_marginRight="6dp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/m_watch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Watchlist" android:textColor="@color/fg" android:textSize="14sp"
