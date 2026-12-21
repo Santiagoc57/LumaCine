@@ -17,7 +17,7 @@ import java.util.concurrent.Future;
  */
 final class Pop {
     static List<JSONObject> find(Context c, String q) {
-        java.io.File f = new java.io.File(c.getCacheDir(), "pop_" + Integer.toHexString(Pick.norm(q).hashCode()) + ".json");
+        java.io.File f = new java.io.File(c.getCacheDir(), "popb_" + Integer.toHexString(Pick.norm(q).hashCode()) + ".json");
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 3 * 86400_000L) { List<JSONObject> l = Smart.saved(f); if (!l.isEmpty()) return l; }
         List<JSONObject> seeds = new ArrayList<>(), sagas = new ArrayList<>();
         if (q.isEmpty()) {
@@ -43,9 +43,10 @@ final class Pop {
         Set<String> once = new HashSet<>();
         seeds.removeIf(x -> !once.add(Store.key(x)));
         List<Future<JSONArray>> fs = new ArrayList<>();
-        for (JSONObject x : seeds) for (int p = 1; p <= (q.isEmpty() ? 2 : 3); p++) {
+        // the lists come by language: page 0 stands for the ones in English
+        for (JSONObject x : seeds) for (int p = 0; p <= 2; p++) {
             int pg = p;
-            fs.add(Tmdb.PAGES.submit(() -> { try { return Tmdb.get(c, "/movie/" + x.optInt("id") + "/lists?page=" + pg).optJSONArray("results"); } catch (Exception e) { return null; } }));
+            fs.add(Tmdb.PAGES.submit(() -> { try { String u = Tmdb.url(c, "/movie/" + x.optInt("id") + "/lists?page=" + Math.max(1, pg)); return new JSONObject(Net.get(pg == 0 ? u.replaceFirst("language=[^&]*", "language=en-US") : u)).optJSONArray("results"); } catch (Exception e) { return null; } }));
         }
         Map<String, JSONObject> all = new HashMap<>();
         for (Future<JSONArray> x : fs) try {
@@ -73,11 +74,11 @@ final class Pop {
         l.sort((a, b) -> score(b) - score(a));
         String[] want = (Pick.norm(q) + " " + english(q)).trim().split("\\s+");
         for (JSONObject x : l) {
-            String n = Pick.norm(x.optString("name")).trim();
+            String n = Pick.norm(x.optString("name")).replace('_', ' ').trim();
             if (n.length() < 4 || x.optInt("count") < 5 || x.optInt("count") > 1500 || !Tmdb.latin(x.optString("name"))) continue;
             if (n.matches("(mis |my )?(peliculas|pelis|cine|series|movies?|films?|todas?|all|favoritas?|lista|list|filmes|filme|filmek|filmy)( .{0,3})?")) continue;
             // somebody's own drawer, not a list for others
-            if (n.matches(".*\\b(watched|seen|to watch|watchlist|my movies|my collection|movies|films|test|plex|owned|vistas|por ver|favou?rites?|dvds?|blu.?ray|radarr|library|kodi)\\b.*") && !n.matches(".*\\b(best|top|great|greatest|must|mejores|oscars?|imdb|academy)\\b.*")) continue;
+            if (n.matches(".*\\b(watched|seen|to watch|watchlist|my movies|my collection|movies|films|test|plex|owned|vistas?|vistos?|seriestv|filmoteca|coleccion|collection|personal|pendientes|jellyfin|emby|para ver|a ver|he visto|por ver|favou?rites?|dvds?|blu.?ray|radarr|library|kodi)\\b.*") && !n.matches(".*\\b(best|top|great|greatest|must|mejores|oscars?|imdb|academy|antes de morir)\\b.*")) continue;
             if (!q.isEmpty()) { boolean ok = false; for (String w : want) if (w.length() > 2 && !w.matches("los|las|del|una|the|and|con|por|para|peliculas?|pelis|movies?|films?") && n.contains(w)) ok = true; if (!ok) continue; }
             if (names.add(n.replaceAll("[^a-z0-9]", ""))) out.add(x);
             if (out.size() == 40) break;
@@ -96,7 +97,7 @@ final class Pop {
         return n.trim();
     }
 
-    static int score(JSONObject x) { return Math.min(60, x.optInt("fav") * 6) + x.optInt("hits") * 5 + x.optInt("about") * 4 + (Pick.norm(x.optString("name")).matches(".*\\b(best|top|greatest|must|mejores|oscars?|imdb|academy|1001|afi|criterion)\\b.*") ? 12 : 0); }
+    static int score(JSONObject x) { return Math.min(60, x.optInt("fav") * 6) + x.optInt("hits") * 5 + x.optInt("about") * 4 + (Pick.norm(x.optString("name")).matches(".*\\b(best|top|greatest|must|mejores|oscars?|imdb|academy|1001|1000|afi|criterion|clasicos?|classics?|antes de morir|decada|decade|[0-9]0s|premios?|awards?|animacion|animation|terror|horror)\\b.*") ? 40 : 0); }
 
     /** Titles of one of them (or of a saga, in order). */
     static List<JSONObject> titles(Context c, String id, boolean saga) {
