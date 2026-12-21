@@ -305,10 +305,11 @@ public class ListActivity extends Activity {
         count.setText("Cargando…");
         work.submit(() -> {
             List<JSONObject> l;
+            String since = java.time.LocalDate.now().minusYears(2).toString();
             if (k == 1) l = Tmdb.pages(this, "week_m", "/trending/movie/week", "movie", 3);
             else if (k == 2) l = Tmdb.pages(this, "week_t", "/trending/tv/week", "tv", 3);
-            else if (k == 3) l = HomeActivity.mix(java.util.Arrays.asList(Tmdb.pages(this, "week_dm", "/discover/movie?with_genres=99&sort_by=popularity.desc&vote_count.gte=5", "movie", 2), Tmdb.pages(this, "week_dt", "/discover/tv?with_genres=99&sort_by=popularity.desc&vote_count.gte=5", "tv", 2)));
-            else if (k == PEOPLE) { l = Tmdb.people(this, "/trending/person/week"); l.addAll(Tmdb.people(this, "/trending/person/week?page=2")); }
+            else if (k == 3) l = HomeActivity.mix(java.util.Arrays.asList(Tmdb.pages(this, "week_docm", "/discover/movie?with_genres=99&sort_by=popularity.desc&vote_count.gte=3&primary_release_date.gte=" + since, "movie", 2), Tmdb.pages(this, "week_doct", "/discover/tv?with_genres=99&sort_by=popularity.desc&vote_count.gte=3&first_air_date.gte=" + since, "tv", 2)));
+            else if (k == PEOPLE) { l = Tmdb.people(this, "/trending/person/week"); l.addAll(Tmdb.people(this, "/trending/person/week?page=2")); l.removeIf(x -> !Tmdb.latin(x.optString("title"))); }
             else l = Tmdb.popular(this);
             h.post(() -> {
                 if (isDestroyed()) return;
@@ -478,7 +479,7 @@ public class ListActivity extends Activity {
         TextView t = Ui.bold(this, it.optString("title"), 15);
         t.setMaxLines(2);
         col.addView(t);
-        String kind = person ? "Persona" : Pick.tv(it) ? "Serie" : "Película";
+        String kind = person ? it.optString("year").isEmpty() ? "Persona" : it.optString("year") : Pick.tv(it) ? "Serie" : "Película";
         col.addView(Ui.text(this, person || it.optString("year").isEmpty() ? kind : it.optString("year") + " · " + kind, 13, Ui.DIM));
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         if (!person) {
