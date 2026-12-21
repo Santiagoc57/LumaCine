@@ -163,12 +163,6 @@ public class ParseTest {
         assertEquals("Harry Potter", Pop.saga("Harry Potter - Colección"));
     }
 
-    @Test public void triviaNeverReadsThePlot() {
-        String s = Trivia.strip("Intro text.\n\n== Plot ==\nThe butler did it.\n\n== Production ==\nShot in 40 days.\n\n=== Casting ===\nMany tried.\n\n== References ==\nx");
-        org.junit.Assert.assertFalse(s.contains("butler"));
-        org.junit.Assert.assertTrue(s.contains("40 days") && s.contains("Many tried") && s.contains("Intro text"));
-    }
-
     @Test public void listsWorthShowing() throws Exception {
         java.util.List<org.json.JSONObject> l = new java.util.ArrayList<>();
         for (String[] x : new String[][]{{"1", "Movies I watched", "300"}, {"2", "Best of the 90s", "90"}, {"3", "Best of the 90s!", "50"}, {"4", "Oscar winners", "3"}, {"5", "Christmas", "40"}})

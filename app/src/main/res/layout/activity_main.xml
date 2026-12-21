@@ -47,14 +47,13 @@
                 <TextView android:id="@+id/overview" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp"
                     android:textColor="@color/soft" android:textSize="14sp" android:lineSpacingMultiplier="1.2"/>
                 <LinearLayout android:id="@+id/facts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp"/>
-                <LinearLayout android:id="@+id/curious" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-                <LinearLayout android:id="@+id/music" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <LinearLayout android:id="@+id/saga" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <LinearLayout android:id="@+id/recs" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <TextView android:id="@+id/more_head" style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp"/>
                 <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:scrollbars="none">
                     <LinearLayout android:id="@+id/more" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/>
                 </HorizontalScrollView>
+                <LinearLayout android:id="@+id/music" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
             </LinearLayout>
             <LinearLayout android:id="@+id/cast" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
             <LinearLayout android:id="@+id/reviews" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>

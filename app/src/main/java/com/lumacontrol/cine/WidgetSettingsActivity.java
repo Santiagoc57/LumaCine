@@ -104,7 +104,7 @@ public class WidgetSettingsActivity extends Activity {
 
     static final String NEWS = "• Visto, Watchlist, Mis listas y Favoritos, a un toque en tu perfil\n"
             + "• Al marcar una como vista sale sola de la Watchlist; y cada cambio se avisa, con «Deshacer»\n"
-            + "• Ficha: datos en dos columnas, curiosidades y banda sonora con fragmentos de 30 segundos\n"
+            + "• Ficha: datos en dos columnas y banda sonora con fragmentos de 30 segundos\n"
             + "• Compartir: elige el formato (feed, cuadrado o historia) y mándala directo a Instagram o WhatsApp\n"
             + "• Buscar: pósters o lista, orden, filtros y listas populares de otras personas\n"
             + "• Personalizar el inicio con ejemplos, y «+ Añadir» en los avisos\n"

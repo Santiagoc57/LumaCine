@@ -181,6 +181,7 @@ public class HomeSettingsActivity extends Activity {
             ic.setColorFilter(first ? Ui.LIVE : Ui.SOFT);
             b.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
             TextView t = Ui.text(this, Ui.NAV[i][0], 11, first ? Ui.LIVE : Ui.SOFT);
+            t.setGravity(Gravity.CENTER);
             t.setPadding(0, Ui.dp(this, 2), 0, 0);
             b.addView(t);
             b.setContentDescription("Mover " + Ui.NAV[i][0]);

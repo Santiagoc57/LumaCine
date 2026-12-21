@@ -235,7 +235,7 @@ public class MainActivity extends Activity {
         ((TextView) findViewById(R.id.tab_rev)).setText(it != null && Pick.tv(it) ? "EPISODIOS" : "IMÁGENES");
         state = null;
         clearCine();
-        for (int id : new int[]{R.id.saga, R.id.curious, R.id.music}) ((LinearLayout) findViewById(id)).removeAllViews();
+        for (int id : new int[]{R.id.saga, R.id.music}) ((LinearLayout) findViewById(id)).removeAllViews();
         stopClip();
         more.removeAllViews();
         moreHead.setVisibility(View.GONE);
@@ -255,7 +255,6 @@ public class MainActivity extends Activity {
                 h.post(() -> { if (item == cur) show(); });
             });
             extra.submit(() -> loadState(item));
-            h.post(() -> curious(item));
             extra.submit(() -> { try { JSONObject m = Music.of(this, item); h.post(() -> music(item, m, false)); } catch (Exception ignored) { } });
             cineWork.submit(() -> loadCine(item));
             extra.submit(() -> { org.json.JSONArray m = Tmdb.moreBy(this, item); h.post(() -> renderMore(item, m)); });
@@ -1233,58 +1232,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ---------- curiosidades y banda sonora ----------
-    /** Closed until asked for (making them uses the AI); the ones already made show at once. */
-    void curious(JSONObject item) {
-        if (item != cur || isDestroyed()) return;
-        LinearLayout box = findViewById(R.id.curious);
-        box.removeAllViews();
-        if (!Trivia.can(this, item)) return;
-        JSONObject had = Trivia.saved(this, item);
-        if (had != null) { trivia(box, had); return; }
-        box.addView(head("Curiosidades"));
-        TextView go = Ui.text(this, "Ver curiosidades de cómo se hizo", 14, Ui.FG);
-        go.setBackground(Ui.round(Ui.CARD, dp(16)));
-        go.setPadding(dp(16), dp(15), dp(16), dp(15));
-        box.addView(go, new LinearLayout.LayoutParams(-1, -2));
-        go.setOnClickListener(v -> {
-            go.setOnClickListener(null);
-            go.setText("Buscando en Wikipedia…");
-            extra.submit(() -> {
-                try { JSONObject t = Trivia.make(this, item); h.post(() -> { if (item == cur) { box.removeAllViews(); trivia(box, t); } }); }
-                catch (Exception e) { h.post(() -> { if (item == cur) { curious(item); Notice.show(this, null, "No se pudieron traer las curiosidades: " + e.getMessage()); } }); }
-            });
-        });
-    }
-
-    private void trivia(LinearLayout box, JSONObject t) {
-        org.json.JSONArray a = t.optJSONArray("c");
-        box.addView(head("Curiosidades"));
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.round(Ui.CARD, dp(16)));
-        card.setPadding(dp(16), dp(6), dp(16), dp(14));
-        box.addView(card, new LinearLayout.LayoutParams(-1, -2));
-        if (a == null || a.length() == 0) { TextView no = Ui.text(this, "No encontré curiosidades confiables de este título.", 14, Ui.SOFT); no.setPadding(0, dp(8), 0, 0); card.addView(no); return; }
-        for (int i = 0; i < a.length(); i++) {
-            LinearLayout r = new LinearLayout(this);
-            r.setPadding(0, dp(8), 0, 0);
-            TextView dot = Ui.bold(this, "•", 14);
-            dot.setTextColor(Ui.LIVE);
-            r.addView(dot, new LinearLayout.LayoutParams(dp(16), -2));
-            TextView x = Ui.text(this, a.optString(i), 14, Ui.SOFT);
-            x.setLineSpacing(0, 1.15f);
-            r.addView(x, new LinearLayout.LayoutParams(0, -2, 1));
-            card.addView(r);
-        }
-        String u = t.optString("url");
-        if (u.isEmpty()) return;
-        TextView src = Ui.text(this, "Con datos de Wikipedia ›", 12, Ui.DIM);
-        src.setPadding(dp(16), dp(12), 0, 0);
-        src.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))));
-        card.addView(src);
-    }
-
+    // ---------- banda sonora ----------
     MediaPlayer clip;
     ImageView clipBtn;
 
