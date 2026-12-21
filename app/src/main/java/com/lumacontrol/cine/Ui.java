@@ -234,7 +234,22 @@ final class Ui {
     }
 
     /** Marks again (score, your score, eye) every poster on screen, after ratings/watchlist arrive. */
+    /** The screen in front redraws its marks here as soon as something is added, removed or marked as seen, from anywhere. */
+    static volatile Runnable live;
+    static volatile int changes;
+
+    static void touched() {
+        changes++;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { Runnable r = live; if (r != null) r.run(); });
+    }
+
     static void redecorate(View v) {
+        if (v instanceof android.widget.FrameLayout && v.getTag() instanceof JSONObject) {
+            android.widget.FrameLayout fr = (android.widget.FrameLayout) v;
+            for (int i = fr.getChildCount() - 1; i >= 0; i--) if ("deco".equals(fr.getChildAt(i).getTag())) fr.removeViewAt(i);
+            decorate(v.getContext(), fr, (JSONObject) v.getTag());
+            return;
+        }
         if (v instanceof LinearLayout && v.getTag() instanceof JSONObject && ((LinearLayout) v).getChildCount() > 0 && ((LinearLayout) v).getChildAt(0) instanceof android.widget.FrameLayout) {
             android.widget.FrameLayout fr = (android.widget.FrameLayout) ((LinearLayout) v).getChildAt(0);
             for (int i = fr.getChildCount() - 1; i >= 0; i--) if ("deco".equals(fr.getChildAt(i).getTag())) fr.removeViewAt(i);
@@ -301,15 +316,16 @@ final class Ui {
             ok.setBackground(round(LIVE, dp(a, 11)));
             int p = dp(a, 4);
             ok.setPadding(p, p, p, p);
-            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(a, 22), dp(a, 22), Gravity.BOTTOM | Gravity.LEFT);
-            lp.setMargins(dp(a, 6), 0, 0, dp(a, 6));
+            // where the eye was; only if you want to see it again do both show
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(a, 22), dp(a, 22), Gravity.BOTTOM | (pending(a, it) ? Gravity.LEFT : Gravity.RIGHT));
+            lp.setMargins(dp(a, 6), 0, dp(a, 6), dp(a, 6));
             fr.addView(ok, lp);
         }
         JSONObject on = it.optBoolean("onplat") ? Logos.of(a, it) : null;
         if (on == null || on.optString("l").isEmpty()) return;
         // the platform's logo, in the first corner with room
-        boolean eye = pending(a, it), me = mine != null && mine > 0;
-        int at = !eye ? Gravity.BOTTOM | Gravity.RIGHT : !me ? Gravity.TOP | Gravity.RIGHT : !seen(it) ? Gravity.BOTTOM | Gravity.LEFT : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        boolean eye = pending(a, it) || seen(it), me = mine != null && mine > 0;
+        int at = !eye ? Gravity.BOTTOM | Gravity.RIGHT : !me ? Gravity.TOP | Gravity.RIGHT : !seen(it) || !pending(a, it) ? Gravity.BOTTOM | Gravity.LEFT : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         ImageView lg = new ImageView(a);
         lg.setTag("deco");
         lg.setContentDescription("En " + on.optString("n"));

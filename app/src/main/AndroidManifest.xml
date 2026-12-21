@@ -35,8 +35,7 @@
         </receiver>
         <provider android:name=".ShareProvider" android:authorities="com.lumacontrol.cine.share" android:exported="false" android:grantUriPermissions="true"/>
         <activity android:name=".HomeSettingsActivity" android:exported="false"/>
-        <activity android:name=".AskActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
-        <activity android:name=".TodayActivity" android:exported="false"/>
+        <activity android:name=".TodayActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden"/>
         <activity android:name=".NoticesActivity" android:exported="false"/>
         <activity android:name=".CarteleraActivity" android:exported="false"/>
         <activity android:name=".WebActivity" android:exported="false"/>

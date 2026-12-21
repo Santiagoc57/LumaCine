@@ -24,13 +24,17 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** «¿Qué veo hoy?»: your time, a genre and your platforms → three of your pending titles, with why. */
+/** «¿Qué veo hoy?»: say it in your words or pick a mood, your time, a genre, your platforms and where to look → what to watch, with why. */
 public class TodayActivity extends Activity {
     static final int[] MIN = {0, 60, 90, 120, 150};
     static final String[] TIME = {"Sin límite", "1 h", "1 h 30", "2 h", "2 h 30"};
     final ExecutorService work = Executors.newFixedThreadPool(6), imgs = Executors.newFixedThreadPool(3);
     final Handler h = new Handler(Looper.getMainLooper());
     final Set<String> gen = new LinkedHashSet<>(), plat = new LinkedHashSet<>(), told = new LinkedHashSet<>();
+    static final String[] MOODS = {"Para reír", "Para llorar", "Que me vuele la cabeza", "Tranquila", "Con adrenalina", "Para ver en pareja", "Basada en hechos reales", "Coreana", "Clásico"};
+    static final String[][] FROM = {{"both", "Todo"}, {"mine", "Mi Watchlist"}, {"new", "Cosas nuevas"}};
+    final Set<String> mood = new LinkedHashSet<>();
+    android.widget.EditText q;
     int time = 3;
     LinearLayout out, platBox;
     TextView status, go;
@@ -49,6 +53,27 @@ public class TodayActivity extends Activity {
         try { time = Integer.parseInt(Store.s(this, "today_time", "3")); } catch (Exception ignored) { }
         plat.addAll(Plat.mine(this));
         if (plat.isEmpty()) for (String x : Store.s(this, "today_plat").split("\\|")) if (!x.isEmpty()) plat.add(x);
+        q = new android.widget.EditText(this);
+        q.setHint("Cuéntame qué quieres ver. Ej: un robo muy bien planeado con giros al final");
+        q.setTextColor(Ui.FG);
+        q.setHintTextColor(Ui.DIM);
+        q.setTextSize(15);
+        q.setMinLines(2);
+        q.setMaxLines(4);
+        q.setGravity(Gravity.TOP);
+        q.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
+        q.setPadding(p, p, p, p);
+        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2);
+        ql.topMargin = Ui.dp(this, 16);
+        box.addView(q, ql);
+        box.setFocusableInTouchMode(true);
+        box.addView(label("Ánimo"));
+        toggles(chips(box), java.util.Arrays.asList(MOODS), mood, () -> { });
+        box.addView(label("Buscar en"));
+        LinearLayout fr = chips(box);
+        Runnable[] df = {null};
+        df[0] = () -> { fr.removeAllViews(); for (String[] x : FROM) chip(fr, x[1], x[0].equals(from()), v -> { Store.put(this, "today_from", x[0]); df[0].run(); }); };
+        df[0].run();
         box.addView(label("Tengo"));
         LinearLayout times = chips(box);
         Runnable[] draw = {null};
@@ -70,11 +95,11 @@ public class TodayActivity extends Activity {
             platBox.addView(label("Plataformas"));
             toggles(chips(platBox), names.subList(0, Math.min(10, names.size())), plat, () -> { if (Plat.mine(this).isEmpty()) Store.put(this, "today_plat", String.join("|", plat)); });
         }
-        go = Ui.bold(this, "Dame tres opciones", 15);
+        go = Ui.bold(this, "Recomiéndame", 15);
         go.setTextColor(Ui.BG);
         go.setGravity(Gravity.CENTER);
         go.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 24)));
-        go.setOnClickListener(v -> pick());
+        go.setOnClickListener(v -> go());
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
         gl.topMargin = Ui.dp(this, 24);
         box.addView(go, gl);
@@ -136,12 +161,91 @@ public class TodayActivity extends Activity {
         return Pick.tv(it) ? t.isEmpty() ? Pick.length(it) : t + " por capítulo" : t;
     }
 
+    String from() { return Store.s(this, "today_from", "both"); }
+
+    /** Your own words, a mood or titles you don't have need the AI; the rest is worked out here. */
+    void go() {
+        ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(q.getWindowToken(), 0);
+        boolean said = !mood.isEmpty() || !q.getText().toString().trim().isEmpty(), key = !Store.s(this, "openai").isEmpty();
+        if (key && (said || !from().equals("mine"))) ask();
+        else if (said || from().equals("new")) status.setText("Para eso uso la IA: pon tu clave de OpenAI en Perfil → Claves, voz y país.");
+        else pick();
+    }
+
+    void ask() {
+        out.removeAllViews();
+        go.setEnabled(false);
+        go.setAlpha(0.5f);
+        reserve.clear();
+        status.setText("Pensando…");
+        String from = from(), want = (String.join(", ", mood) + ". " + q.getText().toString().trim()).trim();
+        Set<String> gSnap = new LinkedHashSet<>(gen), pSnap = new LinkedHashSet<>(plat);
+        int max = MIN[time];
+        new Thread(() -> {
+            try {
+                List<JSONObject> l = Store.list(this);
+                l = new ArrayList<>(l);
+                l.removeIf(x -> Ui.seen(x) || !gSnap.isEmpty() && !genre(x));
+                Collections.shuffle(l);
+                StringBuilder mine = new StringBuilder(), liked = new StringBuilder(), no = new StringBuilder();
+                for (int i = 0; i < Math.min(250, l.size()); i++) mine.append(l.get(i).optString("title")).append(" (").append(l.get(i).optString("year")).append("); ");
+                for (JSONObject r : Tmdb.rated(this)) if (r.optDouble("mine", 0) >= 8 && liked.length() < 1500) liked.append(r.optString("title")).append("; ");
+                for (String t : asked) no.append(t).append("; ");
+                String sys = "Eres un experto en cine. Recomienda 10 títulos (películas o series) para ver hoy que encajen con lo que pide el usuario, distintos entre sí. "
+                        + (from.equals("mine") ? "SOLO de su lista de pendientes. " : from.equals("new") ? "NINGUNO de su lista de pendientes: cosas nuevas que probablemente le gusten según lo que calificó alto. " : "Mezcla los que estén en su lista de pendientes, si encajan, con otros nuevos que probablemente le gusten según lo que calificó alto. ")
+                        + (max > 0 ? "Que duren máximo " + max + " minutos (una serie cuenta por capítulo). " : "")
+                        + "Para cada uno da una razón corta (máximo 18 palabras), concreta, en español latino neutro y sin spoilers. "
+                        + "Responde solo JSON: {\"items\":[{\"title\":\"título tal como está en su lista, o el original\",\"year\":\"AAAA\",\"type\":\"movie|tv\",\"why\":\"...\"}]}";
+                JSONArray a = new JSONObject(Narrator.chat(this, sys, "Quiero: " + (want.equals(".") ? "algo bueno para hoy" : want) + (gSnap.isEmpty() ? "" : "\nGénero: " + String.join(" o ", gSnap)) + (pSnap.isEmpty() ? "" : "\nMejor si está en: " + String.join(", ", pSnap))
+                        + "\nMis pendientes: " + mine + "\nLas que califiqué alto: " + liked + (no.length() == 0 ? "" : "\nNo repitas: " + no), true)).optJSONArray("items");
+                h.post(() -> status.setText("Mirando dónde están…"));
+                List<java.util.concurrent.Future<JSONObject>> fs = new ArrayList<>();
+                List<JSONObject> own = l;
+                for (int i = 0; a != null && i < a.length(); i++) {
+                    JSONObject x = a.getJSONObject(i);
+                    fs.add(work.submit(() -> {
+                        JSONObject it = null;
+                        String t = Pick.norm(x.optString("title"));
+                        for (JSONObject m : own) if (!t.isEmpty() && (Pick.norm(m.optString("title")).equals(t) || Pick.norm(m.optString("original")).equals(t))) { it = m; break; }
+                        if (it == null && !from.equals("mine")) it = Tmdb.byTitle(this, x.optString("title"), x.optString("year"), x.optString("type"));
+                        if (it == null) return null;
+                        if (it.optJSONObject("details") == null) try { Tmdb.details(this, it); } catch (Exception ignored) { }
+                        return new JSONObject().put("it", it).put("why", x.optString("why"));
+                    }));
+                }
+                Set<String> keys = new LinkedHashSet<>(), refused = Taste.no(this);
+                List<JSONObject> on = new ArrayList<>(), off = new ArrayList<>();
+                JSONObject why = new JSONObject();
+                for (java.util.concurrent.Future<JSONObject> f : fs) try {
+                    JSONObject r = f.get(), it = r == null ? null : r.getJSONObject("it");
+                    if (it == null || Ui.seen(it) || refused.contains(Store.key(it)) || !keys.add(Store.key(it))) continue;
+                    if (max > 0 && Pick.runtime(it) > max + 5) continue;
+                    if (from.equals("new") && Ui.pending(this, it)) continue;
+                    asked.add(it.optString("title"));
+                    why.put(Store.key(it), r.optString("why"));
+                    (pSnap.isEmpty() || !Collections.disjoint(Plat.where(it), pSnap) ? on : off).add(it);
+                } catch (Exception ignored) { }
+                int here = on.size();
+                on.addAll(off);
+                reasons = why;
+                List<JSONObject> show = new ArrayList<>(on.subList(0, Math.min(5, on.size())));
+                reserve.addAll(on.subList(show.size(), on.size()));
+                done(show, why, on.isEmpty() ? "No encontré nada así. Prueba con otras palabras o con más tiempo." : !pSnap.isEmpty() && here < show.size() ? (here == 0 ? "Ninguna está" : here == 1 ? "Solo una está" : "Solo " + here + " están") + " en tus plataformas" : "");
+            } catch (Exception e) { done(new ArrayList<>(), new JSONObject(), "No se pudo: " + e.getMessage()); }
+        }).start();
+    }
+
+    /** Already suggested here, so «Dame otras» brings others. */
+    final Set<String> asked = Collections.synchronizedSet(new LinkedHashSet<>());
+    volatile JSONObject reasons = new JSONObject();
+
     void pick() {
         out.removeAllViews();
         go.setEnabled(false);
         go.setAlpha(0.5f);
         reserve.clear();
-        status.setText("Mirando tus pendientes…");
+        reasons = new JSONObject();
+        status.setText("Mirando tu Watchlist…");
         Set<String> gSnap = new LinkedHashSet<>(gen), pSnap = new LinkedHashSet<>(plat);
         new Thread(() -> {
             List<JSONObject> l = new ArrayList<>();
@@ -172,7 +276,7 @@ public class TodayActivity extends Activity {
             if (fresh.size() < 3) { told.clear(); fresh = new ArrayList<>(ok); }
             List<JSONObject> cand = new ArrayList<>(fresh.subList(0, Math.min(30, fresh.size())));
             if (cand.isEmpty()) {
-                done(new ArrayList<>(), new JSONObject(), l.isEmpty() && !gSnap.isEmpty() ? "No tienes pendientes de ese género." : "Nada de tus pendientes cumple todo eso. Prueba con más tiempo u otra plataforma.");
+                done(new ArrayList<>(), new JSONObject(), l.isEmpty() && !gSnap.isEmpty() ? "No tienes nada de ese género en tu Watchlist." : "Nada de tu Watchlist cumple todo eso. Prueba con más tiempo u otra plataforma.");
                 return;
             }
             List<JSONObject> three = new ArrayList<>();
@@ -200,7 +304,7 @@ public class TodayActivity extends Activity {
             if (isDestroyed()) return;
             go.setEnabled(true);
             go.setAlpha(1f);
-            go.setText(l.isEmpty() ? "Dame tres opciones" : "Otras tres");
+            go.setText(l.isEmpty() ? "Recomiéndame" : "Dame otras");
             status.setText(msg);
             for (JSONObject it : l) out.addView(card(it, why.optString(Store.key(it)), l));
             again();
@@ -263,7 +367,7 @@ public class TodayActivity extends Activity {
             Taste.refuse(this, it);
             int at = out.indexOfChild(r);
             out.removeView(r);
-            if (!reserve.isEmpty()) { JSONObject n = reserve.remove(0); told.add(Store.key(n)); out.addView(card(n, "", all), at); }
+            if (!reserve.isEmpty()) { JSONObject n = reserve.remove(0); told.add(Store.key(n)); out.addView(card(n, reasons.optString(Store.key(n)), all), at); }
             again();
         });
         col.addView(no);

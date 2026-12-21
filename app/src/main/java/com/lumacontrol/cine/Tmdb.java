@@ -206,6 +206,7 @@ final class Tmdb {
         Ui.MINE.remove(Store.key(it));
         it.remove("mine");
         ratedChanged(c);
+        Ui.touched();
     }
 
     /** TMDB answers with an error even when it did delete the list, so it's checked by asking for the list again. */
@@ -373,6 +374,7 @@ final class Tmdb {
         Set<String> re = new LinkedHashSet<>(Arrays.asList(Store.s(c, "rewatch").split(",")));
         re.remove("");
         if (on && Ui.seen(it) ? re.add(Store.key(it)) : re.remove(Store.key(it))) Store.put(c, "rewatch", String.join(",", re));
+        Ui.touched();
         Store.put(c, "cache_watch", android.text.TextUtils.join(",", Ui.WATCH));
         forget(c, "acct_watchlist_");
     }
@@ -443,6 +445,7 @@ final class Tmdb {
         Store.put(c, "seen", android.text.TextUtils.join(",", seen));
         Store.put(c, "cache_seen", android.text.TextUtils.join(",", Ui.SEEN));
         new java.io.File(c.getFilesDir(), "watched.json").setLastModified(0);
+        Ui.touched();
     }
 
     /** The old API only takes films (a series' number would add some other film): series go by the new one, or stay on the phone if it's not connected. */

@@ -53,8 +53,18 @@ public class HomeActivity extends Activity {
         });
     }
 
+    int marks;
+
+    void redraw() { marks = Ui.changes; if (box != null) Ui.redecorate(box); }
+
+    @Override protected void onPause() { super.onPause(); if (Ui.live == redraw) Ui.live = null; }
+
+    final Runnable redraw = this::redraw;
+
     @Override protected void onResume() {
         super.onResume();
+        Ui.live = redraw;
+        if (marks != Ui.changes) redraw();
         Ui.sel = new Selection(this, root);
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
                 && Store.s(this, "asked_notif").isEmpty()) {
@@ -71,7 +81,7 @@ public class HomeActivity extends Activity {
 
     /** Every home section: id, name, how to add it. Order and visibility come from «Personalizar el inicio». */
     static final String[][] SECTIONS = {
-            {"top", "Top estrenos"}, {"ask", "¿Qué quieres ver? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
+            {"top", "Top estrenos"}, {"ask", "¿Qué veo hoy? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
             {"pending", "Watchlist"}, {"foryou", "Recomendados para ti"},
             {"newplat", "Estrenos en plataformas"}, {"rated", "Visto"},
             {"bestmv", "Lo mejor"}};
@@ -195,10 +205,10 @@ public class HomeActivity extends Activity {
     }
 
     void askPill() {
-        TextView t = Ui.text(this, "✨  ¿Qué quieres ver hoy? Cuéntale a la IA", 14, Ui.FG);
+        TextView t = Ui.text(this, "✨  ¿Qué veo hoy? Cuéntale a la IA", 14, Ui.FG);
         t.setBackground(Ui.round(0xFF14532D, Ui.dp(this, 22)));
         t.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
-        t.setOnClickListener(v -> startActivity(new Intent(this, AskActivity.class)));
+        t.setOnClickListener(v -> startActivity(new Intent(this, TodayActivity.class)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), 0);
         box.addView(t, lp);
@@ -261,7 +271,7 @@ public class HomeActivity extends Activity {
         search.setOnClickListener(v -> startActivity(find));
         bar.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(icon(R.drawable.ic_image, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true))));
-        bar.addView(icon(R.drawable.ic_sparkle, "¿Qué quieres ver? (IA)", v -> startActivity(new Intent(this, AskActivity.class))));
+        bar.addView(icon(R.drawable.ic_sparkle, "¿Qué veo hoy? (IA)", v -> startActivity(new Intent(this, TodayActivity.class))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
         lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), 0);
         box.addView(bar, lp);
@@ -338,6 +348,7 @@ public class HomeActivity extends Activity {
                     // the score is already in the corner; here, how long it is
                     if (!coming) imgs.submit(() -> { int m = Tmdb.minutes(this, it.optInt("id")); if (m > 0) h.post(() -> sub.setText(it.optString("year") + "  ·  " + m + " min")); });
                     card.addView(txt, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+                    card.setTag(it);
                     Ui.decorate(this, card, it);
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, hh);
                     lp.rightMargin = Ui.dp(this, 10);
