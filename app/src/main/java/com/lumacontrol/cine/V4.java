@@ -11,6 +11,9 @@ final class V4 {
 
     static boolean on(Context c) { return !Store.s(c, "v4access").isEmpty(); }
 
+    /** Throws if TMDB doesn't accept the permission any more. */
+    static void check(Context c) throws Exception { Net.req("GET", API + "/account/" + who(Store.s(c, "v4access")) + "/lists?page=1", null, "Authorization", "Bearer " + Store.s(c, "v4access")); }
+
     static JSONObject call(String method, String path, JSONObject body, String token) throws Exception {
         try {
             return new JSONObject(new String(Net.req(method, API + path, body.toString(), "Authorization", "Bearer " + token), "UTF-8"));

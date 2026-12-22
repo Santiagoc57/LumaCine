@@ -37,6 +37,9 @@ public class WidgetSettingsActivity extends Activity {
         if ("help".equals(part)) { about(Ui.card(this, box, "Acerca de")); return; }
         LinearLayout card;
         if ("night".equals(part)) {
+            card = Ui.card(this, box, "Listas para recomendarte");
+            card.addView(Ui.text(this, "De estas listas salen las sugerencias de esta noche y del widget.", 13, Ui.DIM));
+            sources(card);
             card = Ui.card(this, box, "Entre semana");
             card.addView(choice("n_week_max", "115", new String[][]{{"0", "Sin límite de duración"}, {"90", "Películas de hasta 1 h 30"}, {"115", "Películas de hasta 2 h"}, {"140", "Películas de hasta 2 h 20"}}));
             card.addView(check("Incluir series entre semana", "n_series_week", true));
@@ -102,7 +105,8 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• Tu año en cine: tu resumen con gráficas, tu top y tu forma de ver cine, en Perfil\n"
+    static final String NEWS = "• Cuenta de TMDB más simple: un chulito si está conectada, una X si hay que arreglar algo\n"
+            + "• Tu año en cine: tu resumen con gráficas, tu top y tu forma de ver cine, en Perfil\n"
             + "• Cada página se comparte como imagen de historia\n"
             + "• Toca a la derecha para seguir, a la izquierda para volver, y deja hundido para parar";
 
@@ -186,6 +190,32 @@ public class WidgetSettingsActivity extends Activity {
             r.setOnCheckedChangeListener((x, on) -> { if (on) Store.put(this, pref, o[0]); });
         }
         return g;
+    }
+
+    void sources(LinearLayout to) {
+        List<String[]> all = new java.util.ArrayList<>();
+        all.add(new String[]{"w", "Watchlist"});
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(Store.s(this, "lists_json", "[]"));
+            for (int i = 0; i < a.length(); i++) all.add(new String[]{a.getJSONObject(i).optString("id"), a.getJSONObject(i).optString("name") + " · " + a.getJSONObject(i).optInt("count")});
+        } catch (org.json.JSONException ignored) { }
+        List<String> src = Tmdb.sources(this);
+        for (String[] l : all) {
+            CheckBox c = new CheckBox(this);
+            c.setText(l[1]);
+            c.setTextColor(Ui.FG);
+            c.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
+            c.setChecked(src.contains(l[0]));
+            c.setOnCheckedChangeListener((x, on) -> {
+                List<String> cur = Tmdb.sources(this);
+                cur.remove(l[0]);
+                if (on) cur.add(l[0]);
+                Store.put(this, "sources", android.text.TextUtils.join(",", cur));
+                Store.put(this, "chip", "");
+                Store.put(this, "synced", "0");
+            });
+            to.addView(c);
+        }
     }
 
     CheckBox check(String label, String pref, boolean def) {

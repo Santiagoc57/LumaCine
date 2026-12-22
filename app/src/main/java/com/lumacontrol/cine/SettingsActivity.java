@@ -16,7 +16,7 @@ public class SettingsActivity extends Activity {
     final Handler h = new Handler(Looper.getMainLooper());
     static final String[][] FIELDS = {
             {"tmdb", "Clave API de TMDB (v3)", "", "secret"},
-            {"tmdb4", "Token de lectura de TMDB (para mandar series a tus listas)", "", "secret"},
+            {"tmdb4", "Token de lectura de TMDB", "", "secret"},
             {"omdb", "OMDb (IMDb, Rotten, Metascore)", "", "secret"},
             {"openai", "OpenAI (narración y búsqueda)", "", "secret"},
             {"rapid", "RapidAPI (nota de FilmAffinity)", "", "secret"},
@@ -27,8 +27,7 @@ public class SettingsActivity extends Activity {
     /** Values that were defaults before and are now discontinued: cleared so the new default applies. */
     static final java.util.List<String> OLD = java.util.Arrays.asList("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini-tts");
     final EditText[] edits = new EditText[FIELDS.length];
-    TextView status, status4;
-    LinearLayout listsBox;
+    Conn tmdb, series;
 
     int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
 
@@ -82,7 +81,7 @@ public class SettingsActivity extends Activity {
         col.setPadding(dp(16), dp(16), dp(16), dp(32));
         sv.addView(col);
         boolean keys = "keys".equals(getIntent().getStringExtra("part"));
-        col.addView(Ui.backBar(this, keys ? "Claves, voz y país" : "Cuenta y listas"));
+        col.addView(Ui.backBar(this, keys ? "Claves, voz y país" : "Cuenta de TMDB"));
         setContentView(sv);
         Ui.jump(this);
         if (keys) {
@@ -100,149 +99,184 @@ public class SettingsActivity extends Activity {
             col.addView(safe);
             return;
         }
-        LinearLayout acc = Ui.card(this, col, "Tu cuenta de TMDB");
-        status = text("", 14, 0xFFF4F4F5);
-        status.setPadding(0, 0, 0, dp(12));
-        acc.addView(status);
-        field(acc, "tmdb");
-        LinearLayout row = new LinearLayout(this);
-        TextView connect = pill(Tmdb.connected(this) ? "Volver a conectar" : "Conectar TMDB", !Tmdb.connected(this)), sync = pill("Sincronizar", Tmdb.connected(this));
-        row.addView(Tmdb.connected(this) ? sync : connect);
-        row.addView(Tmdb.connected(this) ? connect : sync);
-        acc.addView(row);
-        listsBox = new LinearLayout(this);
-        listsBox.setOrientation(LinearLayout.VERTICAL);
-        col.addView(listsBox);
-        LinearLayout ser = Ui.card(this, col, "Series en tus listas");
-        status4 = text(V4.on(this) ? "✓ Series conectadas." : "Sin conectar: las series quedan solo en esta app.", 14, 0xFFF4F4F5);
-        ser.addView(status4);
-        TextView how = text("Para que las series que agregas aquí salgan también en TMDB y Cinematics:\n1. Abre la página de tu clave y copia el «Token de acceso de lectura a la API» (el largo, empieza por eyJ).\n2. Pégalo abajo, en «Token de lectura de TMDB».\n3. Toca «Conectar series» y apruébalo en TMDB.", 12, 0xFFA1A1AA);
-        how.setPadding(0, dp(8), 0, dp(12));
-        ser.addView(how);
-        field(ser, "tmdb4");
-        LinearLayout r4 = new LinearLayout(this);
-        TextView page = pill("Abrir la página", false), con4 = pill("Conectar series", true);
-        r4.addView(page);
-        r4.addView(con4);
-        ser.addView(r4);
-        page.setOnClickListener(v -> { save(); startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.themoviedb.org/settings/api"))); });
-        con4.setOnClickListener(v -> {
-            save();
-            if (!Store.s(this, "tmdb4").startsWith("eyJ")) { status4.setText("Primero pega aquí el token de lectura (el largo, empieza por eyJ)."); return; }
-            status4.setText("Abriendo TMDB…");
-            new Thread(() -> {
-                try { String url = V4.begin(this); h.post(() -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))); }
-                catch (Exception e) { h.post(() -> status4.setText("No se pudo: " + e.getMessage())); }
-            }).start();
-        });
-        TextView legal = text("Las claves se guardan solo en este teléfono. Al conectar, TMDB te pide aprobar el acceso y vuelves aquí.\n\nEste producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 12, 0xFF71717A);
+        tmdb = new Conn(col, "Tu cuenta", 18);
+        LinearLayout r1 = new LinearLayout(this);
+        TextView sync = pill("Sincronizar ahora", false);
+        r1.addView(sync);
+        r1.setPadding(dp(52), dp(12), 0, 0);
+        tmdb.quick = r1;
+        tmdb.box.addView(r1, 1);
+        steps(tmdb.more, "1. Toca «Abrir la página» y copia tu «Clave de la API» (la corta).\n2. Pégala aquí.\n3. Toca «Conectar» y aprueba en TMDB.");
+        field(tmdb.more, "tmdb");
+        buttons(tmdb.more, this::connect);
+
+        series = new Conn(col, "Series en tus listas", 12);
+        steps(series.more, "Hace que las series que guardas aquí también queden en TMDB, y trae la fecha de tus notas para tu año en cine.\n\n1. Toca «Abrir la página» y copia el «Token de acceso de lectura a la API» (el largo, empieza por eyJ).\n2. Pégalo aquí.\n3. Toca «Conectar» y aprueba en TMDB.");
+        field(series.more, "tmdb4");
+        buttons(series.more, this::connect4);
+
+        TextView legal = text("Las claves se guardan solo en este teléfono.\nEste producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 12, 0xFF71717A);
         legal.setPadding(dp(4), dp(20), 0, 0);
         col.addView(legal);
-        showStatus();
-        renderLists();
-        if (Tmdb.connected(this)) loadLists();
-
-        connect.setOnClickListener(v -> {
-            save();
-            if (Store.s(this, "tmdb").isEmpty()) { status.setText("Primero pon la clave API de TMDB."); return; }
-            status.setText("Abriendo TMDB…");
-            new Thread(() -> {
-                try {
-                    String t = Tmdb.newToken(this);
-                    Store.put(this, "req_token", t);
-                    h.post(() -> startActivity(new Intent(Intent.ACTION_VIEW,
-                            Uri.parse("https://www.themoviedb.org/authenticate/" + t + "?redirect_to=lumacine://auth"))));
-                } catch (Exception e) { h.post(() -> status.setText("No se pudo: " + e.getMessage())); }
-            }).start();
-        });
         sync.setOnClickListener(v -> { save(); doSync(); });
+        check();
+        check4();
         handle(getIntent());
+    }
+
+    static final int OK = 0, BAD = 1, OFF = 2, BUSY = 3;
+
+    /** One connection: a round mark (green check, red cross, grey), its name and how it is; the key and the steps open with a tap. */
+    final class Conn {
+        final LinearLayout box, more;
+        final ImageView mark, arrow;
+        final TextView state;
+        View quick;
+
+        Conn(LinearLayout to, String name, int above) {
+            box = new LinearLayout(SettingsActivity.this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setBackground(Ui.round(Ui.CARD, dp(18)));
+            box.setPadding(dp(16), dp(16), dp(16), dp(16));
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+            bl.topMargin = dp(above);
+            to.addView(box, bl);
+            LinearLayout head = new LinearLayout(SettingsActivity.this);
+            head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            mark = new ImageView(SettingsActivity.this);
+            mark.setPadding(dp(9), dp(9), dp(9), dp(9));
+            head.addView(mark, new LinearLayout.LayoutParams(dp(38), dp(38)));
+            LinearLayout t = new LinearLayout(SettingsActivity.this);
+            t.setOrientation(LinearLayout.VERTICAL);
+            t.setPadding(dp(14), 0, dp(8), 0);
+            t.addView(Ui.bold(SettingsActivity.this, name, 16));
+            state = text("", 13, Ui.DIM);
+            t.addView(state);
+            head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            arrow = new ImageView(SettingsActivity.this);
+            arrow.setImageResource(R.drawable.ic_chevron);
+            head.addView(arrow, new LinearLayout.LayoutParams(dp(20), dp(20)));
+            head.setOnClickListener(v -> open(more().getVisibility() != View.VISIBLE));
+            box.addView(head);
+            more = new LinearLayout(SettingsActivity.this);
+            more.setOrientation(LinearLayout.VERTICAL);
+            more.setPadding(0, dp(16), 0, 0);
+            box.addView(more);
+            open(false);
+        }
+
+        LinearLayout more() { return more; }
+
+        void open(boolean on) { more.setVisibility(on ? View.VISIBLE : View.GONE); arrow.setRotation(on ? 90 : 0); }
+
+        void set(int how, String what) {
+            mark.setImageResource(how == OK ? R.drawable.ic_check : how == BAD ? R.drawable.ic_close : how == BUSY ? R.drawable.ic_refresh : R.drawable.ic_cloud);
+            mark.setColorFilter(how == OK || how == BAD ? 0xFFFFFFFF : Ui.SOFT);
+            mark.setBackground(Ui.round(how == OK ? 0xFF16A34A : how == BAD ? 0xFFDC2626 : 0xFF2A2A2F, dp(19)));
+            mark.setContentDescription(how == OK ? "Conectada" : how == BAD ? "Error" : how == BUSY ? "Un momento" : "Sin conectar");
+            state.setText(what);
+            state.setTextColor(how == OK ? 0xFF4ADE80 : how == BAD ? 0xFFFCA5A5 : Ui.DIM);
+            if (quick != null) quick.setVisibility(how == OK ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    void steps(LinearLayout to, String what) {
+        TextView t = text(what, 13, 0xFFA1A1AA);
+        t.setLineSpacing(0, 1.15f);
+        t.setPadding(0, 0, 0, dp(14));
+        to.addView(t);
+    }
+
+    void buttons(LinearLayout to, Runnable go) {
+        LinearLayout r = new LinearLayout(this);
+        TextView page = pill("Abrir la página", false), con = pill("Conectar", true);
+        page.setOnClickListener(v -> { save(); startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.themoviedb.org/settings/api"))); });
+        con.setOnClickListener(v -> { save(); go.run(); });
+        r.addView(page);
+        r.addView(con);
+        to.addView(r);
+    }
+
+    /** What went wrong: TMDB said no (true), or it couldn't be asked. */
+    static boolean refused(String error) { return error != null && (error.startsWith("HTTP 401") || error.startsWith("HTTP 403") || error.startsWith("HTTP 404")); }
+
+    /** Asks TMDB whether the connection still works, instead of just trusting that it was made once. */
+    void check() {
+        if (!Tmdb.connected(this)) { tmdb.set(OFF, "Sin conectar. Toca para empezar"); tmdb.open(true); return; }
+        tmdb.set(BUSY, "Comprobando…");
+        new Thread(() -> {
+            try {
+                Tmdb.get(this, "/account?session_id=" + Store.s(this, "session"));
+                Store.put(this, "tmdb_bad", "");
+                h.post(() -> tmdb.set(OK, "Conectada como " + Store.s(this, "user")));
+            } catch (Exception e) {
+                boolean no = refused(e.getMessage());
+                if (no) Store.put(this, "tmdb_bad", "1");
+                h.post(() -> { if (no) { tmdb.set(BAD, "TMDB ya no acepta la conexión. Conéctala otra vez"); tmdb.open(true); } else tmdb.set(OFF, "No se pudo comprobar. Revisa tu internet"); });
+            }
+        }).start();
+    }
+
+    void check4() {
+        if (!V4.on(this)) { series.set(OFF, "Sin conectar: quedan solo en esta app"); return; }
+        series.set(BUSY, "Comprobando…");
+        new Thread(() -> {
+            try {
+                V4.check(this);
+                Store.put(this, "v4_bad", "");
+                h.post(() -> series.set(OK, "Conectadas: también quedan en TMDB"));
+            } catch (Exception e) {
+                boolean no = refused(e.getMessage());
+                if (no) Store.put(this, "v4_bad", "1");
+                h.post(() -> { if (no) { series.set(BAD, "TMDB ya no acepta el permiso. Conéctalas otra vez"); series.open(true); } else series.set(OFF, "No se pudo comprobar. Revisa tu internet"); });
+            }
+        }).start();
+    }
+
+    void connect() {
+        if (Store.s(this, "tmdb").isEmpty()) { tmdb.set(BAD, "Falta pegar la clave de la API"); return; }
+        tmdb.set(BUSY, "Abriendo TMDB…");
+        new Thread(() -> {
+            try {
+                String t = Tmdb.newToken(this);
+                Store.put(this, "req_token", t);
+                h.post(() -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.themoviedb.org/authenticate/" + t + "?redirect_to=lumacine://auth"))));
+            } catch (Exception e) { h.post(() -> tmdb.set(BAD, refused(e.getMessage()) ? "TMDB no reconoce esa clave. Revísala" : "No se pudo abrir TMDB. Revisa tu internet")); }
+        }).start();
+    }
+
+    void connect4() {
+        if (!Store.s(this, "tmdb4").startsWith("eyJ")) { series.set(BAD, "Ese no es el token: es el largo, empieza por eyJ"); return; }
+        series.set(BUSY, "Abriendo TMDB…");
+        new Thread(() -> {
+            try { String url = V4.begin(this); h.post(() -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))); }
+            catch (Exception e) { h.post(() -> series.set(BAD, String.valueOf(e.getMessage()).startsWith("TMDB") ? "TMDB no reconoce ese token. Revísalo" : "No se pudo abrir TMDB. Revisa tu internet")); }
+        }).start();
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         // another part was asked for, or TMDB comes back while the keys are showing
-        if (i.getData() == null || status4 == null) { setIntent(i); recreate(); } else handle(i);
+        if (i.getData() == null || series == null) { setIntent(i); recreate(); } else handle(i);
     }
 
     @Override protected void onPause() { save(); super.onPause(); }
 
     void save() { for (int i = 0; i < FIELDS.length; i++) if (edits[i] != null) Store.put(this, FIELDS[i][0], edits[i].getText().toString().trim()); }
 
-    void showStatus() {
-        status.setText(Tmdb.connected(this) ? "✓ Conectada como " + Store.s(this, "user") : "Sin conectar.");
-    }
-
-    void loadLists() {
-        new Thread(() -> {
-            try { Tmdb.lists(this); h.post(this::renderLists); } catch (Exception ignored) { }
-        }).start();
-    }
-
-    void renderLists() {
-        listsBox.removeAllViews();
-        if (!Tmdb.connected(this)) return;
-        org.json.JSONArray a;
-        try { a = new org.json.JSONArray(Store.s(this, "lists_json", "[]")); } catch (Exception e) { a = new org.json.JSONArray(); }
-        java.util.List<String> src = Tmdb.sources(this);
-        java.util.List<String[]> all = new java.util.ArrayList<>();
-        all.add(new String[]{"w", "Watchlist (lo que marcas en Cinematics)"});
-        for (int i = 0; i < a.length(); i++) {
-            org.json.JSONObject x = a.optJSONObject(i);
-            all.add(new String[]{x.optString("id"), x.optString("name") + " · " + x.optInt("count")});
-        }
-        String seenList = Store.s(this, "seen_list");
-        LinearLayout from = Ui.card(this, listsBox, "Listas para recomendarte");
-        for (String[] l : all) {
-            CheckBox cb = new CheckBox(this);
-            cb.setText(l[1]);
-            cb.setTextColor(0xFFF4F4F5);
-            cb.setChecked(src.contains(l[0]));
-            cb.setOnCheckedChangeListener((b, on) -> {
-                java.util.List<String> cur = Tmdb.sources(this);
-                cur.remove(l[0]);
-                if (on) cur.add(l[0]);
-                Store.put(this, "sources", android.text.TextUtils.join(",", cur));
-                Store.put(this, "chip", "");
-                Store.put(this, "synced", "0");
-            });
-            from.addView(cb);
-        }
-        LinearLayout seen = Ui.card(this, listsBox, "Lista de vistas");
-        seen.addView(text("«Ya la vi» manda ahí la película.", 12, 0xFFA1A1AA));
-        RadioGroup rg = new RadioGroup(this);
-        RadioButton none = new RadioButton(this);
-        none.setText("Ninguna (solo calificar y quitar de la lista)");
-        none.setTextColor(0xFFF4F4F5);
-        none.setId(View.generateViewId());
-        rg.addView(none);
-        if (seenList.isEmpty()) none.setChecked(true);
-        none.setOnCheckedChangeListener((b, on) -> { if (on) Store.put(this, "seen_list", ""); });
-        for (int i = 1; i < all.size(); i++) {
-            String[] l = all.get(i);
-            RadioButton rb = new RadioButton(this);
-            rb.setText(l[1]);
-            rb.setTextColor(0xFFF4F4F5);
-            rb.setId(View.generateViewId());
-            rg.addView(rb);
-            if (l[0].equals(seenList)) rb.setChecked(true);
-            rb.setOnCheckedChangeListener((b, on) -> { if (on) { Store.put(this, "seen_list", l[0]); Store.put(this, "synced", "0"); } });
-        }
-        seen.addView(rg);
-    }
-
     void handle(Intent i) {
         Uri u = i == null ? null : i.getData();
         if (u == null || !"lumacine".equals(u.getScheme())) return;
         i.setData(null);
         if ("auth4".equals(u.getHost())) { finish4(); return; }
-        if (!"true".equals(u.getQueryParameter("approved"))) { status.setText("TMDB no aprobó el acceso."); return; }
-        status.setText("Conectando…");
+        if (!"true".equals(u.getQueryParameter("approved"))) { tmdb.set(BAD, "No aprobaste el acceso en TMDB"); return; }
+        tmdb.set(BUSY, "Conectando…");
         new Thread(() -> {
             try {
                 Tmdb.finishLogin(this, Store.s(this, "req_token"));
-                h.post(this::doSync);
-            } catch (Exception e) { h.post(() -> status.setText("No se pudo conectar: " + e.getMessage())); }
+                Store.put(this, "tmdb_bad", "");
+                h.post(() -> { tmdb.open(false); doSync(); });
+            } catch (Exception e) { h.post(() -> tmdb.set(BAD, "No se pudo conectar. Inténtalo otra vez")); }
         }).start();
     }
 
@@ -251,13 +285,15 @@ public class SettingsActivity extends Activity {
     void finish4() {
         if (busy4 || Store.s(this, "v4req").isEmpty()) return;
         busy4 = true;
-        status4.setText("Conectando…");
+        series.set(BUSY, "Conectando…");
         new Thread(() -> {
             try {
                 V4.finish(this);
                 int n = V4.push(this);
-                h.post(() -> status4.setText("✓ Series conectadas." + (n > 0 ? " Mandé a TMDB " + n + (n == 1 ? " serie" : " series") + " que tenías solo aquí." : "")));
-            } catch (Exception e) { h.post(() -> status4.setText("No se pudo conectar (¿lo aprobaste?): " + e.getMessage())); }
+                Store.put(this, "v4_bad", "");
+                h.post(() -> { series.open(false); series.set(OK, n > 0 ? "Conectadas. Mandé " + n + (n == 1 ? " serie" : " series") + " a TMDB" : "Conectadas: también quedan en TMDB"); });
+                V4.ratedDates(this);
+            } catch (Exception e) { h.post(() -> { if (V4.on(this)) check4(); else series.set(BAD, "No se pudo conectar. ¿La aprobaste en TMDB?"); }); }
             busy4 = false;
         }).start();
     }
@@ -265,18 +301,18 @@ public class SettingsActivity extends Activity {
     /** Back from the browser without the automatic return: try anyway. */
     @Override protected void onRestart() {
         super.onRestart();
-        h.postDelayed(() -> { if (!isDestroyed() && status4 != null && !Store.s(this, "v4req").isEmpty()) finish4(); }, 1200);
+        h.postDelayed(() -> { if (!isDestroyed() && series != null && !Store.s(this, "v4req").isEmpty()) finish4(); }, 1200);
     }
 
     void doSync() {
-        if (!Tmdb.connected(this)) { showStatus(); return; }
-        status.setText("Trayendo tu lista…");
+        if (!Tmdb.connected(this)) { check(); return; }
+        tmdb.set(BUSY, "Trayendo tus listas…");
         new Thread(() -> {
             try {
                 int n = Tmdb.sync(this);
                 CineWidget.refresh(this);
-                h.post(() -> { status.setText("Listo: " + n + " títulos para recomendarte."); renderLists(); });
-            } catch (Exception e) { h.post(() -> status.setText("No se pudo: " + e.getMessage())); }
+                h.post(() -> tmdb.set(OK, "Al día: " + n + " títulos por ver"));
+            } catch (Exception e) { h.post(this::check); }
         }).start();
     }
 }

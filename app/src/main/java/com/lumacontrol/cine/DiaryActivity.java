@@ -221,7 +221,7 @@ public class DiaryActivity extends Activity {
             TextView tip = Ui.text(this, "Para ver también tus años anteriores, conecta «Series en tus listas» ›", 12, Ui.LIVE);
             tip.setGravity(Gravity.CENTER);
             tip.setPadding(0, Ui.dp(this, 10), 0, 0);
-            tip.setOnClickListener(v -> startActivity(new android.content.Intent(this, SettingsActivity.class)));
+            tip.setOnClickListener(v -> startActivity(new android.content.Intent(this, SettingsActivity.class).putExtra("at", "Series en tus listas")));
             body.addView(tip);
         }
         Stats s = compute();

@@ -189,6 +189,7 @@ final class Tmdb {
     static String seenList(Context c, String type) throws Exception {
         boolean movie = "movie".equals(type);
         String pref = movie ? "seen_list" : "seen_list_tv", id = Store.s(c, pref);
+        if (id.equals("-")) return "";
         if (!id.isEmpty()) return id;
         JSONArray a = new JSONArray(Store.s(c, "lists_json", "[]"));
         String what = movie ? "peliculas" : "series";

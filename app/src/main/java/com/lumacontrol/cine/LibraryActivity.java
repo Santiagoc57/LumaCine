@@ -155,9 +155,13 @@ public class LibraryActivity extends Activity {
         l.add(new Opt(R.drawable.ic_home, p, "Ordenar u ocultar secciones del inicio", "", "mover quitar filas", false, to(H, null, "Secciones")));
         l.add(new Opt(R.drawable.ic_tv, p, "Mis plataformas", plat.isEmpty() ? "Elige las que tienes" : String.join(", ", plat), "netflix max hbo disney prime streaming apple paramount", true,
                 () -> Plat.choose(this, () -> { fill(); Remind.toast(this, Plat.mine(this).isEmpty() ? "Sin plataformas elegidas" : "Guardado: primero verás lo que está en " + String.join(", ", Plat.mine(this))); })));
-        l.add(new Opt(R.drawable.ic_clock, p, "Para esta noche", "Duración, series y nota mínima", "sugerencia semana fin de semana", true, to(W, "night", null)));
+        l.add(new Opt(R.drawable.ic_clock, p, "Para esta noche", "De qué listas, duración y nota mínima", "sugerencia semana fin de semana", true, to(W, "night", null)));
         l.add(new Opt(R.drawable.ic_clock, p, "Duración máxima entre semana", "", "corta larga minutos", false, to(W, "night", "Entre semana")));
         l.add(new Opt(R.drawable.ic_clock, p, "Nota mínima", "", "calificacion puntaje", false, to(W, "night", "Nota mínima")));
+        l.add(new Opt(R.drawable.ic_clock, p, "Listas para recomendarme", "", "fuentes elegir marcar", false, to(W, "night", "Listas para recomendarte")));
+        String kept = "";
+        try { kept = Tmdb.seenList(this, "movie"); } catch (Exception ignored) { }
+        l.add(new Opt(R.drawable.ic_check, p, "Al marcar «Ya la vi»", kept.isEmpty() ? "Solo se marca, sin guardarla en una lista" : "Se guarda en «" + Tmdb.listName(this, kept) + "»", "lista de vistas peliculas guardar", true, this::keep));
         l.add(new Opt(R.drawable.ic_widget, p, "Widgets", "Qué recomiendan y qué muestran", "pantalla inicio telefono cuadricula 3x3", true, to(W, "widgets", null)));
         l.add(new Opt(R.drawable.ic_widget, p, "Columnas del widget 3×3", "", "cuadricula tres temas", false, to(W, "widgets", "Cuadrícula")));
         l.add(new Opt(R.drawable.ic_bell, p, "Avisos y recordatorios", "Te llegan a las " + Remind.hour(Remind.time(this)), "notificaciones alertas", true, to(N, null, null)));
@@ -167,10 +171,9 @@ public class LibraryActivity extends Activity {
         l.add(new Opt(R.drawable.ic_bell, p, "Actores y directores que sigo", "", "notificaciones seguir personas", false, to(N, null, "Actores y directores")));
         l.add(new Opt(R.drawable.ic_bell, p, "Miércoles de cine", "", "notificaciones vizcaya cine colombia", false, to(N, null, "Miércoles de cine")));
 
-        l.add(new Opt(R.drawable.ic_person, c, "Cuenta de TMDB y listas", Tmdb.connected(this) ? "Conectada" : "Sin conectar", "conectar sesion usuario cinematics", true, to(S, "account", null)));
+        boolean on = Tmdb.connected(this), bad = !Store.s(this, "tmdb_bad").isEmpty() || !Store.s(this, "v4_bad").isEmpty();
+        l.add(new Opt(R.drawable.ic_person, c, "Cuenta de TMDB", !on ? "✕ Sin conectar" : bad ? "✕ Hay que volver a conectar" : V4.on(this) ? "✓ Todo conectado" : "✓ Conectada · faltan las series", "conectar sesion usuario cinematics", true, to(S, "account", null)));
         l.add(new Opt(R.drawable.ic_person, c, "Sincronizar", "", "actualizar traer lista", false, to(S, "account", "Sincronizar")));
-        l.add(new Opt(R.drawable.ic_person, c, "Listas para recomendarme", "", "fuentes elegir marcar", false, to(S, "account", "Listas para recomendarte")));
-        l.add(new Opt(R.drawable.ic_person, c, "Lista de vistas", "", "ya la vi", false, to(S, "account", "Lista de vistas")));
         l.add(new Opt(R.drawable.ic_person, c, "Series en tus listas", "", "conectar token v4", false, to(S, "account", "Series en tus listas")));
         l.add(new Opt(R.drawable.ic_key, c, "Claves, voz y país", "Notas, inteligencia artificial y narración", "api ajustes", true, to(S, "keys", null)));
         l.add(new Opt(R.drawable.ic_key, c, "Voz de la narración", "", "audio coral marin leer sinopsis modelo", false, to(S, "keys", "Voz")));
@@ -182,6 +185,25 @@ public class LibraryActivity extends Activity {
 
         l.add(new Opt(R.drawable.ic_help, y, "Novedades y acerca de", "Versión " + BuildConfig.VERSION_NAME, "ayuda error soporte cambios", true, to(W, "help", null)));
         return l;
+    }
+
+    /** Where a film goes when you mark it as seen. */
+    void keep() {
+        List<String> ids = new ArrayList<>(), names = new ArrayList<>();
+        ids.add("-");
+        names.add("Ninguna: solo marcarla");
+        String cur = "";
+        try {
+            cur = Tmdb.seenList(this, "movie");
+            org.json.JSONArray a = new org.json.JSONArray(Store.s(this, "lists_json", "[]"));
+            for (int i = 0; i < a.length(); i++) { ids.add(a.getJSONObject(i).optString("id")); names.add(a.getJSONObject(i).optString("name")); }
+        } catch (Exception ignored) { }
+        Ui.dialog(this, "¿En qué lista guardo las películas vistas?").setSingleChoiceItems(names.toArray(new String[0]), Math.max(0, ids.indexOf(cur)), (d, w) -> {
+            Store.put(this, "seen_list", ids.get(w));
+            Store.put(this, "synced", "0");
+            d.dismiss();
+            fill();
+        }).show();
     }
 
     Runnable to(Class<?> screen, String part, String at) { return () -> startActivity(new Intent(this, screen).putExtra("part", part).putExtra("at", at)); }
