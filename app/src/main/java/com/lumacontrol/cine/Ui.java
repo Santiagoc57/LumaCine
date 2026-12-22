@@ -380,6 +380,7 @@ final class Ui {
         if (person) y.setGravity(Gravity.CENTER);
         col.addView(y, new LinearLayout.LayoutParams(w, -2));
         col.setOnClickListener(v -> { if (sel != null && sel.active()) sel.toggle(col, it); else { lastTap = fr; click.accept(it); } });
+        Fx.tilt(col);
         if (!person) col.setOnLongClickListener(v -> { if (sel == null) return false; sel.toggle(col, it); return true; });
         String path = it.optString("poster");
         if (!path.isEmpty()) {

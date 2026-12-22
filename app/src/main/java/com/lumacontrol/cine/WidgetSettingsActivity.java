@@ -170,7 +170,8 @@ public class WidgetSettingsActivity extends Activity {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• Te aviso cuando salga una versión nueva, con el botón para bajarla\n"
+    static final String NEWS = "• Los pósters se inclinan hacia tu dedo, y una esfera gira mientras busco qué ver\n"
+            + "• Te aviso cuando salga una versión nueva, con el botón para bajarla\n"
             + "• Bienvenida nueva, con tu entrada de cine para compartir. Mírala en Perfil › Cómo se usa\n"
             + "• IA gratis con tu cuenta de Google, en Perfil › Claves, voz y país\n"
             + "• Invita a alguien: le mandas la app y entra con su propia cuenta\n"

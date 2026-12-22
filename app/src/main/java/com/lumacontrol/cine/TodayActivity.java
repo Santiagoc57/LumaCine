@@ -172,12 +172,21 @@ public class TodayActivity extends Activity {
         else pick();
     }
 
+    /** Turns in the empty space while the answer comes. */
+    void orb() {
+        out.removeAllViews();
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 210));
+        lp.topMargin = Ui.dp(this, 18);
+        out.addView(new Fx.Orb(this, 0xFF22C55E, 0xFF5EEAD4), lp);
+    }
+
     void ask() {
         out.removeAllViews();
         go.setEnabled(false);
         go.setAlpha(0.5f);
         reserve.clear();
         status.setText("Pensando…");
+        orb();
         String from = from(), want = (String.join(", ", mood) + ". " + q.getText().toString().trim()).trim();
         Set<String> gSnap = new LinkedHashSet<>(gen), pSnap = new LinkedHashSet<>(plat);
         int max = MIN[time];
@@ -246,6 +255,7 @@ public class TodayActivity extends Activity {
         reserve.clear();
         reasons = new JSONObject();
         status.setText("Mirando tu Watchlist…");
+        orb();
         Set<String> gSnap = new LinkedHashSet<>(gen), pSnap = new LinkedHashSet<>(plat);
         new Thread(() -> {
             List<JSONObject> l = new ArrayList<>();
@@ -306,6 +316,7 @@ public class TodayActivity extends Activity {
             go.setAlpha(1f);
             go.setText(l.isEmpty() ? "Recomiéndame" : "Dame otras");
             status.setText(msg);
+            out.removeAllViews(); // the orb
             for (JSONObject it : l) out.addView(card(it, why.optString(Store.key(it)), l));
             again();
         });
