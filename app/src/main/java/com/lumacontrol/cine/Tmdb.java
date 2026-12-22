@@ -731,11 +731,11 @@ final class Tmdb {
         for (int i = 0; i < seeds.size(); i++) try { add(fs.get(i).get(), pull(seeds.get(i).optDouble("mine", 0)), seeds.get(i).optString("title"), found, pts, best); } catch (Exception ignored) { }
         themes(c, seeds, found, pts, best);
         // just arrived: the best of the genres you said, until your own scores say more
-        if (scored.size() < 40) for (String g : Store.s(c, "fav_genres").split(",")) if (!g.isEmpty()) {
+        if (scored.size() < 40) for (String g : Store.s(c, "fav_genres").split(",")) if (!g.isEmpty()) try {
             String q = "?with_genres=" + g + "&sort_by=popularity.desc&vote_average.gte=7&vote_count.gte=";
             add(section(c, "fav_m" + g, "/discover/movie" + q + 1500, "movie"), 0.5, "", found, pts, best);
             if (TV.contains(Integer.parseInt(g))) add(section(c, "fav_t" + g, "/discover/tv" + q + 500, "tv"), 0.4, "", found, pts, best);
-        }
+        } catch (JSONException ignored) { }
         Taste taste = Taste.of(c);
         for (String k : pts.keySet()) pts.put(k, pts.get(k) + taste.fit(found.get(k)) * 0.25 + (found.get(k).optDouble("tmdbVote", 0) - 6.5) * 0.12);
         List<JSONObject> out = new ArrayList<>(found.values());
