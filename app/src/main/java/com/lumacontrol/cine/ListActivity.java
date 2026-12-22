@@ -886,7 +886,7 @@ public class ListActivity extends Activity {
         f.setOrientation(LinearLayout.VERTICAL);
         f.addView(e, new LinearLayout.LayoutParams(-1, -2));
         android.widget.CheckBox too = new android.widget.CheckBox(this);
-        too.setText("Cambiarlo también en TMDB y Cinematics");
+        too.setText("Cambiarlo también en TMDB");
         too.setTextColor(Ui.FG);
         too.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
         if (V4.on(this) && !Smart.is(id)) f.addView(too);

@@ -184,8 +184,8 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (!Tmdb.connected(this)) {
-            title.setText("Conecta tu lista");
-            meta.setText("Toca el engranaje: pon tu clave de TMDB y conecta la cuenta donde Cinematics guarda tu lista.");
+            WelcomeActivity.start(this, false);
+            finish();
             return;
         }
         Intent i = getIntent();
@@ -276,7 +276,7 @@ public class MainActivity extends Activity {
     void show() {
         if (cur == null) {
             title.setText("Tu lista está vacía");
-            meta.setText("Agrega títulos a tu watchlist en Cinematics y vuelve.");
+            meta.setText("Agrega títulos a tu Watchlist y vuelve.");
             return;
         }
         title.setText(cur.optString("title"));
@@ -682,7 +682,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------- Cartelera: only when the film is on at a Cine Colombia in Medellín ----------
+    // ---------- Cartelera: only when the film is on at a Cine Colombia of your city ----------
     /** Cinemas that have it: {slug, its path in their site}. */
     final java.util.List<String[]> cines = new java.util.ArrayList<>();
     android.webkit.WebView cineWeb;
@@ -698,13 +698,13 @@ public class MainActivity extends Activity {
     }
 
     void loadCine(JSONObject item) {
-        if (Pick.tv(item) || !"CO".equalsIgnoreCase(Store.s(this, "country", "CO"))) return;
+        if (Pick.tv(item) || !Cartelera.here(this) || Cartelera.slug(this).isEmpty()) return;
         String mine = Cartelera.slug(this);
         java.util.List<String> order = new java.util.ArrayList<>();
         order.add(mine);
-        // the other five only for something recent: an old film is hardly ever on
+        // the others in your city, only for something recent: an old film is hardly ever on
         String y = item.optString("year");
-        if (!y.isEmpty() && y.compareTo(String.valueOf(java.time.LocalDate.now().getYear() - 1)) >= 0) for (String[] c : Cartelera.CINES) if (!c[0].equals(mine)) order.add(c[0]);
+        if (!y.isEmpty() && y.compareTo(String.valueOf(java.time.LocalDate.now().getYear() - 1)) >= 0) for (String[] c : Cartelera.CINES) if (!c[0].equals(mine) && Cartelera.city(c[0]).equals(Cartelera.city(mine))) order.add(c[0]);
         for (String slug : order) {
             if (isDestroyed() || item != cur) return;
             JSONObject x = Cartelera.at(this, slug, item);
@@ -804,6 +804,9 @@ public class MainActivity extends Activity {
                 if (!logo.isEmpty()) imgs.submit(() -> { Bitmap bm = Img.get(this, logo, "w92", dp(52)); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
             }
             facts.addView(hs);
+            TextView by = Ui.text(this, "Datos de JustWatch", 11, Ui.DIM);
+            by.setPadding(0, dp(6), 0, 0);
+            facts.addView(by);
         }
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -931,7 +934,7 @@ public class MainActivity extends Activity {
                 c.setOrientation(LinearLayout.VERTICAL);
                 c.setBackground(Ui.round(Ui.CARD, dp(12)));
                 c.setPadding(dp(14), dp(10), dp(14), dp(10));
-                c.addView(Ui.text(this, FLAGS.getOrDefault(x.optString("country"), x.optString("country")), 12, Ui.DIM));
+                c.addView(Ui.text(this, FLAGS.getOrDefault(x.optString("country"), SettingsActivity.countryName(x.optString("country"))), 12, Ui.DIM));
                 c.addView(Ui.bold(this, niceDate(x.optString("date")), 15));
                 c.addView(Ui.text(this, x.optString("kind"), 12, Ui.DIM));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);

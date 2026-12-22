@@ -8,9 +8,9 @@ import android.os.ParcelFileDescriptor;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Serves the share card image (cache/share/*.png) to other apps, read-only. */
+/** Serves what's being shared (cache/share: images, the app itself) to other apps, read-only. */
 public class ShareProvider extends ContentProvider {
-    static final String AUTH = "com.lumacontrol.cine.share";
+    static final String AUTH = BuildConfig.APPLICATION_ID + ".share";
 
     @Override public boolean onCreate() { return true; }
 
@@ -24,8 +24,17 @@ public class ShareProvider extends ContentProvider {
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
-    @Override public String getType(Uri uri) { return uri.getPath().endsWith(".jpg") ? "image/jpeg" : "image/png"; }
-    @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
+    @Override public String getType(Uri uri) { return uri.getPath().endsWith(".apk") ? "application/vnd.android.package-archive" : uri.getPath().endsWith(".jpg") ? "image/jpeg" : "image/png"; }
+    /** Its name and size: chats ask for them to show the file. */
+    @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
+        File f = new File(new File(getContext().getCacheDir(), "share"), new File(u.getPath()).getName());
+        String[] cols = p == null ? new String[]{"_display_name", "_size"} : p;
+        android.database.MatrixCursor m = new android.database.MatrixCursor(cols);
+        Object[] row = new Object[cols.length];
+        for (int i = 0; i < cols.length; i++) row[i] = "_display_name".equals(cols[i]) ? f.getName() : "_size".equals(cols[i]) ? (Object) f.length() : null;
+        m.addRow(row);
+        return m;
+    }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }
     @Override public int delete(Uri u, String s, String[] a) { return 0; }
     @Override public int update(Uri u, ContentValues v, String s, String[] a) { return 0; }

@@ -19,6 +19,9 @@ final class Store {
 
     static void put(Context c, String k, String v) { p(c).edit().putString(k, v).apply(); }
 
+    /** Where you are, in two letters. */
+    static String country(Context c) { return s(c, "country", "CO").toUpperCase(java.util.Locale.ROOT); }
+
     static String key(JSONObject o) { return o.optString("type") + ":" + o.optInt("id"); }
 
     /** The list is read from disk once and kept in memory (every poster asks «is it in my list?»). */

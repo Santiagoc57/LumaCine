@@ -166,9 +166,9 @@ public class TodayActivity extends Activity {
     /** Your own words, a mood or titles you don't have need the AI; the rest is worked out here. */
     void go() {
         ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(q.getWindowToken(), 0);
-        boolean said = !mood.isEmpty() || !q.getText().toString().trim().isEmpty(), key = !Store.s(this, "openai").isEmpty();
+        boolean said = !mood.isEmpty() || !q.getText().toString().trim().isEmpty(), key = Narrator.on(this);
         if (key && (said || !from().equals("mine"))) ask();
-        else if (said || from().equals("new")) status.setText("Para eso uso la IA: pon tu clave de OpenAI en Perfil → Claves, voz y país.");
+        else if (said || from().equals("new")) status.setText("Para eso uso la IA. Conecta una IA (hay una gratis) en Perfil → Claves, voz y país.");
         else pick();
     }
 
@@ -281,7 +281,7 @@ public class TodayActivity extends Activity {
             }
             List<JSONObject> three = new ArrayList<>();
             JSONObject why = new JSONObject();
-            if (!Store.s(this, "openai").isEmpty()) try {
+            if (Narrator.on(this)) try {
                 h.post(() -> status.setText("Escogiendo las tres mejores…"));
                 StringBuilder b = new StringBuilder();
                 for (JSONObject it : cand) b.append(Store.key(it)).append(" | ").append(it.optString("title")).append(" (").append(it.optString("year")).append(") | ").append(length(it)).append(" | ")

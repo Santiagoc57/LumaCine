@@ -18,15 +18,21 @@ final class Taste {
     final Set<String> directors = new HashSet<>();
     final List<String> loved = new ArrayList<>();
 
+    /** Genres you chose at the start that still count. */
+    final Set<Integer> fav = new HashSet<>();
+
     private static Taste last;
     private static String stamp = "";
 
     /** How far from your average a genre is; with few titles it stays near zero. */
     static double weight(double sumDiff, int n) { return sumDiff / (n + 5); }
 
+    /** From 1 with no scores to nothing with 40. */
+    static double fade(int scored) { return Math.max(0, 1 - scored / 40.0); }
+
     static synchronized Taste of(Context c) {
         java.io.File f = Tmdb.ratedFile(c);
-        String now = f.length() + "_" + Store.s(c, "diary").length();
+        String now = f.length() + "_" + Store.s(c, "diary").length() + "_" + Store.s(c, "fav_genres");
         if (last != null && now.equals(stamp)) return last;
         Taste t = new Taste();
         List<JSONObject> l = Smart.saved(f);
@@ -43,6 +49,8 @@ final class Taste {
             if (s >= 9 && t.loved.size() < 25) t.loved.add(x.optString("title"));
         }
         for (Map.Entry<Integer, double[]> e : g.entrySet()) t.genre.put(e.getKey(), weight(e.getValue()[0], (int) e.getValue()[1]));
+        // what you said you like, while there are few scores to know it by
+        for (String f0 : Store.s(c, "fav_genres").split(",")) if (!f0.isEmpty() && fade(n) > 0) { t.fav.add(Integer.parseInt(f0)); t.genre.merge(Integer.parseInt(f0), fade(n), Double::sum); }
         JSONArray d = Store.diary(c);
         for (int i = 0; i < d.length(); i++) if (d.optJSONObject(i).optDouble("score", 0) >= 8)
             for (String x : d.optJSONObject(i).optString("director").split(",\\s*")) if (!x.isEmpty()) t.directors.add(x);
@@ -72,8 +80,9 @@ final class Taste {
         if (!director(it).isEmpty()) return "De " + director(it) + ", que ya calificaste alto";
         String best = "";
         double w = 0.1;
-        for (int i = 0; i < ListActivity.GID.length; i++) { Double x = genre.get(ListActivity.GID[i]); if (x != null && x > w && Pick.has(it, ListActivity.GID[i])) { w = x; best = ListActivity.GNAME[i]; } }
-        return best.isEmpty() ? "" : "Sueles calificar bien: " + best.toLowerCase();
+        boolean said = false;
+        for (int i = 0; i < ListActivity.GID.length; i++) { Double x = genre.get(ListActivity.GID[i]); if (x != null && x > w && Pick.has(it, ListActivity.GID[i])) { w = x; best = ListActivity.GNAME[i]; said = fav.contains(ListActivity.GID[i]); } }
+        return best.isEmpty() ? "" : (said ? "Te gusta: " : "Sueles calificar bien: ") + best.toLowerCase();
     }
 
     /** For the AI. */

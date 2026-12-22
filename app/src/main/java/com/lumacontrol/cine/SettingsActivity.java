@@ -11,7 +11,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.widget.*;
 
-/** Keys (stored only on this phone) and the TMDB login that brings in the Cinematics list. */
+/** Keys (stored only on this phone) and the TMDB login that brings in your lists. */
 public class SettingsActivity extends Activity {
     final Handler h = new Handler(Looper.getMainLooper());
     static final String[][] FIELDS = {
@@ -19,11 +19,12 @@ public class SettingsActivity extends Activity {
             {"tmdb4", "Token de lectura de TMDB", "", "secret"},
             {"omdb", "Clave de OMDb", "", "secret"},
             {"openai", "Clave de OpenAI", "", "secret"},
+            {"gemini", "Clave de Google Gemini", "", "secret"},
             {"rapid", "Clave de RapidAPI", "", "secret"}};
     /** Values that were defaults before and are now discontinued: cleared so the new default applies. */
     static final java.util.List<String> OLD = java.util.Arrays.asList("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini-tts");
     final EditText[] edits = new EditText[FIELDS.length];
-    Conn tmdb, series, omdb, fa, ai;
+    Conn tmdb, series, omdb, fa, gem, ai;
     android.media.MediaPlayer player;
     static final String[][] COUNTRIES = {{"CO", "Colombia"}, {"AR", "Argentina"}, {"BO", "Bolivia"}, {"BR", "Brasil"}, {"CL", "Chile"}, {"CR", "Costa Rica"}, {"EC", "Ecuador"}, {"SV", "El Salvador"}, {"ES", "España"}, {"US", "Estados Unidos"},
             {"GT", "Guatemala"}, {"HN", "Honduras"}, {"MX", "México"}, {"NI", "Nicaragua"}, {"PA", "Panamá"}, {"PY", "Paraguay"}, {"PE", "Perú"}, {"DO", "República Dominicana"}, {"UY", "Uruguay"}, {"VE", "Venezuela"}};
@@ -73,6 +74,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (welcome(getIntent())) return;
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.BG);
         LinearLayout col = new LinearLayout(this);
@@ -93,19 +95,24 @@ public class SettingsActivity extends Activity {
             steps(fa.more, "Viene por RapidAPI, que da unas pocas consultas gratis; por eso no se gasta una en comprobarla: aquí ves cómo le fue la última vez.");
             field(fa.more, "rapid");
             buttons(fa.more, "https://rapidapi.com/developer/apps", "Guardar", this::checkFa);
-            ai = new Conn(col, "Inteligencia artificial", 12);
-            steps(ai.more, "OpenAI hace la narración, «¿Qué veo hoy?», buscar con foto y traducir reseñas. Se paga por uso en tu cuenta de OpenAI.");
+            gem = new Conn(col, "IA gratis · Google", 12);
+            steps(gem.more, "Hace «¿Qué veo hoy?», buscar con foto, listas inteligentes y traducir reseñas, sin tarjeta. Entra con tu cuenta de Google, toca «Create API key» y pégala aquí.\n\nEn el plan gratis, Google puede usar lo que la app le manda (títulos, notas y las fotos que busques) para mejorar sus productos.");
+            field(gem.more, "gemini");
+            buttons(gem.more, "https://aistudio.google.com/apikey", "Comprobar", this::checkGem);
+            ai = new Conn(col, "IA pro · OpenAI", 12);
+            steps(ai.more, "Hace lo mismo y además da voces más naturales a la narración y crea portadas para tus listas. Se paga por uso en tu cuenta de OpenAI. Si pones las dos, se usa esta.");
             field(ai.more, "openai");
             buttons(ai.more, "https://platform.openai.com/api-keys", "Comprobar", this::checkAi);
             LinearLayout more = Ui.card(this, col, "Voz y país");
             TextView[] v = new TextView[2];
-            v[0] = Ui.option(this, more, "Voz de la narración", voiceName(Narrator.voice(this)), () -> voices(v[0]));
-            v[1] = Ui.option(this, more, "País de las plataformas", country(), () -> Ui.choose(this, "¿En qué país estás?", COUNTRIES, Store.s(this, "country", "CO").toUpperCase(java.util.Locale.ROOT), x -> { Store.put(this, "country", x); v[1].setText(country()); }));
+            v[0] = Ui.option(this, more, "Voz de la narración", voice(), () -> { if (Narrator.pro(this)) voices(v[0]); else Remind.toast(this, "Las otras voces vienen con la IA pro de OpenAI"); });
+            v[1] = Ui.option(this, more, "País de las plataformas", countryName(this), () -> chooseCountry(this, () -> v[1].setText(countryName(this))));
             TextView safe = text("Las claves se guardan solo en este teléfono.", 12, 0xFF71717A);
             safe.setPadding(dp(4), dp(14), 0, 0);
             col.addView(safe);
             checkOmdb();
             checkFa();
+            checkGem();
             checkAi();
             return;
         }
@@ -125,6 +132,14 @@ public class SettingsActivity extends Activity {
         field(series.more, "tmdb4");
         buttons(series.more, TMDB, "Conectar", this::connect4);
 
+        TextView leave = text("Cerrar sesión", 15, 0xFFFCA5A5);
+        leave.setGravity(android.view.Gravity.CENTER);
+        leave.setMinHeight(dp(48));
+        leave.setBackground(Ui.outline(this, 24));
+        leave.setOnClickListener(v -> Session.out(this));
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, -2);
+        ll.topMargin = dp(20);
+        if (Tmdb.connected(this)) col.addView(leave, ll);
         TextView legal = text("Las claves se guardan solo en este teléfono.\nEste producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 12, 0xFF71717A);
         legal.setPadding(dp(4), dp(20), 0, 0);
         col.addView(legal);
@@ -132,6 +147,14 @@ public class SettingsActivity extends Activity {
         check();
         check4();
         handle(getIntent());
+    }
+
+    /** TMDB always comes back here; the first time, it goes on where the welcome was. */
+    boolean welcome(Intent i) {
+        if (i == null || i.getData() == null || !"auth".equals(i.getData().getHost()) || Store.s(this, "welcome").isEmpty()) return false;
+        startActivity(new Intent(this, WelcomeActivity.class).setData(i.getData()).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        finish();
+        return true;
     }
 
     static final int OK = 0, BAD = 1, OFF = 2, BUSY = 3;
@@ -227,7 +250,7 @@ public class SettingsActivity extends Activity {
                 h.post(() -> { c.set(OK, ok); });
             } catch (Exception e) {
                 String m = String.valueOf(e.getMessage());
-                boolean no = refused(m), limit = m.contains("limit") || m.startsWith("HTTP 429");
+                boolean no = refused(m) || Narrator.badKey(m), limit = m.contains("limit") || m.startsWith("HTTP 429");
                 Store.put(this, key + "_bad", no && !limit ? "1" : "");
                 h.post(() -> {
                     if (limit) c.set(OFF, "La clave sirve, pero ya gastó las consultas de hoy");
@@ -240,7 +263,11 @@ public class SettingsActivity extends Activity {
 
     void checkOmdb() { test(omdb, "omdb", "Funcionando", () -> Net.get("https://www.omdbapi.com/?i=tt0111161&apikey=" + Net.enc(Store.s(this, "omdb")))); }
 
-    void checkAi() { test(ai, "openai", "Funcionando", () -> Net.get(Narrator.API + "models", "Authorization", "Bearer " + Store.s(this, "openai"))); }
+    void checkAi() { test(ai, "openai", "Funcionando", () -> Narrator.ping("openai", Store.s(this, "openai"))); }
+
+    void checkGem() { test(gem, "gemini", Narrator.pro(this) ? "Funcionando, de reserva" : "Funcionando", () -> Narrator.ping("gemini", Store.s(this, "gemini"))); }
+
+    String voice() { return Narrator.pro(this) ? voiceName(Narrator.voice(this)) : "La del teléfono"; }
 
     void checkFa() {
         String err = Store.s(this, "fa_err");
@@ -256,10 +283,22 @@ public class SettingsActivity extends Activity {
 
     static String voiceName(String v) { return v.isEmpty() ? v : v.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + v.substring(1); }
 
-    String country() {
-        String now = Store.s(this, "country", "CO").toUpperCase(java.util.Locale.ROOT);
-        for (String[] x : COUNTRIES) if (x[0].equals(now)) return x[1];
-        return now;
+    static String countryName(android.content.Context c) { return countryName(Store.country(c)); }
+
+    static String countryName(String code) { for (String[] x : COUNTRIES) if (x[0].equals(code)) return x[1]; return code; }
+
+    /** What depends on where you are is asked again. */
+    static void chooseCountry(Activity a, Runnable done) {
+        Ui.choose(a, "¿En qué país estás?", COUNTRIES, Store.country(a), x -> {
+            if (!x.equals(Store.country(a))) {
+                Store.put(a, "country", x);
+                Session.drop(a.getCacheDir(), "sec_");
+                Logos.reset(a);
+                Store.put(a, "home_built", "");
+                Cartelera.arm(a);
+            }
+            done.run();
+        });
     }
 
     /** Each tap picks the voice and lets you hear it. */
@@ -356,6 +395,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        if (welcome(i)) return;
         // another part was asked for, or TMDB comes back while the keys are showing
         if (i.getData() == null || series == null) { setIntent(i); recreate(); } else handle(i);
     }

@@ -63,6 +63,7 @@ public class HomeActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (!Tmdb.connected(this) || !Store.s(this, "welcome").isEmpty()) { WelcomeActivity.start(this, false); finish(); return; }
         Ui.live = redraw;
         if (marks != Ui.changes) redraw();
         Ui.sel = new Selection(this, root);
@@ -72,7 +73,6 @@ public class HomeActivity extends Activity {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
         try { NotifyJob.schedule(this); Cartelera.arm(this); } catch (Exception ignored) { }
-        if (!Tmdb.connected(this)) { startActivity(new Intent(this, MainActivity.class)); finish(); return; }
         long now = System.currentTimeMillis();
         if (built == 0 || now - built > 30 * 60_000L || box.getChildCount() == 0 || Store.s(this, "home_built").isEmpty()) { built = now; Store.put(this, "home_built", "1"); build(); }
     }
@@ -150,7 +150,7 @@ public class HomeActivity extends Activity {
     }
 
     void add(String id) {
-        String region = Store.s(this, "country", "CO");
+        String region = Store.country(this);
         String today = LocalDate.now().toString();
         int y = LocalDate.now().getYear();
         switch (id) {
@@ -158,7 +158,7 @@ public class HomeActivity extends Activity {
                 String from = LocalDate.now().plusDays(1).toString();
                 carousel("Top estrenos", new String[][]{
                         {"En el mundo", "/trending/movie/week", "movie"},
-                        {"En Colombia", "/movie/now_playing?region=" + region, "movie"},
+                        {region.equals("CO") ? "En Colombia" : "En cines", "/movie/now_playing?region=" + region, "movie"},
                         {"Próximamente", "/discover/movie?region=" + region + "&with_release_type=2%7C3&release_date.gte=" + from + "&sort_by=popularity.desc", "movie"}}, new String[]{
                         "Tendencia de la semana\n/trending/movie/week\nmovie",
                         "Lo más visto del mes\n/discover/movie?sort_by=popularity.desc&primary_release_date.gte=" + LocalDate.now().minusDays(30) + "&primary_release_date.lte=" + today + "\nmovie",

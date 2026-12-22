@@ -170,7 +170,7 @@ public class ParseTest {
         assertEquals("7 o más", WidgetSettingsActivity.name(WidgetSettingsActivity.VOTE, "7"));
         assertTrue(Backup.due(0, Backup.WEEK));
         assertFalse(Backup.due(1000, 2000));
-        assertTrue("the keys never go in a copy", Backup.SECRET.containsAll(java.util.Arrays.asList("tmdb", "tmdb4", "openai", "omdb", "rapid", "session", "v4access")));
+        assertTrue("the keys never go in a copy", Backup.SECRET.containsAll(java.util.Arrays.asList("tmdb", "tmdb4", "gemini", "openai", "omdb", "rapid", "session", "v4access")));
     }
 
     @Test public void yearInNumbers() throws Exception {
@@ -194,5 +194,40 @@ public class ParseTest {
         assertEquals(2, Pop.rank(new java.util.ArrayList<>(l), "").size());
         assertEquals("5", Pop.rank(new java.util.ArrayList<>(l), "navidad").get(0).optString("id"));
         assertEquals("time travel", Pop.english("viajes en el tiempo"));
+    }
+
+    @Test public void invitationsCarryOnlyTheKey() {
+        String k = "0123456789abcdef0123456789abcdef";
+        assertEquals(k, Invite.read("Te invito a Luma Cine\n\n" + Invite.code(k)));
+        assertEquals("", Invite.read("hola"));
+        assertEquals("", Invite.read(null));
+        assertEquals("", Invite.read(Invite.code("otra cosa")));
+        assertFalse(Invite.code(k).contains(k));
+    }
+
+    @Test public void cinemasOfEveryCity() {
+        assertEquals("medellin/vizcaya", Cartelera.whole("vizcaya"));
+        assertEquals("cali/unicali", Cartelera.whole("cali/unicali"));
+        assertEquals("", Cartelera.whole(""));
+        assertEquals("Vizcaya", Cartelera.name("medellin/vizcaya"));
+        assertEquals("", Cartelera.name("no/hay"));
+        assertEquals("bogota", Cartelera.city("bogota/andino"));
+        java.util.Set<String> s = new java.util.HashSet<>();
+        for (String[] x : Cartelera.CINES) { assertTrue(x[0], s.add(x[0])); assertTrue(x[0], x[0].matches("[a-z]+/[a-z0-9-]+")); }
+    }
+
+    @Test public void theAiAnswersInManyWays() {
+        assertEquals("{\"a\":1}", Narrator.only("```json\n{\"a\":1}\n```"));
+        assertEquals("nada", Narrator.only("nada"));
+        assertTrue(Narrator.badKey("HTTP 400: [{\"error\":{\"message\":\"API key not valid\"}}]"));
+        assertTrue(Narrator.badKey("HTTP 401: "));
+        assertFalse(Narrator.badKey("HTTP 400: reasoning_effort"));
+        assertFalse(Narrator.badKey("HTTP 429: limit"));
+    }
+
+    @Test public void whatYouSaidFadesAsYouScore() {
+        assertEquals(1, Taste.fade(0), 0);
+        assertEquals(0.5, Taste.fade(20), 0);
+        assertEquals(0, Taste.fade(300), 0);
     }
 }

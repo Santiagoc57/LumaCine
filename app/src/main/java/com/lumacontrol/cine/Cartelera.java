@@ -19,15 +19,55 @@ import java.util.regex.Pattern;
 
 /** What's on at your Cine Colombia, from its public page (the one its rules let programs read). The hours aren't there: for those, the page itself is opened. */
 final class Cartelera {
-    static final String CH = "miercoles", SITE = "https://www.cinecolombia.com/cartelera/medellin/";
-    static final String[][] CINES = {{"vizcaya", "Vizcaya"}, {"santa-fe-medellin", "Santafé Medellín"}, {"oviedo", "Oviedo"}, {"unicentro-medellin", "Unicentro"}, {"molinos", "Molinos"}, {"viva-envigado", "Viva Envigado"}};
+    static final String CH = "miercoles", SITE = "https://www.cinecolombia.com/cartelera/";
+    /** {city/cinema as in their addresses, name, city} */
+    static final String[][] CINES = {
+            {"armenia/portal-del-quindio", "Portal del Quindío", "Armenia"},
+            {"barranquilla/buenavista", "Buenavista", "Barranquilla"}, {"barranquilla/parque-alegra", "Parque Alegra", "Barranquilla"},
+            {"bogota/americas", "Américas", "Bogotá"}, {"bogota/andino", "Andino", "Bogotá"}, {"bogota/avenida-chile", "Avenida Chile", "Bogotá"}, {"bogota/calle-100", "Calle 100", "Bogotá"}, {"bogota/cedritos", "Cedritos", "Bogotá"}, {"bogota/centro-chia", "Centro Chía", "Bogotá"}, {"bogota/centro-mayor", "Centro Mayor", "Bogotá"}, {"bogota/embajador", "Embajador", "Bogotá"}, {"bogota/galerias", "Galerías", "Bogotá"}, {"bogota/gran-estacion", "Gran Estación", "Bogotá"}, {"bogota/lumina", "Lumina", "Bogotá"}, {"bogota/mercurio", "Mercurio", "Bogotá"}, {"bogota/metropolis", "Metrópolis", "Bogotá"}, {"bogota/nuestro-bogota", "Nuestro Bogotá", "Bogotá"}, {"bogota/plaza-central", "Plaza Central", "Bogotá"}, {"bogota/portal-80", "Portal 80", "Bogotá"}, {"bogota/portoalegre", "Portoalegre", "Bogotá"}, {"bogota/santa-fe-bogota", "Santafé Bogotá", "Bogotá"}, {"bogota/titan-plaza", "Titán Plaza", "Bogotá"}, {"bogota/unicentro", "Unicentro", "Bogotá"}, {"bogota/ventura-terreros", "Ventura Terreros", "Bogotá"},
+            {"bucaramanga/cabecera", "Cabecera", "Bucaramanga"}, {"bucaramanga/cacique", "Cacique", "Bucaramanga"}, {"bucaramanga/canaveral", "Cañaveral", "Bucaramanga"}, {"bucaramanga/de-la-cuesta", "Delacuesta", "Bucaramanga"},
+            {"cali/chipichape", "Chipichape", "Cali"}, {"cali/cosmocentro", "Cosmocentro", "Cali"}, {"cali/palmetto", "Palmetto", "Cali"}, {"cali/rio-cauca", "Río Cauca", "Cali"}, {"cali/unicali", "Unicali", "Cali"},
+            {"cartagena/caribe-plaza", "Caribe Plaza", "Cartagena"}, {"cartagena/paseo-la-castellana", "Paseo La Castellana", "Cartagena"}, {"cartagena/plaza-bocagrande", "Plaza Bocagrande", "Cartagena"},
+            {"fusagasuga/avenida-fusagasuga", "Avenida Fusagasugá", "Fusagasugá"},
+            {"ibague/la-estacion", "La Estación", "Ibagué"},
+            {"manizales/fundadores", "Fundadores", "Manizales"},
+            {"medellin/vizcaya", "Vizcaya", "Medellín"}, {"medellin/santa-fe-medellin", "Santafé Medellín", "Medellín"}, {"medellin/oviedo", "Oviedo", "Medellín"}, {"medellin/unicentro-medellin", "Unicentro", "Medellín"}, {"medellin/molinos", "Molinos", "Medellín"}, {"medellin/viva-envigado", "Viva Envigado", "Medellín"},
+            {"monteria/alamedas-del-sinu", "Alamedas del Sinú", "Montería"},
+            {"pereira/victoria", "Victoria", "Pereira"},
+            {"popayan/terra-plaza", "Terra Plaza", "Popayán"},
+            {"villavicencio/viva-villavicencio", "Viva Villavicencio", "Villavicencio"}};
     static final int[] HOURS = {9, 12};
 
-    static String slug(Context c) { return Store.s(c, "cine", "vizcaya"); }
+    /** Yours, or empty if you haven't said. */
+    static String slug(Context c) { return whole(Store.s(c, "cine")); }
+
+    /** Before 3.0 there was only Medellín and its name wasn't kept. */
+    static String whole(String slug) { return slug.isEmpty() || slug.contains("/") ? slug : "medellin/" + slug; }
+
+    /** They're only in Colombia. */
+    static boolean here(Context c) { return "CO".equals(Store.country(c)); }
 
     static String name(Context c) { return name(slug(c)); }
 
-    static String name(String slug) { for (String[] x : CINES) if (x[0].equals(slug)) return x[1]; return "Vizcaya"; }
+    static String name(String slug) { for (String[] x : CINES) if (x[0].equals(slug)) return x[1]; return ""; }
+
+    static String city(String slug) { return slug.substring(0, Math.max(0, slug.indexOf('/'))); }
+
+    /** First the city, then the cinema. */
+    static void choose(android.app.Activity a, Runnable done) {
+        java.util.Set<String> cities = new java.util.LinkedHashSet<>();
+        for (String[] x : CINES) cities.add(x[2]);
+        String[] all = cities.toArray(new String[0]);
+        Ui.dialog(a, "¿En qué ciudad?").setItems(all, (d, w) -> {
+            List<String[]> in = new ArrayList<>();
+            for (String[] x : CINES) if (x[2].equals(all[w])) in.add(x);
+            java.util.function.Consumer<String[]> pick = x -> { Store.put(a, "cine", x[0]); arm(a); done.run(); };
+            if (in.size() == 1) { pick.accept(in.get(0)); return; }
+            String[] n = new String[in.size()];
+            for (int i = 0; i < n.length; i++) n[i] = in.get(i)[1];
+            Ui.dialog(a, "¿Cuál cine?").setItems(n, (d2, w2) -> pick.accept(in.get(w2))).show();
+        }).show();
+    }
 
     static String url(Context c) { return SITE + slug(c); }
 
@@ -63,7 +103,7 @@ final class Cartelera {
     static List<JSONObject> films(Context c) throws Exception { return films(c, slug(c)); }
 
     static synchronized List<JSONObject> films(Context c, String slug) throws Exception {
-        java.io.File f = new java.io.File(c.getCacheDir(), "cine2_" + slug + ".json");
+        java.io.File f = new java.io.File(c.getCacheDir(), "cine2_" + slug.replace('/', '_') + ".json");
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 3 * 3600_000L) return Smart.saved(f);
         List<String[]> rows = parse(Net.get(SITE + slug, "User-Agent", "LumaCine"));
         List<JSONObject> out = new ArrayList<>();
@@ -110,13 +150,13 @@ final class Cartelera {
     static void arm(Context c) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         PendingIntent pi = PendingIntent.getBroadcast(c, 62, new Intent(c, RemindReceiver.class).setAction("cine"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (!CineWidget.opt(c, "n_" + CH, true)) { am.cancel(pi); return; }
+        if (!CineWidget.opt(c, "n_" + CH, true) || !here(c) || slug(c).isEmpty()) { am.cancel(pi); return; }
         Remind.at(am, next(LocalDateTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), pi);
     }
 
     static void tell(Context c) {
         arm(c);
-        if (!CineWidget.opt(c, "n_" + CH, true) || LocalDate.now().getDayOfWeek() != DayOfWeek.WEDNESDAY) return;
+        if (!CineWidget.opt(c, "n_" + CH, true) || !here(c) || slug(c).isEmpty() || LocalDate.now().getDayOfWeek() != DayOfWeek.WEDNESDAY) return;
         try {
             Ui.loadSaved(c);
             JSONObject b = best(c);

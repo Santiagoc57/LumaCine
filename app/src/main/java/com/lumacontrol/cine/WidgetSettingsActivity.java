@@ -27,10 +27,12 @@ public class WidgetSettingsActivity extends Activity {
         setContentView(sv);
 
         String part = getIntent().getStringExtra("part");
-        box.addView(Ui.backBar(this, "data".equals(part) ? "Tus datos" : "help".equals(part) ? "Ayuda" : "night".equals(part) ? "Para esta noche" : "Widgets"));
+        box.addView(Ui.backBar(this, "data".equals(part) ? "Tus datos" : "help".equals(part) ? "Novedades y acerca de" : "how".equals(part) ? "Cómo se usa" : "privacy".equals(part) ? "Privacidad y créditos" : "night".equals(part) ? "Para esta noche" : "Widgets"));
         Ui.jump(this);
         if ("data".equals(part)) { data(box); return; }
-        if ("help".equals(part)) { about(Ui.card(this, box, "Acerca de")); return; }
+        if ("help".equals(part)) { about(box); return; }
+        if ("how".equals(part)) { how(box); return; }
+        if ("privacy".equals(part)) { privacy(box); return; }
         LinearLayout card;
         if ("night".equals(part)) {
             night(Ui.card(this, box, "Qué te sugiere"));
@@ -95,30 +97,84 @@ public class WidgetSettingsActivity extends Activity {
                 new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 22));
         card.addView(Ui.text(this, "Guarda tu diario, emojis y opciones. Las claves no van en la copia.", 12, Ui.DIM));
         Ui.option(this, Ui.card(this, box, "Traer tu historial"), "Importar historial", "Desde Letterboxd o IMDb", () -> startActivity(new Intent(this, ImportActivity.class)));
+        Ui.option(this, Ui.card(this, box, "Empezar de cero"), "Borrar todo de este teléfono", "Diario, claves y opciones", () -> Session.wipe(this)).setTextColor(0xFFFCA5A5);
     }
 
     void folder() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), 23); }
 
-    void about(LinearLayout box) {
-        box.addView(Ui.text(this, "Luma Cine " + BuildConfig.VERSION_NAME, 14, Ui.FG));
-        box.addView(link("Novedades de esta versión", () -> news(this)));
-        java.io.File crash = new java.io.File(getFilesDir(), "crash.txt");
-        if (crash.exists()) box.addView(link("Enviar el último error", () -> {
-            try {
-                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_SUBJECT, "Error de Luma Cine").putExtra(Intent.EXTRA_TEXT, Store.read(crash)), "Enviar error"));
-            } catch (Exception ignored) { }
-        }));
+    void about(LinearLayout to) {
+        LinearLayout box = Ui.card(this, to, "Luma Cine " + BuildConfig.VERSION_NAME);
+        Ui.option(this, box, "Novedades de esta versión", "", () -> news(this));
+        Ui.option(this, box, "Contar un problema", new java.io.File(getFilesDir(), "crash.txt").exists() ? "Va con el último error que hubo" : "", this::trouble);
+        Ui.option(this, box, "Privacidad y créditos", "", () -> startActivity(new Intent(this, WidgetSettingsActivity.class).putExtra("part", "privacy")));
     }
 
-    TextView link(String t, Runnable go) {
-        TextView v = Ui.text(this, t, 14, Ui.LIVE);
-        v.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-        v.setOnClickListener(x -> go.run());
-        return v;
+    /** You see the message and choose who gets it. */
+    void trouble() {
+        String e = "";
+        try { e = Store.read(new java.io.File(getFilesDir(), "crash.txt")); } catch (Exception ignored) { }
+        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Luma Cine: un problema")
+                .putExtra(Intent.EXTRA_TEXT, "Qué estaba haciendo y qué pasó:\n\n\n—\nLuma Cine " + BuildConfig.VERSION_NAME + " · Android " + android.os.Build.VERSION.RELEASE + " · " + android.os.Build.MODEL + (e.isEmpty() ? "" : "\n\n" + e.substring(0, Math.min(6000, e.length())))), "Contar un problema"));
     }
 
-    static final String NEWS = "• Ajustes más simples: cada opción en un renglón, y las claves con chulito o X\n"
+    /** A little picture and what to do, one per line. */
+    void tips(LinearLayout to, String title, String[][] l) {
+        LinearLayout c = Ui.card(this, to, title);
+        for (String[] x : l) {
+            LinearLayout r = new LinearLayout(this);
+            r.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+            r.addView(Ui.text(this, x[0], 20, Ui.FG));
+            LinearLayout t = new LinearLayout(this);
+            t.setOrientation(LinearLayout.VERTICAL);
+            t.setPadding(Ui.dp(this, 14), 0, 0, 0);
+            t.addView(Ui.bold(this, x[1], 15));
+            t.addView(Ui.text(this, x[2], 14, Ui.SOFT));
+            r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            c.addView(r);
+        }
+    }
+
+    void how(LinearLayout to) {
+        tips(to, "Lo básico", new String[][]{
+                {"🔎", "Busca", "Por título, persona, tema o con una foto de un póster."},
+                {"👆", "Deja hundido un póster", "Lo guardas, lo calificas, lo marcas como visto o pides que te avise. Toca otros y lo haces con varios a la vez."},
+                {"⭐", "Califica", "Con una nota sé qué recomendarte. Queda también en tu cuenta de TMDB."},
+                {"✨", "¿Qué veo hoy?", "Di cuánto tiempo tienes y qué quieres sentir, y te doy tres."}});
+        tips(to, "Para sacarle más", new String[][]{
+                {"📺", "Elige tus plataformas", "Lo que ya pagas sale primero. Están en Perfil › Mis plataformas."},
+                {"🧩", "Pon el widget", "Una recomendación nueva cada día en tu pantalla de inicio."},
+                {"📥", "Trae tu historial", "Desde Letterboxd o IMDb, en Perfil › Tus datos."}});
+        LinearLayout c = Ui.card(this, to, "La bienvenida");
+        Ui.option(this, c, "Ver la bienvenida otra vez", "Cambia tus gustos o mira tu entrada", () -> WelcomeActivity.start(this, false));
+    }
+
+    void privacy(LinearLayout to) {
+        tips(to, "Qué pasa con tus datos", new String[][]{
+                {"📱", "Se quedan en tu teléfono", "Tu diario, tus emojis, tus claves y tus opciones. No hay un servidor de Luma Cine, ni anuncios, ni medición de uso."},
+                {"☁️", "En tu cuenta de TMDB", "Tus listas, favoritos y notas."},
+                {"✨", "A la IA, solo si la conectas", "Lo que le pides, títulos de tus listas y las fotos que busques. En el plan gratis, Google puede usarlo para mejorar sus productos."}});
+        tips(to, "A quién le pregunta la app", new String[][]{
+                {"🎬", "TMDB", "Pósters, fichas y listas. Las plataformas vienen de JustWatch."},
+                {"⭐", "OMDb y FilmAffinity", "Las notas, si pones esas claves. FilmAffinity llega por RapidAPI."},
+                {"▶️", "YouTube e iTunes", "Tráilers y música."},
+                {"🍿", "Cine Colombia", "Su cartelera pública, si eliges un cine."}});
+        LinearLayout c = Ui.card(this, to, "Créditos");
+        android.widget.ImageView i = new android.widget.ImageView(this);
+        i.setImageResource(R.drawable.badge_tmdb);
+        i.setContentDescription("TMDB");
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-2, Ui.dp(this, 28));
+        il.setMargins(0, Ui.dp(this, 8), 0, Ui.dp(this, 10));
+        i.setAdjustViewBounds(true);
+        c.addView(i, il);
+        c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 14, Ui.SOFT));
+    }
+
+    static final String NEWS = "• Bienvenida nueva, con tu entrada de cine para compartir. Mírala en Perfil › Cómo se usa\n"
+            + "• IA gratis con tu cuenta de Google, en Perfil › Claves, voz y país\n"
+            + "• Invita a alguien: le mandas la app y entra con su propia cuenta\n"
+            + "• Cine Colombia en 14 ciudades, y estrenos y plataformas de cada país\n"
+            + "• Cerrar sesión y borrar todo\n"
+            + "• Ajustes más simples: cada opción en un renglón, y las claves con chulito o X\n"
             + "• Copia automática cada semana, en Perfil › Tus datos\n"
             + "• Escucha cada voz antes de elegirla\n"
             + "• Cuenta de TMDB más simple: un chulito si está conectada, una X si hay que arreglar algo\n"

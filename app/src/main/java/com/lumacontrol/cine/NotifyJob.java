@@ -56,7 +56,7 @@ public class NotifyJob extends JobService {
 
     @Override public boolean onStopJob(JobParameters p) { return true; }
 
-    /** Day of the next episode or of the premiere (Colombia first), queueing its notice; null if there's no date yet. */
+    /** Day of the next episode or of the premiere (your country first), queueing its notice; null if there's no date yet. */
     static LocalDate followed(Context c, JSONObject it) {
         try {
             if (Pick.tv(it)) {
@@ -68,7 +68,7 @@ public class NotifyJob extends JobService {
             }
             String when = Tmdb.get(c, "/movie/" + it.optInt("id")).optString("release_date");
             JSONArray res = Tmdb.get(c, "/movie/" + it.optInt("id") + "/release_dates").optJSONArray("results");
-            for (int i = 0; res != null && i < res.length(); i++) if ("CO".equals(res.getJSONObject(i).optString("iso_3166_1"))) {
+            for (int i = 0; res != null && i < res.length(); i++) if (Store.country(c).equals(res.getJSONObject(i).optString("iso_3166_1"))) {
                 JSONArray rd = res.getJSONObject(i).optJSONArray("release_dates");
                 if (rd != null && rd.length() > 0) when = rd.getJSONObject(0).optString("release_date").substring(0, 10);
             }
@@ -111,7 +111,7 @@ public class NotifyJob extends JobService {
         }
         People.check(c);
         if (!CineWidget.opt(c, "n_" + Remind.PREM, true)) return;
-        // films of your lists opening in Colombia
+        // films of your lists opening in your country
         for (JSONObject it : Store.list(c)) {
             if (Pick.tv(it)) continue;
             JSONObject d = it.optJSONObject("details");
@@ -119,11 +119,11 @@ public class NotifyJob extends JobService {
             if (rel == null) continue;
             for (int i = 0; i < rel.length(); i++) {
                 JSONObject r = rel.optJSONObject(i);
-                if (!"CO".equals(r.optString("country"))) continue;
-                try { LocalDate day = LocalDate.parse(r.optString("date")); if (!day.isAfter(soon)) Remind.queue(c, "mv" + it.optInt("id"), Remind.PREM, it, "Hoy se estrena en Colombia (" + r.optString("kind").toLowerCase() + ")", day); } catch (Exception ignored) { }
+                if (!Store.country(c).equals(r.optString("country"))) continue;
+                try { LocalDate day = LocalDate.parse(r.optString("date")); if (!day.isAfter(soon)) Remind.queue(c, "mv" + it.optInt("id"), Remind.PREM, it, "Hoy se estrena en " + SettingsActivity.countryName(c) + " (" + r.optString("kind").toLowerCase() + ")", day); } catch (Exception ignored) { }
             }
         }
-        // pending titles that just arrived on a streaming platform in Colombia (40 per run, rotating)
+        // pending titles that just arrived on a streaming platform in your country (40 per run, rotating)
         List<JSONObject> l = Store.list(c);
         int start = 0;
         try { start = Integer.parseInt(Store.s(c, "prov_off", "0")); } catch (Exception ignored) { }

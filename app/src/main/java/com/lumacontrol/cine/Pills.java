@@ -35,7 +35,7 @@ final class Pills extends HorizontalScrollView {
             case "Personas": return R.drawable.ic_person;
             case "Listas": return R.drawable.ic_list;
             case "Próximamente": return R.drawable.ic_calendar;
-            case "En Colombia": return R.drawable.ic_pin;
+            case "En Colombia": case "En cines": return R.drawable.ic_pin;
             case "Historia": return R.drawable.ic_phone;
             case "Publicación": return R.drawable.ic_image;
             default: return R.drawable.ic_grid;

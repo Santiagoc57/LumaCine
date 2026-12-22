@@ -8,7 +8,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/** OpenAI: the "what it is and why watch it" text, its voice, and the smart search over the list. */
+/** The AI (OpenAI, or Google's for free): the "what it is and why watch it" text, its voice, and the smart search over the list. */
 final class Narrator {
     static final String API = "https://api.openai.com/v1/";
 
@@ -18,15 +18,55 @@ final class Narrator {
         return k;
     }
 
+    /** The free one, best first: when one is busy or gone, the next. */
+    static final String GAPI = "https://generativelanguage.googleapis.com/v1beta/openai/";
+    static final String[] FREE = {"gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"};
+
+    /** Voices and covers are only in OpenAI. */
+    static boolean pro(Context c) { return !Store.s(c, "openai").isEmpty(); }
+
+    static boolean on(Context c) { return pro(c) || !Store.s(c, "gemini").isEmpty(); }
+
+    /** Throws if that service doesn't take the key. */
+    static void ping(String which, String key) throws Exception { Net.get((which.equals("gemini") ? GAPI : API) + "models", "Authorization", "Bearer " + key); }
+
+    /** Google says 400 for a wrong key; the others, 401. */
+    static boolean badKey(String error) { return error != null && (error.startsWith("HTTP 401") || error.startsWith("HTTP 403") || error.startsWith("HTTP 400") && error.toLowerCase().contains("api key")); }
+
+    /** The JSON inside an answer, without the ```json or the words some models put around it. */
+    static String only(String s) { int a = s.indexOf('{'), b = s.lastIndexOf('}'); return a < 0 || b < a ? s : s.substring(a, b + 1); }
+
     static String chat(Context c, String system, String user, boolean json) throws Exception {
-        JSONObject body = new JSONObject().put("model", model(c))
-                .put("messages", new JSONArray()
-                        .put(new JSONObject().put("role", "system").put("content", system))
-                        .put(new JSONObject().put("role", "user").put("content", user)));
-        if (model(c).startsWith("gpt-5") || model(c).startsWith("gpt-6")) body.put("reasoning_effort", "low");
+        return say(c, new JSONArray()
+                .put(new JSONObject().put("role", "system").put("content", system))
+                .put(new JSONObject().put("role", "user").put("content", user)), json);
+    }
+
+    /** To whichever AI is connected. */
+    private static String say(Context c, JSONArray messages, boolean json) throws Exception {
+        if (!on(c)) throw new Exception("Falta conectar una IA en Perfil → Claves, voz y país");
+        JSONObject body = new JSONObject().put("messages", messages).put("reasoning_effort", "low");
         if (json) body.put("response_format", new JSONObject().put("type", "json_object"));
-        JSONObject r = new JSONObject(Net.post(API + "chat/completions", body.toString(), "Authorization", "Bearer " + key(c)));
-        return r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();
+        if (pro(c)) return answer(API, body.put("model", model(c)), key(c), json);
+        String last = "";
+        for (String m : FREE) for (int i = 0; i < 2; i++) try {
+            return answer(GAPI, body.put("model", m), Store.s(c, "gemini"), json);
+        } catch (java.io.IOException e) {
+            last = String.valueOf(e.getMessage());
+            if (badKey(last)) throw new Exception("Google no acepta la clave. Revísala en Perfil → Claves, voz y país");
+            // some model may not know one of the extras: once more without them
+            if (i == 0 && last.startsWith("HTTP 400")) { body.remove("response_format"); body.remove("reasoning_effort"); continue; }
+            if (!last.matches("(?s)HTTP (400|404|429|5).*")) throw e;
+            break;
+        }
+        throw new Exception(last.startsWith("HTTP 429") ? "La IA gratis llegó a su límite por ahora. Prueba más tarde" : "La IA de Google no respondió. Prueba en un rato");
+    }
+
+    private static String answer(String api, JSONObject body, String key, boolean json) throws Exception {
+        JSONObject r = new JSONObject(Net.post(api + "chat/completions", body.toString(), "Authorization", "Bearer " + key));
+        String t = Tmdb.s(r.getJSONArray("choices").getJSONObject(0).optJSONObject("message"), "content").trim();
+        if (t.isEmpty()) throw new Exception("la IA no quiso responder eso");
+        return json ? only(t) : t;
     }
 
     static String model(Context c) { return "gpt-6-luna"; }
@@ -145,7 +185,7 @@ final class Narrator {
 
     /** Puts a Spanish version ("es") on English reviews, in one call. Returns true if it changed anything. */
     static boolean translate(Context c, JSONArray reviews) {
-        if (Store.s(c, "openai").isEmpty() || reviews.length() == 0) return false;
+        if (!on(c) || reviews.length() == 0) return false;
         JSONArray in = new JSONArray();
         for (int i = 0; i < Math.min(8, reviews.length()); i++) {
             JSONObject r = reviews.optJSONObject(i);
@@ -186,6 +226,7 @@ final class Narrator {
 
     /** A cinematic cover for a list, from its name (e.g. «WWII» → Second World War), cached in files/cover_<id>.png. */
     static android.graphics.Bitmap cover(Context c, String name, String id, String own) throws Exception {
+        if (!pro(c)) throw new Exception("las portadas con IA necesitan la clave de OpenAI");
         String theme = !own.isEmpty() ? own : chat(c, "Convierte el nombre de una lista de películas en una descripción visual corta (en inglés) para generar su portada. "
                 + "Interpreta abreviaturas (WWII = Segunda Guerra Mundial, MCU = Marvel, etc.). Responde solo la descripción, una frase.", name, false);
         String prompt = "Cinematic wide movie-collection cover art, dramatic lighting, rich film colors, no text, no letters, no logos, no real actors' faces: " + theme;
@@ -220,11 +261,7 @@ final class Narrator {
                         + "Incluye solo las que reconozcas con seguridad; si la imagen es de un solo título, devuelve uno solo. "
                         + "Responde solo JSON: {\"items\":[{\"title\":\"título original o en inglés\",\"year\":\"AAAA o vacío\",\"type\":\"movie|tv\"}]}. Si no hay ninguna, items vacío."))
                 .put(new JSONObject().put("type", "image_url").put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + b64)));
-        JSONObject body = new JSONObject().put("model", model(c))
-                .put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", content)))
-                .put("response_format", new JSONObject().put("type", "json_object"));
-        JSONObject r = new JSONObject(Net.post(API + "chat/completions", body.toString(), "Authorization", "Bearer " + key(c)));
-        String t = r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+        String t = say(c, new JSONArray().put(new JSONObject().put("role", "user").put("content", content)), true);
         JSONArray a = new JSONObject(t).optJSONArray("items");
         return a == null ? new JSONArray() : a;
     }

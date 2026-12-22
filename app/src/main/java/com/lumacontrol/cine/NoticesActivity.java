@@ -67,7 +67,7 @@ public class NoticesActivity extends Activity {
         section("Estrenos", Remind.PREM, "Películas de tus listas que llegan a cines o plataformas", false);
         section("Nuevos episodios", Remind.EPS, "Series de tus listas con capítulo ese día", true);
         section("Actores y directores", People.CH, "Película o serie nueva de quienes sigues", null);
-        section("Miércoles de cine", Cartelera.CH, "A las 9 y a las 12, la mejor de Cine Colombia " + Cartelera.name(this), null);
+        if (Cartelera.here(this)) section("Miércoles de cine", Cartelera.CH, Cartelera.slug(this).isEmpty() ? "Elige tu Cine Colombia y te aviso si hay una muy buena" : "A las 9 y a las 12, la mejor de Cine Colombia " + Cartelera.name(this), null);
         section("Recordatorios", Remind.MINE, "Los que pides al mantener presionado un póster", null);
     }
 
@@ -130,7 +130,7 @@ public class NoticesActivity extends Activity {
             card.addView(add);
         }
         if (ch.equals(Cartelera.CH)) {
-            TextView see = Ui.bold(this, "Ver la cartelera y los horarios ›", 14);
+            TextView see = Ui.bold(this, Cartelera.slug(this).isEmpty() ? "Elegir mi cine ›" : "Ver la cartelera y los horarios ›", 14);
             see.setTextColor(Ui.LIVE);
             see.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
             see.setOnClickListener(v -> startActivity(new android.content.Intent(this, CarteleraActivity.class)));

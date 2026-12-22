@@ -142,7 +142,7 @@ public class LibraryActivity extends Activity {
         l.add(new Opt(R.drawable.ic_heart, q, "Favoritos", "", "favoritas corazon me encantan", true, () -> startActivity(ListActivity.of(this, "Favoritos", "acct", "favorite", ""))));
         l.add(new Opt(R.drawable.ic_sparkle, q, "¿Qué veo hoy?", "Cuéntalo con tus palabras o elige tiempo y ánimo", "recomendar sugerencia esta noche ruleta que quieres ver ia trama animo", true, to(TodayActivity.class, null, null)));
 
-        l.add(new Opt(R.drawable.ic_film, a, "Cartelera", "Cine Colombia " + Cartelera.name(this), "cine colombia horarios vizcaya funciones boletas medellin", true, to(CarteleraActivity.class, null, null)));
+        if (Cartelera.here(this)) l.add(new Opt(R.drawable.ic_film, a, "Cartelera", Cartelera.slug(this).isEmpty() ? "Elige tu Cine Colombia" : "Cine Colombia " + Cartelera.name(this), "cine colombia horarios funciones boletas", true, to(CarteleraActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_calendar, a, "Calendario", "Estrenos y capítulos que vienen", "estrenos capitulos episodios fechas proximos", true, to(CalendarActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_check, a, "Diario", "", "historial vistas cuando vi", true, to(DiaryActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_play, a, "Tu " + Wrapped.year() + " en cine", "Míralo y compártelo", "resumen año wrapped compartir", true, to(YearActivity.class, null, null)));
@@ -169,21 +169,27 @@ public class LibraryActivity extends Activity {
         l.add(new Opt(R.drawable.ic_bell, p, "Aviso de estrenos", "", "notificaciones peliculas", false, to(N, null, "Estrenos")));
         l.add(new Opt(R.drawable.ic_bell, p, "Aviso de nuevos episodios", "", "notificaciones series capitulos", false, to(N, null, "Nuevos episodios")));
         l.add(new Opt(R.drawable.ic_bell, p, "Actores y directores que sigo", "", "notificaciones seguir personas", false, to(N, null, "Actores y directores")));
-        l.add(new Opt(R.drawable.ic_bell, p, "Miércoles de cine", "", "notificaciones vizcaya cine colombia", false, to(N, null, "Miércoles de cine")));
+        if (Cartelera.here(this)) l.add(new Opt(R.drawable.ic_bell, p, "Miércoles de cine", "", "notificaciones cine colombia", false, to(N, null, "Miércoles de cine")));
 
         boolean on = Tmdb.connected(this), bad = !Store.s(this, "tmdb_bad").isEmpty() || !Store.s(this, "v4_bad").isEmpty();
-        l.add(new Opt(R.drawable.ic_person, c, "Cuenta de TMDB", !on ? "✕ Sin conectar" : bad ? "✕ Hay que volver a conectar" : V4.on(this) ? "✓ Todo conectado" : "✓ Conectada · faltan las series", "conectar sesion usuario cinematics", true, to(S, "account", null)));
+        l.add(new Opt(R.drawable.ic_person, c, "Cuenta de TMDB", !on ? "✕ Sin conectar" : bad ? "✕ Hay que volver a conectar" : V4.on(this) ? "✓ Todo conectado" : "✓ Conectada · faltan las series", "conectar sesion usuario", true, to(S, "account", null)));
         l.add(new Opt(R.drawable.ic_person, c, "Sincronizar", "", "actualizar traer lista", false, to(S, "account", "Sincronizar")));
         l.add(new Opt(R.drawable.ic_person, c, "Series en tus listas", "", "conectar token v4", false, to(S, "account", "Series en tus listas")));
-        l.add(new Opt(R.drawable.ic_key, c, "Claves, voz y país", (Store.s(this, "omdb_bad") + Store.s(this, "openai_bad") + Store.s(this, "rapid_bad")).isEmpty() ? "Notas, inteligencia artificial y narración" : "✕ Hay una clave por revisar", "api ajustes", true, to(S, "keys", null)));
+        l.add(new Opt(R.drawable.ic_key, c, "Claves, voz y país", (Store.s(this, "omdb_bad") + Store.s(this, "openai_bad") + Store.s(this, "gemini_bad") + Store.s(this, "rapid_bad")).isEmpty() ? "Notas, inteligencia artificial y narración" : "✕ Hay una clave por revisar", "api ajustes", true, to(S, "keys", null)));
         l.add(new Opt(R.drawable.ic_key, c, "Voz de la narración", "", "audio coral marin leer sinopsis modelo", false, to(S, "keys", "Voz")));
-        l.add(new Opt(R.drawable.ic_key, c, "Clave de OpenAI", "", "api ia inteligencia artificial gpt", false, to(S, "keys", "Inteligencia artificial")));
+        l.add(new Opt(R.drawable.ic_key, c, "IA gratis de Google", "", "api clave inteligencia artificial gemini", false, to(S, "keys", "IA gratis")));
+        l.add(new Opt(R.drawable.ic_key, c, "Clave de OpenAI", "", "api ia inteligencia artificial gpt pro", false, to(S, "keys", "IA pro")));
+        if (on) l.add(new Opt(R.drawable.ic_person, c, "Cerrar sesión", "", "salir desconectar cambiar cuenta", false, to(S, "account", "Cerrar sesión")));
+        l.add(new Opt(R.drawable.ic_trash, c, "Borrar todo de este teléfono", "", "eliminar datos cero reiniciar", false, to(W, "data", "Borrar todo")));
         l.add(new Opt(R.drawable.ic_key, c, "Claves de las notas", "", "api omdb imdb rotten metascore filmaffinity rapidapi", false, to(S, "keys", "Notas de IMDb")));
         l.add(new Opt(R.drawable.ic_key, c, "País", "", "region colombia plataformas", false, to(S, "keys", "País")));
         l.add(new Opt(R.drawable.ic_cloud, c, "Tus datos", !Store.s(this, "auto_err").isEmpty() ? "✕ La copia automática falló" : Store.s(this, "auto_dir").isEmpty() ? "Copia de seguridad e importar" : "✓ Copia automática cada semana", "copia de seguridad backup exportar guardar restaurar", true, to(W, "data", null)));
         l.add(new Opt(R.drawable.ic_refresh, c, "Importar historial", "Desde Letterboxd o IMDb", "traer csv", false, to(ImportActivity.class, null, null)));
 
-        l.add(new Opt(R.drawable.ic_help, y, "Novedades y acerca de", "Versión " + BuildConfig.VERSION_NAME, "ayuda error soporte cambios", true, to(W, "help", null)));
+        l.add(new Opt(R.drawable.ic_share, y, "Invitar a alguien", "Mándale la app y entra con su cuenta", "compartir apk amigo familia", true, () -> Invite.ask(this)));
+        l.add(new Opt(R.drawable.ic_sparkle, y, "Cómo se usa", "Trucos y la bienvenida", "tutorial guia onboarding inicio generos favoritos", true, to(W, "how", null)));
+        l.add(new Opt(R.drawable.ic_key, y, "Privacidad y créditos", "Qué se queda en tu teléfono", "datos tmdb justwatch", true, to(W, "privacy", null)));
+        l.add(new Opt(R.drawable.ic_help, y, "Novedades y acerca de", "Versión " + BuildConfig.VERSION_NAME, "ayuda error problema soporte cambios", true, to(W, "help", null)));
         return l;
     }
 

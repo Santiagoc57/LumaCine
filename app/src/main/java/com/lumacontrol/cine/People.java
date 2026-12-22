@@ -81,11 +81,11 @@ final class People {
         note(c, p.optInt("id"), next, told);
     }
 
-    /** The day it opens in Colombia, or the first one anywhere. */
+    /** The day it opens in your country, or the first one anywhere. */
     private static LocalDate here(Context c, int id, LocalDate first) {
         try {
             JSONArray r = Tmdb.get(c, "/movie/" + id + "/release_dates").getJSONArray("results");
-            for (int i = 0; i < r.length(); i++) if ("CO".equals(r.getJSONObject(i).optString("iso_3166_1")))
+            for (int i = 0; i < r.length(); i++) if (Store.country(c).equals(r.getJSONObject(i).optString("iso_3166_1")))
                 return LocalDate.parse(r.getJSONObject(i).getJSONArray("release_dates").getJSONObject(0).getString("release_date").substring(0, 10));
         } catch (Exception ignored) { }
         return first;

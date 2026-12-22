@@ -100,7 +100,7 @@ final class Lists {
 
     static void delete(Activity a, String id, String name, Runnable done) {
         Ui.dialog(a, "¿Eliminar «" + name + "»?")
-                .setMessage(Smart.is(id) ? "Se borra de esta app. Las películas y series siguen en tus otras listas." : "Se borra también de TMDB y Cinematics, y no se puede deshacer. Tus calificaciones no cambian.")
+                .setMessage(Smart.is(id) ? "Se borra de esta app. Las películas y series siguen en tus otras listas." : "Se borra también de tu cuenta de TMDB, y no se puede deshacer. Tus calificaciones no cambian.")
                 .setPositiveButton("Seguir", (d, w) -> sure(a, id, name, done))
                 .setNegativeButton("Cancelar", null).show();
     }
@@ -335,7 +335,7 @@ final class Lists {
         n.setHint("Nombre (ej: Navidad, Harry Potter)");
         d.setHint("Descripción (opcional)");
         for (android.widget.EditText e : new android.widget.EditText[]{n, d}) { e.setTextColor(Ui.FG); e.setHintTextColor(Ui.DIM); f.addView(e); }
-        boolean ai = !Store.s(a, "openai").isEmpty();
+        boolean ai = Narrator.on(a), art = Narrator.pro(a);
         android.widget.CheckBox smart = box(a, f, "✨ Inteligente: que la IA la llene", false);
         LinearLayout kinds = new LinearLayout(a);
         android.widget.CheckBox mv = box(a, kinds, "Películas", true), tv = box(a, kinds, "Series", false);
@@ -363,8 +363,9 @@ final class Lists {
         TextView tip = Ui.text(a, "Escribe un tema (Segunda Guerra Mundial, viajes en el tiempo) o una persona (Leonardo DiCaprio): la IA busca todo lo que encaje.", 12, Ui.SOFT);
         tip.setVisibility(View.GONE);
         f.addView(tip);
-        android.widget.CheckBox cov = box(a, f, "✨ Crear portada con IA", ai);
-        if (!ai) { smart.setEnabled(false); cov.setEnabled(false); smart.setText("✨ Inteligente (pon tu clave de OpenAI en Perfil → Cuenta y claves)"); }
+        android.widget.CheckBox cov = box(a, f, "✨ Crear portada con IA", art);
+        if (!ai) { smart.setEnabled(false); smart.setText("✨ Inteligente (conecta una IA en Perfil → Claves, voz y país)"); }
+        if (!art) cov.setVisibility(View.GONE);
         smart.setOnCheckedChangeListener((x, on) -> {
             kinds.setVisibility(on ? View.VISIBLE : View.GONE);
             tip.setVisibility(on ? View.VISIBLE : View.GONE);

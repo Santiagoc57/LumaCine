@@ -34,6 +34,9 @@ final class Logos {
         } catch (Exception ignored) { }
     }
 
+    /** Another country: other platforms. */
+    static synchronized void reset(Context c) { MAP.clear(); file(c).delete(); }
+
     private static synchronized void save(Context c) { try { Store.write(file(c), new JSONObject(MAP).toString()); } catch (Exception ignored) { } }
 
     private static boolean fresh(JSONObject x) { return System.currentTimeMillis() - x.optLong("t") < 3 * 86400_000L; }
@@ -50,7 +53,7 @@ final class Logos {
             for (JSONObject it : l) { JSONObject x = MAP.get(Store.key(it)); if (x == null || !fresh(x)) miss.add(it); }
             if (miss.isEmpty()) { H.post(done); return; }
             AtomicInteger left = new AtomicInteger(miss.size());
-            String region = Store.s(c, "country", "CO").toUpperCase(java.util.Locale.ROOT);
+            String region = Store.country(c);
             for (JSONObject it : miss) POOL.submit(() -> {
                 try {
                     JSONObject r = Tmdb.get(c, "/" + it.optString("type") + "/" + it.optInt("id") + "/watch/providers").optJSONObject("results"), cc = r == null ? null : r.optJSONObject(region);

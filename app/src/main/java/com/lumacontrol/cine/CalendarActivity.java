@@ -17,7 +17,7 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Agenda of the next 90 days: films from your lists opening in Colombia, next episodes of your series, and your reminders. */
+/** Agenda of the next 90 days: films from your lists opening in your country, next episodes of your series, and your reminders. */
 public class CalendarActivity extends Activity {
     static final String[] DOW = {"lun", "mar", "mié", "jue", "vie", "sáb", "dom"};
     final ExecutorService work = Executors.newSingleThreadExecutor(), imgs = Executors.newFixedThreadPool(3);
@@ -72,7 +72,7 @@ public class CalendarActivity extends Activity {
                 String d = "", kind = "Estreno";
                 for (int i = 0; rel != null && i < rel.length(); i++) {
                     JSONObject r = rel.optJSONObject(i);
-                    if ("CO".equals(r.optString("country")) && in(r.optString("date"), today, end)) { d = r.optString("date"); kind = "Estreno en Colombia · " + r.optString("kind").toLowerCase(); break; }
+                    if (Store.country(this).equals(r.optString("country")) && in(r.optString("date"), today, end)) { d = r.optString("date"); kind = "Estreno en " + SettingsActivity.countryName(this) + " · " + r.optString("kind").toLowerCase(); break; }
                 }
                 if (d.isEmpty() && it.optString("year").compareTo(String.valueOf(today.getYear())) >= 0) {
                     try { d = Tmdb.get(this, "/movie/" + it.optInt("id")).optString("release_date"); kind = "Estreno"; } catch (Exception ignored) { }

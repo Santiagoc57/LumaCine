@@ -46,25 +46,38 @@ final class Plat {
         return out;
     }
 
+    /** What there is in your country, the most used first, with TMDB's numbers. */
+    static Map<String, Set<Integer>> load(Context c) throws Exception {
+        String region = Store.country(c);
+        Map<String, Set<Integer>> ids = new LinkedHashMap<>();
+        List<Object[]> all = new ArrayList<>();
+        for (String t : new String[]{"movie", "tv"}) {
+            JSONArray r = Tmdb.get(c, "/watch/providers/" + t + "?watch_region=" + region).getJSONArray("results");
+            for (int i = 0; i < r.length(); i++) {
+                JSONObject x = r.getJSONObject(i), pr = x.optJSONObject("display_priorities");
+                String n = x.optString("provider_name");
+                // shops to rent or buy aren't a subscription
+                if (n.matches("(?i).*(channel|google play|apple tv store|amazon video|rakuten|microsoft).*")) continue;
+                all.add(new Object[]{pr == null ? x.optInt("display_priority", 999) : pr.optInt(region, 999), clean(n), x.optInt("provider_id")});
+            }
+        }
+        all.sort((x, y) -> (Integer) x[0] - (Integer) y[0]);
+        for (Object[] x : all) ids.computeIfAbsent((String) x[1], k -> new LinkedHashSet<>()).add((Integer) x[2]);
+        return ids;
+    }
+
+    static void save(Context c, Set<String> chosen, Map<String, Set<Integer>> ids) {
+        List<String> num = new ArrayList<>();
+        for (String n : chosen) if (ids.containsKey(n)) for (int id : ids.get(n)) num.add(String.valueOf(id));
+        Store.put(c, "my_plat", String.join("|", chosen));
+        Store.put(c, "my_plat_ids", String.join("|", num));
+        Store.put(c, "home_built", "");
+    }
+
     static void choose(Activity a, Runnable done) {
         new Thread(() -> {
-            String region = Store.s(a, "country", "CO").toUpperCase(java.util.Locale.ROOT);
-            Map<String, Set<Integer>> ids = new LinkedHashMap<>();
-            List<Object[]> all = new ArrayList<>();
-            try {
-                for (String t : new String[]{"movie", "tv"}) {
-                    JSONArray r = Tmdb.get(a, "/watch/providers/" + t + "?watch_region=" + region).getJSONArray("results");
-                    for (int i = 0; i < r.length(); i++) {
-                        JSONObject x = r.getJSONObject(i), pr = x.optJSONObject("display_priorities");
-                        String n = x.optString("provider_name");
-                        // shops to rent or buy aren't a subscription
-                        if (n.matches("(?i).*(channel|google play|apple tv store|amazon video|rakuten|microsoft).*")) continue;
-                        all.add(new Object[]{pr == null ? x.optInt("display_priority", 999) : pr.optInt(region, 999), clean(n), x.optInt("provider_id")});
-                    }
-                }
-            } catch (Exception e) { a.runOnUiThread(() -> Remind.toast(a, "No se pudo leer las plataformas: " + e.getMessage())); return; }
-            all.sort((x, y) -> (Integer) x[0] - (Integer) y[0]);
-            for (Object[] x : all) ids.computeIfAbsent((String) x[1], k -> new LinkedHashSet<>()).add((Integer) x[2]);
+            Map<String, Set<Integer>> ids;
+            try { ids = load(a); } catch (Exception e) { a.runOnUiThread(() -> Remind.toast(a, "No se pudo leer las plataformas. Revisa tu internet")); return; }
             a.runOnUiThread(() -> {
                 if (a.isDestroyed()) return;
                 Set<String> now = mine(a);
@@ -74,11 +87,9 @@ final class Plat {
                 for (int i = 0; i < on.length; i++) on[i] = now.contains(names.get(i));
                 Ui.dialog(a, "¿Cuáles tienes?").setMultiChoiceItems(names.toArray(new String[0]), on, (d, w, c) -> on[w] = c)
                         .setPositiveButton("Guardar", (d, w) -> {
-                            List<String> sel = new ArrayList<>(), num = new ArrayList<>();
-                            for (int i = 0; i < on.length; i++) if (on[i]) { sel.add(names.get(i)); if (ids.containsKey(names.get(i))) for (int id : ids.get(names.get(i))) num.add(String.valueOf(id)); }
-                            Store.put(a, "my_plat", String.join("|", sel));
-                            Store.put(a, "my_plat_ids", String.join("|", num));
-                            Store.put(a, "home_built", "");
+                            Set<String> sel = new LinkedHashSet<>();
+                            for (int i = 0; i < on.length; i++) if (on[i]) sel.add(names.get(i));
+                            save(a, sel, ids);
                             done.run();
                         }).setNegativeButton("Cancelar", null).show();
             });

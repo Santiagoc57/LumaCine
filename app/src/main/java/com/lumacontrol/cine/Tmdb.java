@@ -240,12 +240,12 @@ final class Tmdb {
     /** Runtime, director, cast, IMDb id and where to watch it, fetched once per title. */
     static void details(Context c, JSONObject it) throws Exception {
         JSONObject have = it.optJSONObject("details");
-        if (have != null && have.optInt("v") >= 7) return;
+        if (have != null && have.optInt("v") >= 7 && have.optString("cc", "CO").equals(Store.country(c))) return;
         String type = it.getString("type");
         boolean movie = type.equals("movie");
         JSONObject d = get(c, "/" + type + "/" + it.getInt("id") + "?append_to_response=credits,watch/providers,external_ids,videos,release_dates,recommendations&include_video_language=es,en,null");
         JSONObject out = new JSONObject();
-        out.put("v", 7);
+        out.put("v", 7).put("cc", Store.country(c));
         int rt = movie ? d.optInt("runtime", 0) : 0;
         if (!movie) { JSONArray e = d.optJSONArray("episode_run_time"); if (e != null && e.length() > 0) rt = e.optInt(0); }
         out.put("runtime", rt);
@@ -315,7 +315,7 @@ final class Tmdb {
         JSONArray rel = new JSONArray();
         JSONObject rd = d.optJSONObject("release_dates");
         JSONArray rr = rd == null ? null : rd.optJSONArray("results");
-        if (rr != null) for (String cc : new String[]{"CO", "US", "ES", "MX"}) for (int i = 0; i < rr.length(); i++) {
+        if (rr != null) for (String cc : new LinkedHashSet<>(Arrays.asList(Store.country(c), "CO", "US", "ES", "MX"))) for (int i = 0; i < rr.length(); i++) {
             JSONObject x = rr.getJSONObject(i);
             if (!cc.equals(x.optString("iso_3166_1"))) continue;
             JSONArray l = x.optJSONArray("release_dates");
@@ -353,7 +353,7 @@ final class Tmdb {
         JSONArray prov = new JSONArray();
         JSONObject wp = d.optJSONObject("watch/providers");
         JSONObject res = wp == null ? null : wp.optJSONObject("results");
-        JSONObject cc = res == null ? null : res.optJSONObject(Store.s(c, "country", "CO").toUpperCase(Locale.ROOT));
+        JSONObject cc = res == null ? null : res.optJSONObject(Store.country(c));
         if (cc != null) { addProv(prov, cc.optJSONArray("flatrate"), "incluida"); }
         out.put("providers", prov);
         out.put("provLink", cc == null ? "" : s(cc, "link"));
@@ -420,6 +420,7 @@ final class Tmdb {
             if (!Ui.SEEN.contains(e.optString("key")) || e.optString("poster").isEmpty() || !had.add(e.optString("key"))) continue;
             out.add(new JSONObject().put("type", e.optString("type")).put("id", e.optInt("id")).put("title", e.optString("title")).put("year", e.optString("year")).put("poster", e.optString("poster")).put("backdrop", e.optString("backdrop")).put("genres", e.optJSONArray("genres")));
         } catch (Exception ignored) { }
+        for (JSONObject x : Smart.saved(beforeFile(c))) if (Ui.SEEN.contains(Store.key(x)) && had.add(Store.key(x))) out.add(x);
         out.addAll(rated);
         if (quick) return out;
         java.io.File f = new java.io.File(c.getFilesDir(), "watched.json");
@@ -433,6 +434,21 @@ final class Tmdb {
         } catch (Exception ignored) { }
         for (JSONObject x : lists) if (Ui.seen(x) && had.add(Store.key(x))) out.add(x);
         return out;
+    }
+
+    private static java.io.File beforeFile(Context c) { return new java.io.File(c.getFilesDir(), "before.json"); }
+
+    /** Seen before you had this app: marked as seen, but not in your diary, where they'd all be from today. */
+    static synchronized void before(Context c, List<JSONObject> l) {
+        Map<String, JSONObject> all = new LinkedHashMap<>();
+        for (JSONObject x : l) all.put(Store.key(x), x);
+        for (JSONObject x : Smart.saved(beforeFile(c))) all.putIfAbsent(Store.key(x), x);
+        Store.write(beforeFile(c), new JSONArray(all.values()).toString());
+        Set<String> s = seen(c);
+        s.remove("");
+        for (JSONObject x : l) { s.add(Store.key(x)); Ui.SEEN.add(Store.key(x)); }
+        Store.put(c, "seen", String.join(",", s));
+        Store.put(c, "cache_seen", String.join(",", Ui.SEEN));
     }
 
     /** It turns out you hadn't seen it: out of your «vistas» list and of what's remembered as seen. */
@@ -669,7 +685,7 @@ final class Tmdb {
         } catch (Exception e) { return null; }
     }
 
-    private static java.io.File recFile(Context c) { return new java.io.File(c.getFilesDir(), "recommended2.json"); }
+    static java.io.File recFile(Context c) { return new java.io.File(c.getFilesDir(), "recommended2.json"); }
 
     /** «Recomendados para ti»: what resembles what you scored high or watched. Made twice a day; what you've seen or turned down since is left out at once. */
     static List<JSONObject> recommended(Context c) {
@@ -685,6 +701,9 @@ final class Tmdb {
 
     /** How much one of your titles counts: a 10 is 1, a 7 is a quarter; seen and not scored, a little. */
     static double pull(double mine) { return mine <= 0 ? 0.2 : Math.max(0, (mine - 6) / 4); }
+
+    /** Genres that have the same number in films and in series. */
+    private static final List<Integer> TV = Arrays.asList(16, 35, 80, 99, 18, 10751, 9648, 37);
 
     private static synchronized List<JSONObject> recommend(Context c) {
         List<JSONObject> rated = new ArrayList<>(rated(c));
@@ -711,6 +730,12 @@ final class Tmdb {
         for (JSONObject r : seeds) fs.add(PAGES.submit(() -> section(c, "rec_" + Store.key(r).replace(':', '_'), "/" + r.optString("type") + "/" + r.optInt("id") + "/recommendations", r.optString("type"))));
         for (int i = 0; i < seeds.size(); i++) try { add(fs.get(i).get(), pull(seeds.get(i).optDouble("mine", 0)), seeds.get(i).optString("title"), found, pts, best); } catch (Exception ignored) { }
         themes(c, seeds, found, pts, best);
+        // just arrived: the best of the genres you said, until your own scores say more
+        if (scored.size() < 40) for (String g : Store.s(c, "fav_genres").split(",")) if (!g.isEmpty()) {
+            String q = "?with_genres=" + g + "&sort_by=popularity.desc&vote_average.gte=7&vote_count.gte=";
+            add(section(c, "fav_m" + g, "/discover/movie" + q + 1500, "movie"), 0.5, "", found, pts, best);
+            if (TV.contains(Integer.parseInt(g))) add(section(c, "fav_t" + g, "/discover/tv" + q + 500, "tv"), 0.4, "", found, pts, best);
+        }
         Taste taste = Taste.of(c);
         for (String k : pts.keySet()) pts.put(k, pts.get(k) + taste.fit(found.get(k)) * 0.25 + (found.get(k).optDouble("tmdbVote", 0) - 6.5) * 0.12);
         List<JSONObject> out = new ArrayList<>(found.values());
@@ -890,7 +915,7 @@ final class Tmdb {
         List<String> out = new ArrayList<>();
         try {
             JSONObject r = get(c, "/" + it.optString("type") + "/" + it.optInt("id") + "/watch/providers").optJSONObject("results");
-            JSONObject cc = r == null ? null : r.optJSONObject(Store.s(c, "country", "CO").toUpperCase(Locale.ROOT));
+            JSONObject cc = r == null ? null : r.optJSONObject(Store.country(c));
             JSONArray f = cc == null ? null : cc.optJSONArray("flatrate");
             if (f != null) for (int i = 0; i < f.length(); i++) { String n = f.getJSONObject(i).optString("provider_name"); if (!n.toLowerCase().contains("channel")) out.add(n); }
         } catch (Exception ignored) { }

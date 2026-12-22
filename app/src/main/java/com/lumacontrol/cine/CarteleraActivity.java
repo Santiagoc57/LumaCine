@@ -39,15 +39,22 @@ public class CarteleraActivity extends Activity {
 
     void load() {
         body.removeAllViews();
+        if (Cartelera.slug(this).isEmpty()) {
+            TextView t = Ui.text(this, "Elige tu Cine Colombia y aquí verás lo que hay, con sus notas.", 15, Ui.SOFT), b = Ui.bold(this, "Elegir mi cine", 14);
+            t.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 16));
+            body.addView(t);
+            b.setTextColor(0xFF052E16);
+            b.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 22)));
+            b.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 12));
+            b.setOnClickListener(v -> Cartelera.choose(this, this::load));
+            body.addView(b, new LinearLayout.LayoutParams(-2, -2));
+            return;
+        }
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 4));
         TextView cine = Ui.bold(this, "Cine Colombia " + Cartelera.name(this) + "  ▾", 16);
-        cine.setOnClickListener(v -> {
-            String[] n = new String[Cartelera.CINES.length];
-            for (int i = 0; i < n.length; i++) n[i] = Cartelera.CINES[i][1];
-            Ui.dialog(this, "¿Cuál cine?").setItems(n, (d, w) -> { Store.put(this, "cine", Cartelera.CINES[w][0]); load(); }).show();
-        });
+        cine.setOnClickListener(v -> Cartelera.choose(this, this::load));
         top.addView(cine, new LinearLayout.LayoutParams(0, -2, 1));
         TextView hours = Ui.bold(this, "Ver horarios", 14);
         hours.setTextColor(0xFF052E16);

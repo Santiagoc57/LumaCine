@@ -24,7 +24,7 @@ final class Net {
 
     static byte[] once(String method, String url, String body, String... headers) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        boolean slow = url.contains("openai.com");
+        boolean slow = url.contains("openai.com") || url.contains("generativelanguage");
         c.setConnectTimeout(10000);
         c.setReadTimeout(slow ? 120000 : 20000);
         c.setRequestMethod(method);
