@@ -3,7 +3,7 @@ android {
     buildFeatures { buildConfig true }
     namespace 'com.lumacontrol.cine'
     compileSdk 34
-    defaultConfig { applicationId 'com.lumacontrol.cine'; minSdk 26; targetSdk 34; versionCode 16; versionName '3.0' }
+    defaultConfig { applicationId 'com.lumacontrol.cine'; minSdk 26; targetSdk 34; versionCode 17; versionName '3.0.1' }
     signingConfigs {
         luma {
             // Fixed key from GitHub secrets (see workflow); falls back to the default debug key locally.

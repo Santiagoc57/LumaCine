@@ -202,7 +202,7 @@ public abstract class Welcome extends Activity {
         TextView w = text(what, 16, SOFT);
         w.setPadding(0, dp(8), 0, dp(18));
         in.addView(w);
-        if (scroll) { ScrollView sv = new ScrollView(this); sv.setVerticalScrollBarEnabled(false); sv.addView(in); out[0] = sv; } else out[0] = in;
+        if (scroll) { ScrollView sv = new ScrollView(this); sv.setVerticalScrollBarEnabled(false); sv.addView(in); sv.setVerticalFadingEdgeEnabled(true); sv.setFadingEdgeLength(dp(28)); FrameLayout keep = new FrameLayout(this); keep.addView(sv, new FrameLayout.LayoutParams(-1, -1)); out[0] = keep; } else out[0] = in;
         return in;
     }
 
