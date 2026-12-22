@@ -105,6 +105,7 @@ public class WidgetSettingsActivity extends Activity {
     void about(LinearLayout to) {
         LinearLayout box = Ui.card(this, to, "Luma Cine " + BuildConfig.VERSION_NAME);
         Ui.option(this, box, "Novedades de esta versión", "", () -> news(this));
+        Ui.option(this, box, "Buscar versión nueva", "Tienes la " + BuildConfig.VERSION_NAME, () -> Update.now(this));
         Ui.option(this, box, "Contar un problema", new java.io.File(getFilesDir(), "crash.txt").exists() ? "Va con el último error que hubo" : "", this::trouble);
         Ui.option(this, box, "Privacidad y créditos", "", () -> startActivity(new Intent(this, WidgetSettingsActivity.class).putExtra("part", "privacy")));
     }
@@ -169,7 +170,8 @@ public class WidgetSettingsActivity extends Activity {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• Bienvenida nueva, con tu entrada de cine para compartir. Mírala en Perfil › Cómo se usa\n"
+    static final String NEWS = "• Te aviso cuando salga una versión nueva, con el botón para bajarla\n"
+            + "• Bienvenida nueva, con tu entrada de cine para compartir. Mírala en Perfil › Cómo se usa\n"
             + "• IA gratis con tu cuenta de Google, en Perfil › Claves, voz y país\n"
             + "• Invita a alguien: le mandas la app y entra con su propia cuenta\n"
             + "• Cine Colombia en 14 ciudades, y estrenos y plataformas de cada país\n"

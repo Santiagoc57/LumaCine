@@ -43,7 +43,7 @@ public class HomeActivity extends Activity {
         if (!BuildConfig.VERSION_NAME.equals(Store.s(this, "news_seen"))) {
             Store.put(this, "news_seen", BuildConfig.VERSION_NAME);
             new Handler(Looper.getMainLooper()).postDelayed(() -> { if (!isFinishing()) WidgetSettingsActivity.news(this); }, 1500);
-        }
+        } else new Handler(Looper.getMainLooper()).postDelayed(() -> Update.auto(this), 1500);
         Ui.pullToRefresh(this, sv, () -> {
             if (App.online(this)) {
                 java.io.File[] fs = getCacheDir().listFiles();
