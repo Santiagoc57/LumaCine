@@ -163,6 +163,20 @@ public class ParseTest {
         assertEquals("Harry Potter", Pop.saga("Harry Potter - Colección"));
     }
 
+    @Test public void yearInNumbers() throws Exception {
+        java.util.List<org.json.JSONObject> seen = new java.util.ArrayList<>(), rated = new java.util.ArrayList<>();
+        seen.add(new org.json.JSONObject().put("key", "movie:1").put("type", "movie").put("date", "2026-03-02").put("runtime", 120).put("score", 7).put("director", "A, B"));
+        seen.add(new org.json.JSONObject().put("key", "tv:2").put("type", "tv").put("date", "2025-03-02"));
+        rated.add(new org.json.JSONObject().put("key", "movie:3").put("type", "movie").put("date", "2026-05-02").put("score", 9));
+        DiaryActivity.Stats s = DiaryActivity.compute(new java.util.ArrayList<>(seen), rated, 2026, false);
+        assertEquals(2, s.all);
+        assertEquals(120, s.minutes);
+        assertEquals(1, s.months[2]);
+        assertEquals("movie:3", s.best.get(0).optString("key"));
+        assertEquals(3, DiaryActivity.compute(new java.util.ArrayList<>(seen), rated, 2026, true).all);
+        assertEquals("1 película y 2 series", YearActivity.count(1, 2));
+    }
+
     @Test public void listsWorthShowing() throws Exception {
         java.util.List<org.json.JSONObject> l = new java.util.ArrayList<>();
         for (String[] x : new String[][]{{"1", "Movies I watched", "300"}, {"2", "Best of the 90s", "90"}, {"3", "Best of the 90s!", "50"}, {"4", "Oscar winners", "3"}, {"5", "Christmas", "40"}})

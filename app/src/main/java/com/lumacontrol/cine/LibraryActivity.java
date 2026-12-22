@@ -145,7 +145,8 @@ public class LibraryActivity extends Activity {
         l.add(new Opt(R.drawable.ic_film, a, "Cartelera", "Cine Colombia " + Cartelera.name(this), "cine colombia horarios vizcaya funciones boletas medellin", true, to(CarteleraActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_calendar, a, "Calendario", "Estrenos y capítulos que vienen", "estrenos capitulos episodios fechas proximos", true, to(CalendarActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_check, a, "Diario", "", "historial vistas cuando vi", true, to(DiaryActivity.class, null, null)));
-        l.add(new Opt(R.drawable.ic_library, a, "Estadísticas y resumen del año", "", "graficas horas promedio total generos", true, () -> startActivity(new Intent(this, DiaryActivity.class).putExtra("stats", true))));
+        l.add(new Opt(R.drawable.ic_play, a, "Tu " + Wrapped.year() + " en cine", "Míralo y compártelo", "resumen año wrapped compartir", true, to(YearActivity.class, null, null)));
+        l.add(new Opt(R.drawable.ic_library, a, "Estadísticas", "", "graficas horas promedio total generos", true, () -> startActivity(new Intent(this, DiaryActivity.class).putExtra("stats", true))));
 
         java.util.Set<String> plat = Plat.mine(this);
         l.add(new Opt(R.drawable.ic_home, p, "Personalizar el inicio", "Secciones, tamaño y barra de abajo", "filas orden ocultar", true, to(H, null, null)));

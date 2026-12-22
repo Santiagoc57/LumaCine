@@ -56,11 +56,17 @@ public class DiaryActivity extends Activity {
     }
 
     void loadRated(List<JSONObject> l, boolean ask) {
+        List<JSONObject> out = dated(this, l, ask);
+        h.post(() -> { if (isDestroyed()) return; rated = out; if (stats) draw(); });
+    }
+
+    /** Your scores with the day you gave them, when it's known. */
+    static List<JSONObject> dated(android.content.Context c, List<JSONObject> l, boolean ask) {
         JSONObject at;
-        try { at = ask ? V4.ratedDates(this) : new JSONObject(Store.read(new java.io.File(getFilesDir(), "rated_at.json"))); } catch (Exception e) { at = new JSONObject(); }
+        try { at = ask ? V4.ratedDates(c) : new JSONObject(Store.read(new java.io.File(c.getFilesDir(), "rated_at.json"))); } catch (Exception e) { at = new JSONObject(); }
         List<JSONObject> out = new ArrayList<>();
         for (JSONObject x : l) try { out.add(new JSONObject(x.toString()).put("key", Store.key(x)).put("score", x.optDouble("mine", 0)).put("date", at.optString(Store.key(x)))); } catch (Exception ignored) { }
-        h.post(() -> { if (isDestroyed()) return; rated = out; if (stats) draw(); });
+        return out;
     }
 
     @Override protected void onDestroy() { imgs.shutdownNow(); super.onDestroy(); }
@@ -84,9 +90,10 @@ public class DiaryActivity extends Activity {
         seg.addView(t);
     }
 
-    List<JSONObject> entries() {
+    List<JSONObject> entries() { return entries(Store.diary(this)); }
+
+    static List<JSONObject> entries(JSONArray a) {
         List<JSONObject> l = new ArrayList<>();
-        JSONArray a = Store.diary(this);
         for (int i = 0; i < a.length(); i++) l.add(a.optJSONObject(i));
         l.sort((x, y) -> y.optString("date").compareTo(x.optString("date")));
         return l;
@@ -154,10 +161,11 @@ public class DiaryActivity extends Activity {
         List<JSONObject> best = new ArrayList<>();
     }
 
-    Stats compute() {
+    Stats compute() { return compute(entries(), rated, year, total); }
+
+    /** The diary knows more (length, director, mood); your TMDB scores complete it. */
+    static Stats compute(List<JSONObject> l, List<JSONObject> rated, int year, boolean total) {
         Stats s = new Stats();
-        // the diary knows more (length, director, mood); your TMDB scores complete it
-        List<JSONObject> l = entries();
         Set<String> have = new HashSet<>();
         for (Iterator<JSONObject> i = l.iterator(); i.hasNext(); ) { JSONObject e = i.next(); if (!have.add(e.optString("key")) && total) i.remove(); }
         for (JSONObject x : rated) if (have.add(x.optString("key"))) l.add(x);
@@ -230,6 +238,29 @@ public class DiaryActivity extends Activity {
         int all = movies + series;
         if (all == 0) { empty(total ? "Aún no hay nada visto ni calificado." : "Nada marcado como visto en " + year + "."); return; }
 
+        if (!total) {
+            LinearLayout w = new LinearLayout(this);
+            w.setGravity(Gravity.CENTER_VERTICAL);
+            android.graphics.drawable.GradientDrawable wg = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFFCA8A04, 0xFF15803D, 0xFF0F766E});
+            wg.setCornerRadius(Ui.dp(this, 22));
+            w.setBackground(wg);
+            int q = Ui.dp(this, 18);
+            w.setPadding(q, q, q, q);
+            LinearLayout t = new LinearLayout(this);
+            t.setOrientation(LinearLayout.VERTICAL);
+            t.addView(Ui.bold(this, "Tu " + year + " en cine", 21));
+            t.addView(Ui.text(this, "Míralo y compártelo", 14, 0xE6FFFFFF));
+            w.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            ImageView pl = new ImageView(this);
+            pl.setImageResource(R.drawable.ic_play);
+            pl.setColorFilter(0xFFFFFFFF);
+            w.addView(pl, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+            w.setOnClickListener(v -> startActivity(new android.content.Intent(this, YearActivity.class).putExtra("year", year)));
+            LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2);
+            wl.topMargin = Ui.dp(this, 14);
+            body.addView(w, wl);
+        }
+
         // the headline
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
@@ -271,16 +302,6 @@ public class DiaryActivity extends Activity {
         if (s.scored > 0) panel("Cómo calificas").addView(new Columns(this, s.scores, new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}, RateSheet.STAR), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
         moods(top(s.moods, 4));
         bars("Tus directores", top(s.directors, 5), 0);
-
-        if (total) return;
-        TextView share = Ui.bold(this, "Compartir mi resumen " + year, 15);
-        share.setTextColor(Ui.BG);
-        share.setGravity(Gravity.CENTER);
-        share.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 24)));
-        share.setOnClickListener(v -> shareYear(s));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
-        lp.topMargin = Ui.dp(this, 24);
-        body.addView(share, lp);
     }
 
     void fact(LinearLayout r, String n, String label) {
@@ -415,65 +436,5 @@ public class DiaryActivity extends Activity {
                 c.drawText(labels[i], x, getHeight() - text * 0.3f, p);
             }
         }
-    }
-
-    void shareYear(Stats s) {
-        new Thread(() -> {
-            int W = 1080, H = 1920;
-            Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(out);
-            c.drawColor(0xFF050506);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-            // collage of your best-rated posters
-            for (int i = 0; i < Math.min(8, s.best.size()); i++) {
-                Bitmap b = Img.load(this, s.best.get(i).optString("poster"), "w342", 342);
-                if (b == null) continue;
-                int col = i % 4, rowi = i / 4;
-                c.drawBitmap(b, null, new Rect(col * 270, rowi * 405, col * 270 + 270, rowi * 405 + 405), p);
-            }
-            Paint g = new Paint();
-            g.setShader(new LinearGradient(0, 300, 0, 810, 0x00050506, 0xFF050506, Shader.TileMode.CLAMP));
-            c.drawRect(0, 300, W, 811, g);
-            Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
-            t.setColor(0xFF22C55E);
-            t.setTextSize(44);
-            t.setLetterSpacing(0.3f);
-            c.drawText("MI " + year + " EN CINE", 80, 900, t);
-            t.setLetterSpacing(0);
-            t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-            t.setColor(0xFFF5F5F4);
-            t.setTextSize(150);
-            c.drawText(String.valueOf(s.movies), 80, 1080, t);
-            c.drawText(String.valueOf(s.series), 420, 1080, t);
-            c.drawText(String.valueOf(s.minutes / 60), 760, 1080, t);
-            t.setTypeface(Typeface.DEFAULT);
-            t.setTextSize(36);
-            t.setColor(0xFFA8A29E);
-            c.drawText("películas", 80, 1135, t);
-            c.drawText("series", 420, 1135, t);
-            c.drawText("horas", 760, 1135, t);
-            float y = 1260;
-            t.setColor(0xFFF5F5F4);
-            t.setTextSize(42);
-            List<Map.Entry<String, Integer>> gs = top(s.genres, 3), ds = top(s.directors, 2), ms = top(s.moods, 1);
-            if (!gs.isEmpty()) { StringBuilder b = new StringBuilder(); for (Map.Entry<String, Integer> e : gs) b.append(b.length() > 0 ? " · " : "").append(e.getKey()); c.drawText("Géneros: " + b, 80, y, t); y += 80; }
-            if (!ds.isEmpty()) { StringBuilder b = new StringBuilder(); for (Map.Entry<String, Integer> e : ds) b.append(b.length() > 0 ? " · " : "").append(e.getKey()); c.drawText("Directores: " + b, 80, y, t); y += 80; }
-            if (!ms.isEmpty()) { c.drawText("Más veces: " + ms.get(0).getKey(), 80, y, t); y += 80; }
-            if (!s.best.isEmpty() && s.best.get(0).optDouble("score") > 0) { t.setColor(0xFFFACC15); c.drawText("La mejor: " + s.best.get(0).optString("title"), 80, y, t); }
-            t.setColor(0xFF22C55E);
-            t.setTextSize(30);
-            t.setLetterSpacing(0.3f);
-            c.drawText("LUMA CINE", 80, H - 80, t);
-            try {
-                java.io.File dir = new java.io.File(getCacheDir(), "share");
-                dir.mkdirs();
-                java.io.File f = new java.io.File(dir, "resumen_" + year + ".png");
-                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { out.compress(Bitmap.CompressFormat.PNG, 100, o); }
-                android.content.Intent sh = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
-                        .putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://" + ShareProvider.AUTH + "/" + f.getName()))
-                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                runOnUiThread(() -> startActivity(android.content.Intent.createChooser(sh, "Compartir resumen")));
-            } catch (Exception ignored) { }
-        }).start();
     }
 }
