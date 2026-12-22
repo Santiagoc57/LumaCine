@@ -54,8 +54,8 @@ public class YearActivity extends Wrapped {
         }
         if (always) best = liked(all);
         List<Map.Entry<String, Integer>> gen = most(s.genres, 5), dir = most(s.directors, 5), mood = most(s.moods, 4);
-        if (gen.size() > 1) l.add(rank(mine, "Lo tuyo es " + gen.get(0).getKey(), gen, "títulos"));
-        if (dir.size() > 1 && dir.get(0).getValue() > 1) l.add(rank(mine, "Quien más te vio: " + dir.get(0).getKey(), dir, "títulos"));
+        if (gen.size() > 1) l.add(rank(mine, "Lo tuyo: " + gen.get(0).getKey(), gen, "títulos"));
+        if (dir.size() > 1 && dir.get(0).getValue() > 1) l.add(rank(mine, "A quien más viste: " + dir.get(0).getKey(), dir, "títulos"));
         if (mood.size() > 1) l.add(rank("Cómo te dejaron", mood.get(0).getKey(), mood, "veces"));
         if (s.scored >= ENOUGH) l.add(columns("Cómo calificas", "Tu promedio: " + Ui.num(s.scoreSum / s.scored), s.scored + " notas puestas.", s.scores, new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}));
         if (best.size() > 1) {

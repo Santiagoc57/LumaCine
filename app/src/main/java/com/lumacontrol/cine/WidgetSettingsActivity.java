@@ -102,13 +102,9 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• Visto, Watchlist, Mis listas y Favoritos, a un toque en tu perfil\n"
-            + "• Al marcar una como vista sale sola de la Watchlist; y cada cambio se avisa, con «Deshacer»\n"
-            + "• Ficha: datos en dos columnas y banda sonora con fragmentos de 30 segundos\n"
-            + "• Compartir: elige el formato (feed, cuadrado o historia) y mándala directo a Instagram o WhatsApp\n"
-            + "• Buscar: pósters o lista, orden, filtros y listas populares de otras personas\n"
-            + "• Personalizar el inicio con ejemplos, y «+ Añadir» en los avisos\n"
-            + "• Busca por estudio (Pixar, Marvel, Ghibli…) y widget de vidrio de tres columnas";
+    static final String NEWS = "• Tu año en cine: tu resumen con gráficas, tu top y tu forma de ver cine, en Perfil\n"
+            + "• Cada página se comparte como imagen de historia\n"
+            + "• Toca a la derecha para seguir, a la izquierda para volver, y deja hundido para parar";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();
