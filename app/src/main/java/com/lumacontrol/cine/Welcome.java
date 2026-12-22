@@ -64,6 +64,7 @@ public abstract class Welcome extends Activity {
         wall.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         root.addView(wall, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout col = column();
+        col.setClipChildren(false);
         root.addView(col, new FrameLayout.LayoutParams(-1, -1));
         // the bars and the keyboard push what you touch, not what's behind
         root.setOnApplyWindowInsetsListener((v, in) -> { col.setPadding(0, in.getSystemWindowInsetTop(), 0, in.getSystemWindowInsetBottom()); return in; });
@@ -78,7 +79,7 @@ public abstract class Welcome extends Activity {
         back.setOnClickListener(v -> onBackPressed());
         top.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
         strip = new Strip(this, Math.max(1, pages() - 2), accent());
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, dp(12), 1);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, dp(28), 1);
         sl.setMargins(dp(14), 0, dp(10), 0);
         top.addView(strip, sl);
         skip = bold("Saltar", 14, SOFT);
@@ -339,6 +340,8 @@ public abstract class Welcome extends Activity {
         w.setPadding(0, dp(4), 0, dp(12));
         in.addView(w);
         FrameLayout out = new FrameLayout(this);
+        // the stub falls out of its place
+        for (ViewGroup g : new ViewGroup[]{f, in, out}) g.setClipChildren(false);
         in.addView(out, new LinearLayout.LayoutParams(-1, 0, 1));
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-1, -1);
         pl.topMargin = dp(8);
@@ -357,7 +360,8 @@ public abstract class Welcome extends Activity {
         f.addView(in, new FrameLayout.LayoutParams(-1, -1));
         f.addView(new Confetti(this, accent(), 1.5f), new FrameLayout.LayoutParams(-1, -1));
         pass.print(() -> slot.animate().alpha(0).scaleX(0.6f).setStartDelay(120).setDuration(280));
-        next(action, true, this::end);
+        pass.torn = this::end;
+        next(action, true, pass::rip);
         return f;
     }
 
@@ -433,6 +437,13 @@ public abstract class Welcome extends Activity {
                 if (k <= 0) continue;
                 p.setColor(color);
                 c.drawRoundRect(x, y, x + Math.max(hh, w * k), y + hh, hh / 2, hh / 2, p);
+                if (at > i + 1 || at <= i) continue;
+                float tip = x + Math.max(hh, w * k) - hh / 2, cy = getHeight() / 2f;
+                p.setShader(new RadialGradient(tip, cy, hh * 2.4f, (color & 0xFFFFFF) | 0xB3000000, color & 0xFFFFFF, Shader.TileMode.CLAMP));
+                c.drawCircle(tip, cy, hh * 2.4f, p);
+                p.setShader(null);
+                p.setColor(0xFFFFFFFF);
+                c.drawCircle(tip, cy, hh * 0.32f, p);
             }
         }
     }
@@ -501,7 +512,10 @@ public abstract class Welcome extends Activity {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         float tx, ty, gx, gy;
         float[] zero;
-        boolean finger;
+        boolean finger, pulling, gone;
+        float downY, pull, cutY = Float.MAX_VALUE, edge;
+        /** Once the stub is torn off. */
+        Runnable torn = () -> { };
         SensorManager sm;
 
         Pass(Context c) { super(c); setCameraDistance(9000 * c.getResources().getDisplayMetrics().density); }
@@ -527,7 +541,7 @@ public abstract class Welcome extends Activity {
                     int t = (int) (v.getAnimatedFraction() * 7);
                     if (t != tick[0]) { tick[0] = t; performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }
                 });
-                a.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator x) { setTranslationY(0); setClipBounds(null); done.run(); listen(); } });
+                a.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator x) { setTranslationY(0); setClipBounds(null); done.run(); listen(); hint(); } });
                 a.start();
             });
         }
@@ -561,15 +575,72 @@ public abstract class Welcome extends Activity {
             invalidate();
         }
 
+        /** The stub gives a little by itself, so you know it comes off. */
+        void hint() {
+            ValueAnimator a = ValueAnimator.ofFloat(0, 1, 0, 0.6f, 0).setDuration(900);
+            a.setStartDelay(500);
+            a.addUpdateListener(v -> { if (!pulling && !gone) { pull = (float) v.getAnimatedValue() * dp(getContext(), 9); invalidate(); } });
+            a.start();
+        }
+
+        /** Torn along the dots: it falls, and you're in. */
+        void rip() {
+            if (gone) return;
+            gone = true;
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            if (!ValueAnimator.areAnimatorsEnabled()) { torn.run(); return; }
+            float from = pull, to = getHeight() * 0.7f;
+            ValueAnimator a = ValueAnimator.ofFloat(0, 1).setDuration(520);
+            a.addUpdateListener(v -> { float k = (float) v.getAnimatedValue(); pull = from + (to - from) * k * k; edge = k; invalidate(); });
+            a.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator x) { torn.run(); } });
+            a.start();
+        }
+
         @Override public boolean onTouchEvent(MotionEvent e) {
             int a = e.getActionMasked();
+            if (gone) return true;
+            if (a == MotionEvent.ACTION_DOWN) { pulling = e.getY() > cutY; downY = e.getY(); }
+            if (pulling) {
+                getParent().requestDisallowInterceptTouchEvent(true);
+                if (a == MotionEvent.ACTION_MOVE) {
+                    // it holds on until it doesn't
+                    float d = Math.max(0, e.getY() - downY), was = pull, most = dp(getContext(), 34);
+                    pull = most * (1 - (float) Math.exp(-d / (most * 1.8f)));
+                    if ((int) (pull / dp(getContext(), 6)) != (int) (was / dp(getContext(), 6))) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    invalidate();
+                    if (d > dp(getContext(), 90)) { pulling = false; rip(); }
+                } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                    pulling = false;
+                    ValueAnimator b = ValueAnimator.ofFloat(pull, 0).setDuration(300);
+                    b.setInterpolator(new OvershootInterpolator(2f));
+                    b.addUpdateListener(v -> { if (!gone) { pull = (float) v.getAnimatedValue(); invalidate(); } });
+                    b.start();
+                }
+                return true;
+            }
             finger = a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_MOVE;
             if (finger) { getParent().requestDisallowInterceptTouchEvent(true); lean(Math.max(-1, Math.min(1, 1 - 2 * e.getX() / getWidth())), Math.max(-1, Math.min(1, 1 - 2 * e.getY() / getHeight())), 0.3f); }
             else if (sm == null) animate().rotationX(0).rotationY(0).setDuration(300);
             return true;
         }
 
-        @Override protected synchronized void onDraw(Canvas c) { paint(c, getWidth(), getHeight(), true); }
+        @Override protected synchronized void onDraw(Canvas c) {
+            int w = getWidth(), hh = getHeight();
+            if (pull <= 0 || cutY > hh) { paint(c, w, hh, true); cutY = cutOf(w, hh); return; }
+            c.save();
+            c.clipRect(0, 0, w, cutY);
+            paint(c, w, hh, true);
+            c.restore();
+            if (edge > 0) c.saveLayerAlpha(-w, 0, w * 2, hh * 3, (int) (255 * (1 - edge * edge))); else c.save();
+            c.translate(0, pull);
+            c.rotate(pull / dp(getContext(), 14), w * 0.1f, cutY);
+            c.clipRect(0, cutY, w, hh);
+            paint(c, w, hh, true);
+            c.restore();
+        }
+
+        /** Where the dots are. */
+        static float cutOf(int vw, int vh) { float w = Math.min(vw * 0.94f, vh * 0.66f); return Math.min(vh - vw * 0.02f, w * 1.62f) * 0.77f; }
 
         void words(Canvas c, String s, float x, float y, float size, int color, Typeface f, float max) {
             p.setTypeface(f);

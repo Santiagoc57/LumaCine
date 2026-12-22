@@ -493,7 +493,7 @@ public class WelcomeActivity extends Welcome {
         android.appwidget.AppWidgetManager m = getSystemService(android.appwidget.AppWidgetManager.class);
         android.content.ComponentName w = new android.content.ComponentName(this, CineWidget.class);
         boolean pin = m.isRequestPinAppWidgetSupported() && m.getAppWidgetIds(w).length == 0;
-        return finale("Tu entrada está lista", "Muévela para verla brillar", p, "Entrar a mi cine", () -> sharePass(p, "Luma Cine"), pin ? () -> m.requestPinAppWidget(w, null, null) : null, "Poner el widget");
+        return finale("Tu entrada está lista", "Muévela para verla brillar y tira del talón para entrar", p, "Entrar a mi cine", () -> sharePass(p, "Luma Cine"), pin ? () -> m.requestPinAppWidget(w, null, null) : null, "Poner el widget");
     }
 
     void end() {
