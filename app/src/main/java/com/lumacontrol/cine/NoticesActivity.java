@@ -37,14 +37,13 @@ public class NoticesActivity extends Activity {
         ImageView back = Ui.glassBtn(this, R.drawable.ic_back, "Volver", v -> finish());
         ((LinearLayout.LayoutParams) back.getLayoutParams()).leftMargin = 0;
         bar.addView(back);
-        TextView t = Ui.bold(this, "Notificaciones", 20);
+        TextView t = Ui.bold(this, "Avisos y recordatorios", 20);
         t.setPadding(Ui.dp(this, 14), 0, 0, 0);
         bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(Ui.glassBtn(this, R.drawable.ic_refresh, "Buscar estrenos y capítulos ahora", v -> {
             Remind.toast(this, "Revisando…");
             new Thread(() -> { try { NotifyJob.check(getApplicationContext()); } catch (Exception ignored) { } runOnUiThread(() -> { if (!isDestroyed()) { draw(); Remind.toast(this, "Todo al día"); } }); }).start();
         }));
-        bar.addView(Ui.glassBtn(this, R.drawable.ic_clock, "Cambiar la hora de los avisos", v -> Remind.pickTime(this, Remind.time(this), n -> { Remind.retime(this, n); draw(); })));
         box.addView(bar);
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -57,9 +56,14 @@ public class NoticesActivity extends Activity {
 
     void draw() {
         body.removeAllViews();
-        TextView h = Ui.text(this, "Te llegan a las " + Remind.hour(Remind.time(this)), 13, Ui.DIM);
-        h.setPadding(Ui.dp(this, 2), Ui.dp(this, 14), 0, 0);
-        body.addView(h);
+        LinearLayout when = new LinearLayout(this);
+        when.setOrientation(LinearLayout.VERTICAL);
+        when.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
+        when.setPadding(Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4));
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2);
+        wl.topMargin = Ui.dp(this, 16);
+        body.addView(when, wl);
+        Ui.option(this, when, "Hora de los avisos", "Te llegan a las " + Remind.hour(Remind.time(this)), () -> Remind.pickTime(this, Remind.time(this), n -> { Remind.retime(this, n); draw(); }));
         section("Estrenos", Remind.PREM, "Películas de tus listas que llegan a cines o plataformas", false);
         section("Nuevos episodios", Remind.EPS, "Series de tus listas con capítulo ese día", true);
         section("Actores y directores", People.CH, "Película o serie nueva de quienes sigues", null);

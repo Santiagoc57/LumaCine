@@ -591,6 +591,49 @@ final class Ui {
         return c;
     }
 
+    /** One setting on one line: its name, what it's set to in green, and a tap to change it. Returns the view with the value. */
+    static TextView option(Activity a, LinearLayout to, String name, String value, Runnable go) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(a, 56));
+        LinearLayout t = new LinearLayout(a);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(0, dp(a, 8), dp(a, 10), dp(a, 8));
+        t.addView(text(a, name, 15, FG));
+        TextView v = text(a, value, 13, LIVE);
+        v.setMaxLines(2);
+        v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        v.setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);
+        t.addView(v);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView ch = new ImageView(a);
+        ch.setImageResource(R.drawable.ic_chevron);
+        row.addView(ch, new LinearLayout.LayoutParams(dp(a, 20), dp(a, 20)));
+        row.setOnClickListener(x -> go.run());
+        to.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return v;
+    }
+
+    /** On or off, on one line. */
+    static void toggle(Activity a, LinearLayout to, String name, String pref, boolean def) {
+        android.widget.Switch s = new android.widget.Switch(a);
+        s.setText(name);
+        s.setTextSize(15);
+        s.setTextColor(FG);
+        s.setMinHeight(dp(a, 52));
+        s.setChecked(CineWidget.opt(a, pref, def));
+        s.setOnCheckedChangeListener((x, on) -> Store.put(a, pref, on ? "1" : "0"));
+        to.addView(s, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Pick one of {value, name}: saved and closed with the tap. */
+    static void choose(Activity a, String title, String[][] opts, String now, java.util.function.Consumer<String> then) {
+        String[] names = new String[opts.length];
+        int at = -1;
+        for (int i = 0; i < opts.length; i++) { names[i] = opts[i][1]; if (opts[i][0].equals(now)) at = i; }
+        dialog(a, title).setSingleChoiceItems(names, at, (d, w) -> { then.accept(opts[w][0]); d.dismiss(); }).show();
+    }
+
     /** Opened from the search in Perfil: goes down to the option asked for and blinks it. */
     static void jump(Activity a) {
         String at = a.getIntent().getStringExtra("at");

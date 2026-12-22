@@ -163,6 +163,16 @@ public class ParseTest {
         assertEquals("Harry Potter", Pop.saga("Harry Potter - Colección"));
     }
 
+    @Test public void settingsHelpers() {
+        assertTrue(SettingsActivity.refused("HTTP 401: Invalid API key!"));
+        assertFalse(SettingsActivity.refused("Unable to resolve host"));
+        assertEquals("Coral", SettingsActivity.voiceName("coral"));
+        assertEquals("7 o más", WidgetSettingsActivity.name(WidgetSettingsActivity.VOTE, "7"));
+        assertTrue(Backup.due(0, Backup.WEEK));
+        assertFalse(Backup.due(1000, 2000));
+        assertTrue("the keys never go in a copy", Backup.SECRET.containsAll(java.util.Arrays.asList("tmdb", "tmdb4", "openai", "omdb", "rapid", "session", "v4access")));
+    }
+
     @Test public void yearInNumbers() throws Exception {
         java.util.List<org.json.JSONObject> seen = new java.util.ArrayList<>(), rated = new java.util.ArrayList<>();
         seen.add(new org.json.JSONObject().put("key", "movie:1").put("type", "movie").put("date", "2026-03-02").put("runtime", 120).put("score", 7).put("director", "A, B"));

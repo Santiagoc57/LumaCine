@@ -17,17 +17,17 @@ public class SettingsActivity extends Activity {
     static final String[][] FIELDS = {
             {"tmdb", "Clave API de TMDB (v3)", "", "secret"},
             {"tmdb4", "Token de lectura de TMDB", "", "secret"},
-            {"omdb", "OMDb (IMDb, Rotten, Metascore)", "", "secret"},
-            {"openai", "OpenAI (narración y búsqueda)", "", "secret"},
-            {"rapid", "RapidAPI (nota de FilmAffinity)", "", "secret"},
-            {"country", "País para plataformas", "CO", ""},
-            {"model", "Modelo de texto", "gpt-6-luna", ""},
-            {"tts", "Modelo de voz", "gpt-audio-1.5", ""},
-            {"voice", "Voz (coral, marin, nova, shimmer…)", "coral", ""}};
+            {"omdb", "Clave de OMDb", "", "secret"},
+            {"openai", "Clave de OpenAI", "", "secret"},
+            {"rapid", "Clave de RapidAPI", "", "secret"}};
     /** Values that were defaults before and are now discontinued: cleared so the new default applies. */
     static final java.util.List<String> OLD = java.util.Arrays.asList("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini-tts");
     final EditText[] edits = new EditText[FIELDS.length];
-    Conn tmdb, series;
+    Conn tmdb, series, omdb, fa, ai;
+    android.media.MediaPlayer player;
+    static final String[][] COUNTRIES = {{"CO", "Colombia"}, {"AR", "Argentina"}, {"BO", "Bolivia"}, {"BR", "Brasil"}, {"CL", "Chile"}, {"CR", "Costa Rica"}, {"EC", "Ecuador"}, {"SV", "El Salvador"}, {"ES", "España"}, {"US", "Estados Unidos"},
+            {"GT", "Guatemala"}, {"HN", "Honduras"}, {"MX", "México"}, {"NI", "Nicaragua"}, {"PA", "Panamá"}, {"PY", "Paraguay"}, {"PE", "Perú"}, {"DO", "República Dominicana"}, {"UY", "Uruguay"}, {"VE", "Venezuela"}};
+    static final String[] VOICES = {"coral", "marin", "shimmer", "sage", "alloy"};
 
     int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
 
@@ -85,18 +85,28 @@ public class SettingsActivity extends Activity {
         setContentView(sv);
         Ui.jump(this);
         if (keys) {
-            LinearLayout rates = Ui.card(this, col, "Notas de las películas");
-            field(rates, "omdb");
-            field(rates, "rapid");
-            LinearLayout ai = Ui.card(this, col, "Inteligencia artificial y voz");
-            field(ai, "openai");
-            field(ai, "voice");
-            field(ai, "model");
-            field(ai, "tts");
-            field(Ui.card(this, col, "País"), "country");
-            TextView safe = text("Se guardan al salir, solo en este teléfono.", 12, 0xFF71717A);
+            omdb = new Conn(col, "Notas de IMDb y Rotten", 18);
+            steps(omdb.more, "Trae las notas de IMDb, Rotten Tomatoes y Metascore. La clave es gratis: pídela en OMDb y te llega al correo.");
+            field(omdb.more, "omdb");
+            buttons(omdb.more, "https://www.omdbapi.com/apikey.aspx", "Comprobar", this::checkOmdb);
+            fa = new Conn(col, "Nota de FilmAffinity", 12);
+            steps(fa.more, "Viene por RapidAPI, que da unas pocas consultas gratis; por eso no se gasta una en comprobarla: aquí ves cómo le fue la última vez.");
+            field(fa.more, "rapid");
+            buttons(fa.more, "https://rapidapi.com/developer/apps", "Guardar", this::checkFa);
+            ai = new Conn(col, "Inteligencia artificial", 12);
+            steps(ai.more, "OpenAI hace la narración, «¿Qué veo hoy?», buscar con foto y traducir reseñas. Se paga por uso en tu cuenta de OpenAI.");
+            field(ai.more, "openai");
+            buttons(ai.more, "https://platform.openai.com/api-keys", "Comprobar", this::checkAi);
+            LinearLayout more = Ui.card(this, col, "Voz y país");
+            TextView[] v = new TextView[2];
+            v[0] = Ui.option(this, more, "Voz de la narración", voiceName(Narrator.voice(this)), () -> voices(v[0]));
+            v[1] = Ui.option(this, more, "País de las plataformas", country(), () -> Ui.choose(this, "¿En qué país estás?", COUNTRIES, Store.s(this, "country", "CO").toUpperCase(java.util.Locale.ROOT), x -> { Store.put(this, "country", x); v[1].setText(country()); }));
+            TextView safe = text("Las claves se guardan solo en este teléfono.", 12, 0xFF71717A);
             safe.setPadding(dp(4), dp(14), 0, 0);
             col.addView(safe);
+            checkOmdb();
+            checkFa();
+            checkAi();
             return;
         }
         tmdb = new Conn(col, "Tu cuenta", 18);
@@ -108,12 +118,12 @@ public class SettingsActivity extends Activity {
         tmdb.box.addView(r1, 1);
         steps(tmdb.more, "1. Toca «Abrir la página» y copia tu «Clave de la API» (la corta).\n2. Pégala aquí.\n3. Toca «Conectar» y aprueba en TMDB.");
         field(tmdb.more, "tmdb");
-        buttons(tmdb.more, this::connect);
+        buttons(tmdb.more, TMDB, "Conectar", this::connect);
 
         series = new Conn(col, "Series en tus listas", 12);
         steps(series.more, "Hace que las series que guardas aquí también queden en TMDB, y trae la fecha de tus notas para tu año en cine.\n\n1. Toca «Abrir la página» y copia el «Token de acceso de lectura a la API» (el largo, empieza por eyJ).\n2. Pégalo aquí.\n3. Toca «Conectar» y aprueba en TMDB.");
         field(series.more, "tmdb4");
-        buttons(series.more, this::connect4);
+        buttons(series.more, TMDB, "Conectar", this::connect4);
 
         TextView legal = text("Las claves se guardan solo en este teléfono.\nEste producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 12, 0xFF71717A);
         legal.setPadding(dp(4), dp(20), 0, 0);
@@ -187,18 +197,108 @@ public class SettingsActivity extends Activity {
         to.addView(t);
     }
 
-    void buttons(LinearLayout to, Runnable go) {
+    static final String TMDB = "https://www.themoviedb.org/settings/api";
+
+    void buttons(LinearLayout to, String url, String name, Runnable go) {
         LinearLayout r = new LinearLayout(this);
-        TextView page = pill("Abrir la página", false), con = pill("Conectar", true);
-        page.setOnClickListener(v -> { save(); startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.themoviedb.org/settings/api"))); });
+        TextView page = pill("Abrir la página", false), con = pill(name, true);
+        page.setOnClickListener(v -> { save(); startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); });
         con.setOnClickListener(v -> { save(); go.run(); });
         r.addView(page);
-        r.addView(con);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+        cl.leftMargin = dp(10);
+        r.addView(con, cl);
         to.addView(r);
     }
 
     /** What went wrong: TMDB said no (true), or it couldn't be asked. */
     static boolean refused(String error) { return error != null && (error.startsWith("HTTP 401") || error.startsWith("HTTP 403") || error.startsWith("HTTP 404")); }
+
+    interface Test { void run() throws Exception; }
+
+    /** A key's state: asks its service, and remembers a refusal so Perfil can warn. */
+    void test(Conn c, String key, String ok, Test t) {
+        if (Store.s(this, key).isEmpty()) { Store.put(this, key + "_bad", ""); c.set(OFF, "Sin clave. Toca para ponerla"); return; }
+        c.set(BUSY, "Comprobando…");
+        new Thread(() -> {
+            try {
+                t.run();
+                Store.put(this, key + "_bad", "");
+                h.post(() -> { c.set(OK, ok); });
+            } catch (Exception e) {
+                String m = String.valueOf(e.getMessage());
+                boolean no = refused(m), limit = m.contains("limit") || m.startsWith("HTTP 429");
+                Store.put(this, key + "_bad", no && !limit ? "1" : "");
+                h.post(() -> {
+                    if (limit) c.set(OFF, "La clave sirve, pero ya gastó las consultas de hoy");
+                    else if (no) { c.set(BAD, "No aceptan esta clave. Revísala"); c.open(true); }
+                    else c.set(OFF, "No se pudo comprobar. Revisa tu internet");
+                });
+            }
+        }).start();
+    }
+
+    void checkOmdb() { test(omdb, "omdb", "Funcionando", () -> Net.get("https://www.omdbapi.com/?i=tt0111161&apikey=" + Net.enc(Store.s(this, "omdb")))); }
+
+    void checkAi() { test(ai, "openai", "Funcionando", () -> Net.get(Narrator.API + "models", "Authorization", "Bearer " + Store.s(this, "openai"))); }
+
+    void checkFa() {
+        String err = Store.s(this, "fa_err");
+        long pause = 0;
+        try { pause = Long.parseLong(Store.s(this, "fa_pause", "0")); } catch (NumberFormatException ignored) { }
+        boolean no = refused(err);
+        Store.put(this, "rapid_bad", no && !Store.s(this, "rapid").isEmpty() ? "1" : "");
+        if (Store.s(this, "rapid").isEmpty()) fa.set(OFF, "Sin clave. Toca para ponerla");
+        else if (pause > System.currentTimeMillis()) fa.set(OFF, "En pausa: gastó las consultas gratis. Sigue sola mañana");
+        else if (no) { fa.set(BAD, "No aceptan esta clave. Revísala"); fa.open(true); }
+        else fa.set(OK, Ratings.faCache(this).length() == 0 ? "Lista para usarse" : "Funcionando");
+    }
+
+    static String voiceName(String v) { return v.isEmpty() ? v : v.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + v.substring(1); }
+
+    String country() {
+        String now = Store.s(this, "country", "CO").toUpperCase(java.util.Locale.ROOT);
+        for (String[] x : COUNTRIES) if (x[0].equals(now)) return x[1];
+        return now;
+    }
+
+    /** Each tap picks the voice and lets you hear it. */
+    void voices(TextView value) {
+        java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(VOICES));
+        String now = Narrator.voice(this);
+        if (!l.contains(now)) l.add(0, now);
+        String[] names = new String[l.size()];
+        for (int i = 0; i < names.length; i++) names[i] = voiceName(l.get(i));
+        Ui.dialog(this, "Toca una voz para oírla").setSingleChoiceItems(names, l.indexOf(now), (d, w) -> {
+            Store.put(this, "voice", l.get(w));
+            value.setText(names[w]);
+            hear(l.get(w));
+        }).setPositiveButton("Listo", null).setOnDismissListener(d -> quiet()).show();
+    }
+
+    String wanted = "";
+
+    void hear(String voice) {
+        quiet();
+        wanted = voice;
+        new Thread(() -> {
+            try {
+                java.io.File f = Narrator.sample(this, voice);
+                h.post(() -> {
+                    if (isDestroyed() || !wanted.equals(voice)) return;
+                    try {
+                        quiet();
+                        player = new android.media.MediaPlayer();
+                        player.setDataSource(f.getPath());
+                        player.prepare();
+                        player.start();
+                    } catch (Exception e) { f.delete(); }
+                });
+            } catch (Exception e) { h.post(() -> { if (!isDestroyed()) Remind.toast(this, Store.s(this, "openai").isEmpty() ? "Para oírla falta la clave de OpenAI" : "No se pudo traer la muestra"); }); }
+        }).start();
+    }
+
+    void quiet() { wanted = ""; if (player != null) { player.release(); player = null; } }
 
     /** Asks TMDB whether the connection still works, instead of just trusting that it was made once. */
     void check() {
@@ -260,9 +360,16 @@ public class SettingsActivity extends Activity {
         if (i.getData() == null || series == null) { setIntent(i); recreate(); } else handle(i);
     }
 
-    @Override protected void onPause() { save(); super.onPause(); }
+    @Override protected void onPause() { save(); quiet(); super.onPause(); }
 
-    void save() { for (int i = 0; i < FIELDS.length; i++) if (edits[i] != null) Store.put(this, FIELDS[i][0], edits[i].getText().toString().trim()); }
+    void save() {
+        for (int i = 0; i < FIELDS.length; i++) if (edits[i] != null) {
+            String now = edits[i].getText().toString().trim(), id = FIELDS[i][0];
+            if (now.equals(Store.s(this, id))) continue;
+            Store.put(this, id, now);
+            if (id.equals("rapid")) { Store.put(this, "fa_err", ""); Store.put(this, "fa_pause", "0"); }
+        }
+    }
 
     void handle(Intent i) {
         Uri u = i == null ? null : i.getData();

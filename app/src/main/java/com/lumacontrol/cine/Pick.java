@@ -18,7 +18,7 @@ final class Pick {
                 10767, "Talk show", 10768, "Bélica y política"};
         for (int i = 0; i < g.length; i += 2) G.put((Integer) g[i], (String) g[i + 1]);
     }
-    static final String[][] FILTERS = {{"corta", "Corta"}, {"intensa", "Intensa"}, {"docu", "Docu"}, {"series", "Series"}, {"pelis", "Pelis"}};
+    static final String[][] FILTERS = {{"corta", "Cortas"}, {"intensa", "Intensas"}, {"docu", "Documentales"}, {"series", "Series"}, {"pelis", "Películas"}};
 
     /** Chips: "Todas", then each chosen list ("l:<id>"), then the quick filters. */
     static List<String[]> chips(Context c) {

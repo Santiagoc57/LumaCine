@@ -4,11 +4,7 @@ import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.widget.CheckBox;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.List;
@@ -31,58 +27,77 @@ public class WidgetSettingsActivity extends Activity {
         setContentView(sv);
 
         String part = getIntent().getStringExtra("part");
-        box.addView(Ui.backBar(this, "data".equals(part) ? "Copia de seguridad" : "help".equals(part) ? "Ayuda" : "night".equals(part) ? "Para esta noche" : "Widgets"));
+        box.addView(Ui.backBar(this, "data".equals(part) ? "Tus datos" : "help".equals(part) ? "Ayuda" : "night".equals(part) ? "Para esta noche" : "Widgets"));
         Ui.jump(this);
-        if ("data".equals(part)) { backup(Ui.card(this, box, "Tus datos")); return; }
+        if ("data".equals(part)) { data(box); return; }
         if ("help".equals(part)) { about(Ui.card(this, box, "Acerca de")); return; }
         LinearLayout card;
         if ("night".equals(part)) {
-            card = Ui.card(this, box, "Listas para recomendarte");
-            card.addView(Ui.text(this, "De estas listas salen las sugerencias de esta noche y del widget.", 13, Ui.DIM));
-            sources(card);
-            card = Ui.card(this, box, "Entre semana");
-            card.addView(choice("n_week_max", "115", new String[][]{{"0", "Sin límite de duración"}, {"90", "Películas de hasta 1 h 30"}, {"115", "Películas de hasta 2 h"}, {"140", "Películas de hasta 2 h 20"}}));
-            card.addView(check("Incluir series entre semana", "n_series_week", true));
-            card = Ui.card(this, box, "Fin de semana");
-            card.addView(choice("n_weekend_min", "120", new String[][]{{"0", "Cualquier duración"}, {"120", "Preferir películas largas (2 h o más)"}}));
-            card = Ui.card(this, box, "Nota mínima en TMDB");
-            card.addView(choice("n_min_vote", "0", new String[][]{{"0", "Cualquiera"}, {"6", "6 o más"}, {"7", "7 o más"}, {"8", "8 o más"}}));
+            night(Ui.card(this, box, "Qué te sugiere"));
             return;
         }
-        List<String[]> chips = Pick.chips(this);
-
-        card = Ui.card(this, box, "Widget principal · qué recomienda");
-        card.addView(radios(chips, "w_source", "Todas tus listas"));
-        card = Ui.card(this, box, "Widget principal · qué muestra");
-        card.addView(check("Etiqueta de arriba", "w_label", true));
-        card.addView(check("Notas (TMDB, IMDb, Rotten, FA)", "w_rates", true));
-        card.addView(check("Sinopsis corta", "w_over", false));
-        card.addView(check("Botones (IA, tráiler, otra, buscar)", "w_buttons", true));
-
-        card = Ui.card(this, box, "Cuadrícula 3×3 · sus columnas");
-        for (int i = 0; i < 3; i++) card.addView(column(i));
-        card.addView(Ui.text(this, "En el widget, desliza cada columna, o toca su nombre para ver otras.", 12, Ui.DIM));
-
-        TextView hint = Ui.text(this, "Para agregar el 3×3: mantén presionado el inicio del teléfono → Widgets → Luma Cine → «Cuadrícula 3×3». Para volver aquí: mantén presionado el widget → Ajustes del widget.", 12, Ui.DIM);
-        hint.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 16));
-        box.addView(hint);
-
-        TextView done = Ui.text(this, "Listo", 15, Ui.BG);
-        done.setGravity(Gravity.CENTER);
-        done.setBackground(Ui.round(Ui.FG, Ui.dp(this, 22)));
-        done.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
-        done.setOnClickListener(v -> finish());
-        box.addView(done);
+        card = Ui.card(this, box, "Widget principal");
+        TextView[] v = new TextView[1];
+        String[][] from = Pick.chips(this).toArray(new String[0][]);
+        from[0] = new String[]{"", "Todas tus listas"};
+        v[0] = Ui.option(this, card, "Qué recomienda", name(from, Store.s(this, "w_source")), () -> Ui.choose(this, "¿Qué recomienda el widget?", from, Store.s(this, "w_source"), x -> { Store.put(this, "w_source", x); Store.put(this, "w_current", ""); v[0].setText(name(from, x)); }));
+        Ui.toggle(this, card, "Etiqueta de arriba", "w_label", true);
+        Ui.toggle(this, card, "Notas de IMDb, Rotten y demás", "w_rates", true);
+        Ui.toggle(this, card, "Sinopsis corta", "w_over", false);
+        Ui.toggle(this, card, "Botones: IA, tráiler, otra y buscar", "w_buttons", true);
+        pin(card, CineWidget.class);
+        card = Ui.card(this, box, "Cuadrícula 3×3");
+        for (int i = 0; i < 3; i++) column(card, i);
+        pin(card, CineGridWidget.class);
     }
 
-    void backup(LinearLayout box) {
-        box.addView(link("Guardar una copia (listas elegidas, diario, emojis, opciones)", () -> startActivityForResult(
+    static String name(String[][] opts, String now) { for (String[] o : opts) if (o[0].equals(now)) return o[1]; return opts[0][1]; }
+
+    /** Offered while that widget isn't on the home screen. */
+    void pin(LinearLayout card, Class<?> widget) {
+        AppWidgetManager m = getSystemService(AppWidgetManager.class);
+        android.content.ComponentName w = new android.content.ComponentName(this, widget);
+        if (!m.isRequestPinAppWidgetSupported() || m.getAppWidgetIds(w).length > 0) return;
+        Ui.option(this, card, "Poner en la pantalla de inicio", "Aún no lo tienes", () -> m.requestPinAppWidget(w, null, null));
+    }
+
+    static final String[][] WEEK = {{"0", "Sin límite de duración"}, {"90", "Películas de hasta 1 h 30"}, {"115", "Películas de hasta 2 h"}, {"140", "Películas de hasta 2 h 20"}},
+            WEEKEND = {{"0", "Cualquier duración"}, {"120", "Mejor las largas, de 2 h o más"}}, VOTE = {{"0", "Cualquiera"}, {"6", "6 o más"}, {"7", "7 o más"}, {"8", "8 o más"}};
+
+    void night(LinearLayout card) {
+        TextView[] v = new TextView[1];
+        v[0] = Ui.option(this, card, "Listas para recomendarte", sources(), () -> sources(v[0]));
+        pick(card, "Entre semana", "n_week_max", "115", WEEK);
+        Ui.toggle(this, card, "Incluir series entre semana", "n_series_week", true);
+        pick(card, "Fin de semana", "n_weekend_min", "120", WEEKEND);
+        pick(card, "Nota mínima", "n_min_vote", "0", VOTE);
+    }
+
+    void pick(LinearLayout card, String name, String pref, String def, String[][] opts) {
+        TextView[] v = new TextView[1];
+        v[0] = Ui.option(this, card, name, name(opts, Store.s(this, pref, def)), () -> Ui.choose(this, name, opts, Store.s(this, pref, def), x -> { Store.put(this, pref, x); v[0].setText(name(opts, x)); }));
+    }
+
+    void data(LinearLayout box) {
+        LinearLayout card = Ui.card(this, box, "Copia de seguridad");
+        boolean on = !Store.s(this, "auto_dir").isEmpty(), bad = !Store.s(this, "auto_err").isEmpty();
+        TextView auto = Ui.option(this, card, "Copia automática cada semana", !on ? "Apagada. Toca para elegir una carpeta"
+                : bad ? "✕ No pude guardar en «" + Backup.folder(Store.s(this, "auto_dir")) + "». Elige otra carpeta"
+                : "✓ En «" + Backup.folder(Store.s(this, "auto_dir")) + "»" + (Backup.last(this) == 0 ? "" : " · última: " + LibraryActivity.dayLabel(java.time.Instant.ofEpochMilli(Backup.last(this)).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString())), () -> {
+            if (Store.s(this, "auto_dir").isEmpty()) { folder(); return; }
+            Ui.dialog(this, "Copia automática").setItems(new String[]{"Cambiar de carpeta", "Apagar"}, (d, w) -> { if (w == 0) folder(); else { Store.put(this, "auto_dir", ""); Store.put(this, "auto_err", ""); recreate(); } }).show();
+        });
+        if (bad) auto.setTextColor(0xFFFCA5A5);
+        Ui.option(this, card, "Guardar una copia ahora", "", () -> startActivityForResult(
                 new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
-                        .putExtra(Intent.EXTRA_TITLE, "luma-cine-" + java.time.LocalDate.now() + ".json"), 21)));
-        box.addView(link("Restaurar una copia", () -> startActivityForResult(
-                new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 22)));
-        box.addView(Ui.text(this, "Las claves (TMDB, OpenAI, OMDb, RapidAPI) y tu sesión no se guardan en la copia: se vuelven a poner en Ajustes.", 12, Ui.DIM));
+                        .putExtra(Intent.EXTRA_TITLE, "luma-cine-" + java.time.LocalDate.now() + ".json"), 21));
+        Ui.option(this, card, "Restaurar una copia", "", () -> startActivityForResult(
+                new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 22));
+        card.addView(Ui.text(this, "Guarda tu diario, emojis y opciones. Las claves no van en la copia.", 12, Ui.DIM));
+        Ui.option(this, Ui.card(this, box, "Traer tu historial"), "Importar historial", "Desde Letterboxd o IMDb", () -> startActivity(new Intent(this, ImportActivity.class)));
     }
+
+    void folder() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), 23); }
 
     void about(LinearLayout box) {
         box.addView(Ui.text(this, "Luma Cine " + BuildConfig.VERSION_NAME, 14, Ui.FG));
@@ -96,8 +111,6 @@ public class WidgetSettingsActivity extends Activity {
         }));
     }
 
-    static final java.util.Set<String> SECRET = new java.util.HashSet<>(java.util.Arrays.asList("tmdb", "openai", "omdb", "rapid", "tmdb4", "v4access", "v4req", "session", "account", "req_token"));
-
     TextView link(String t, Runnable go) {
         TextView v = Ui.text(this, t, 14, Ui.LIVE);
         v.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
@@ -105,7 +118,10 @@ public class WidgetSettingsActivity extends Activity {
         return v;
     }
 
-    static final String NEWS = "• Cuenta de TMDB más simple: un chulito si está conectada, una X si hay que arreglar algo\n"
+    static final String NEWS = "• Ajustes más simples: cada opción en un renglón, y las claves con chulito o X\n"
+            + "• Copia automática cada semana, en Perfil › Tus datos\n"
+            + "• Escucha cada voz antes de elegirla\n"
+            + "• Cuenta de TMDB más simple: un chulito si está conectada, una X si hay que arreglar algo\n"
             + "• Tu año en cine: tu resumen con gráficas, tu top y tu forma de ver cine, en Perfil\n"
             + "• Cada página se comparte como imagen de historia\n"
             + "• Toca a la derecha para seguir, a la izquierda para volver, y deja hundido para parar";
@@ -119,11 +135,13 @@ public class WidgetSettingsActivity extends Activity {
         if (res != RESULT_OK || data == null || data.getData() == null) return;
         try {
             if (req == 21) {
-                org.json.JSONObject out = new org.json.JSONObject().put("app", "luma-cine").put("version", BuildConfig.VERSION_NAME);
-                for (java.util.Map.Entry<String, ?> e : Store.p(this).getAll().entrySet())
-                    if (!SECRET.contains(e.getKey()) && e.getValue() instanceof String) out.put(e.getKey(), e.getValue());
-                try (java.io.OutputStream o = getContentResolver().openOutputStream(data.getData())) { o.write(out.toString().getBytes("UTF-8")); }
+                try (java.io.OutputStream o = getContentResolver().openOutputStream(data.getData())) { o.write(Backup.make(this)); }
                 android.widget.Toast.makeText(this, "Copia guardada", android.widget.Toast.LENGTH_SHORT).show();
+            } else if (req == 23) {
+                getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                if (!data.getData().toString().equals(Store.s(this, "auto_dir"))) Store.put(this, "auto_files", "");
+                Store.put(this, "auto_dir", data.getData().toString());
+                new Thread(() -> { boolean ok = Backup.auto(this, true); runOnUiThread(() -> { if (isDestroyed()) return; android.widget.Toast.makeText(this, ok ? "Copia guardada. Haré una cada semana" : "No pude guardar en esa carpeta", android.widget.Toast.LENGTH_LONG).show(); recreate(); }); }).start();
             } else if (req == 22) {
                 StringBuilder sb = new StringBuilder();
                 try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getContentResolver().openInputStream(data.getData()), "UTF-8"))) {
@@ -133,7 +151,7 @@ public class WidgetSettingsActivity extends Activity {
                 if (!"luma-cine".equals(in.optString("app"))) throw new Exception("no es una copia de Luma Cine");
                 android.content.SharedPreferences.Editor ed = Store.p(this).edit();
                 java.util.Iterator<String> it = in.keys();
-                while (it.hasNext()) { String k = it.next(); if (!SECRET.contains(k) && !k.equals("app") && !k.equals("version")) ed.putString(k, in.optString(k)); }
+                while (it.hasNext()) { String k = it.next(); if (!Backup.SECRET.contains(k) && !k.equals("app") && !k.equals("version")) ed.putString(k, in.optString(k)); }
                 ed.putString("home_built", "").apply();
                 android.widget.Toast.makeText(this, "Copia restaurada", android.widget.Toast.LENGTH_SHORT).show();
                 recreate();
@@ -145,86 +163,42 @@ public class WidgetSettingsActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); Store.put(this, "mode", "one"); CineWidget.refresh(this); }
 
-    /** «Columna 1: Películas ▾»: tap to choose its theme. */
-    TextView column(int i) {
-        TextView v = Ui.text(this, "", 15, Ui.FG);
-        v.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
-        Runnable label = () -> v.setText("Columna " + (i + 1) + ":  " + Pick.themeName(this, CineWidget.col(this, i)) + "  ▾");
-        label.run();
-        v.setOnClickListener(x -> {
-            List<String[]> t = Pick.themes(this);
-            String[] names = new String[t.size()];
-            for (int k = 0; k < names.length; k++) names[k] = t.get(k)[1];
-            Ui.dialog(this, "Columna " + (i + 1)).setItems(names, (d, w) -> { Store.put(this, "w_col" + i, t.get(w)[0]); label.run(); }).show();
-        });
-        return v;
+    void column(LinearLayout card, int i) {
+        TextView[] v = new TextView[1];
+        v[0] = Ui.option(this, card, "Columna " + (i + 1), Pick.themeName(this, CineWidget.col(this, i)), () -> Ui.choose(this, "Columna " + (i + 1), Pick.themes(this).toArray(new String[0][]), CineWidget.col(this, i), x -> { Store.put(this, "w_col" + i, x); v[0].setText(Pick.themeName(this, x)); }));
     }
 
-    RadioGroup radios(List<String[]> chips, String pref, String allLabel) {
-        RadioGroup g = new RadioGroup(this);
-        String cur = Store.s(this, pref);
-        for (String[] ch : chips) {
-            RadioButton r = new RadioButton(this);
-            r.setText(ch[0].isEmpty() ? allLabel : ch[1]);
-            r.setTextColor(Ui.FG);
-            r.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
-            r.setId(android.view.View.generateViewId());
-            g.addView(r);
-            if (ch[0].equals(cur)) r.setChecked(true);
-            r.setOnCheckedChangeListener((x, on) -> { if (on) { Store.put(this, pref, ch[0]); if (pref.equals("w_source")) Store.put(this, "w_current", ""); } });
-        }
-        return g;
-    }
-
-    RadioGroup choice(String pref, String def, String[][] opts) {
-        RadioGroup g = new RadioGroup(this);
-        String cur = Store.s(this, pref).isEmpty() ? def : Store.s(this, pref);
-        for (String[] o : opts) {
-            RadioButton r = new RadioButton(this);
-            r.setText(o[1]);
-            r.setTextColor(Ui.FG);
-            r.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
-            r.setId(android.view.View.generateViewId());
-            g.addView(r);
-            if (o[0].equals(cur)) r.setChecked(true);
-            r.setOnCheckedChangeListener((x, on) -> { if (on) Store.put(this, pref, o[0]); });
-        }
-        return g;
-    }
-
-    void sources(LinearLayout to) {
+    /** {id, name} of the Watchlist and your lists. */
+    List<String[]> lists() {
         List<String[]> all = new java.util.ArrayList<>();
         all.add(new String[]{"w", "Watchlist"});
         try {
             org.json.JSONArray a = new org.json.JSONArray(Store.s(this, "lists_json", "[]"));
-            for (int i = 0; i < a.length(); i++) all.add(new String[]{a.getJSONObject(i).optString("id"), a.getJSONObject(i).optString("name") + " · " + a.getJSONObject(i).optInt("count")});
+            for (int i = 0; i < a.length(); i++) all.add(new String[]{a.getJSONObject(i).optString("id"), a.getJSONObject(i).optString("name").trim()});
         } catch (org.json.JSONException ignored) { }
-        List<String> src = Tmdb.sources(this);
-        for (String[] l : all) {
-            CheckBox c = new CheckBox(this);
-            c.setText(l[1]);
-            c.setTextColor(Ui.FG);
-            c.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
-            c.setChecked(src.contains(l[0]));
-            c.setOnCheckedChangeListener((x, on) -> {
-                List<String> cur = Tmdb.sources(this);
-                cur.remove(l[0]);
-                if (on) cur.add(l[0]);
-                Store.put(this, "sources", android.text.TextUtils.join(",", cur));
-                Store.put(this, "chip", "");
-                Store.put(this, "synced", "0");
-            });
-            to.addView(c);
-        }
+        return all;
     }
 
-    CheckBox check(String label, String pref, boolean def) {
-        CheckBox c = new CheckBox(this);
-        c.setText(label);
-        c.setTextColor(Ui.FG);
-        c.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
-        c.setChecked(CineWidget.opt(this, pref, def));
-        c.setOnCheckedChangeListener((x, on) -> Store.put(this, pref, on ? "1" : "0"));
-        return c;
+    String sources() {
+        List<String> src = Tmdb.sources(this), names = new java.util.ArrayList<>();
+        for (String[] l : lists()) if (src.contains(l[0])) names.add(l[1]);
+        return names.isEmpty() ? "Ninguna elegida" : names.size() < 4 ? String.join(", ", names) : names.get(0) + ", " + names.get(1) + " y " + (names.size() - 2) + " más";
+    }
+
+    void sources(TextView value) {
+        List<String[]> all = lists();
+        List<String> src = Tmdb.sources(this);
+        String[] names = new String[all.size()];
+        boolean[] on = new boolean[names.length];
+        for (int i = 0; i < names.length; i++) { names[i] = all.get(i)[1]; on[i] = src.contains(all.get(i)[0]); }
+        Ui.dialog(this, "¿De qué listas te sugiero?").setMultiChoiceItems(names, on, (d, w, yes) -> {
+            List<String> cur = Tmdb.sources(this);
+            cur.remove(all.get(w)[0]);
+            if (yes) cur.add(all.get(w)[0]);
+            Store.put(this, "sources", String.join(",", cur));
+            Store.put(this, "chip", "");
+            Store.put(this, "synced", "0");
+            value.setText(sources());
+        }).setPositiveButton("Listo", null).show();
     }
 }

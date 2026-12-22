@@ -10,7 +10,7 @@ public class App extends Application {
         super.onCreate();
         Ui.loadSaved(this);
         // read your list and tidy the cache before the first screen needs them
-        new Thread(() -> { try { Store.ensure(this); Img.trim(this); oldVoices(); } catch (Throwable ignored) { } }, "warmup").start();
+        new Thread(() -> { try { Store.ensure(this); Img.trim(this); oldVoices(); Backup.auto(this, false); } catch (Throwable ignored) { } }, "warmup").start();
         Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try {

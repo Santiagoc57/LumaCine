@@ -29,10 +29,7 @@ final class Narrator {
         return r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();
     }
 
-    static String model(Context c) {
-        String m = Store.s(c, "model");
-        return m.isEmpty() || SettingsActivity.OLD.contains(m) ? "gpt-6-luna" : m;
-    }
+    static String model(Context c) { return "gpt-6-luna"; }
 
     static String facts(JSONObject it) {
         JSONObject d = it.optJSONObject("details");
@@ -65,9 +62,17 @@ final class Narrator {
 
     static final String VOICE_MODEL = "gpt-audio-1.5", LANG = "es-419-serio";
 
-    static String voiceModel(Context c) {
-        String m = Store.s(c, "tts");
-        return m.isEmpty() || SettingsActivity.OLD.contains(m) ? VOICE_MODEL : m;
+    static String voiceModel(Context c) { return VOICE_MODEL; }
+
+    /** A phrase in that voice, to choose it by ear; recorded once and kept. */
+    static File sample(Context c, String voice) throws Exception {
+        File dir = new File(c.getFilesDir(), "voz"), f = new File(dir, "muestra_" + voice.replaceAll("[^a-z]", "") + ".mp3");
+        dir.mkdirs();
+        if (f.length() > 0) return f;
+        JSONObject body = new JSONObject().put("model", "gpt-4o-mini-tts").put("voice", voice).put("input", "Hay películas que se ven, y otras que se quedan contigo. ¿Cuál vemos esta noche?")
+                .put("response_format", "mp3").put("instructions", "Español latino neutro sin acento regional, tono serio, sobrio y elegante, dicción clara.");
+        Store.write(f, Net.req("POST", API + "audio/speech", body.toString(), "Authorization", "Bearer " + key(c)));
+        return f;
     }
 
     /** The recommendation is the same for everybody, so its audio is made once per title, language and voice, and kept. */

@@ -165,7 +165,7 @@ public class LibraryActivity extends Activity {
         l.add(new Opt(R.drawable.ic_widget, p, "Widgets", "Qué recomiendan y qué muestran", "pantalla inicio telefono cuadricula 3x3", true, to(W, "widgets", null)));
         l.add(new Opt(R.drawable.ic_widget, p, "Columnas del widget 3×3", "", "cuadricula tres temas", false, to(W, "widgets", "Cuadrícula")));
         l.add(new Opt(R.drawable.ic_bell, p, "Avisos y recordatorios", "Te llegan a las " + Remind.hour(Remind.time(this)), "notificaciones alertas", true, to(N, null, null)));
-        l.add(new Opt(R.drawable.ic_bell, p, "Hora de los avisos", "", "notificaciones cambiar", false, to(N, null, "Te llegan a las")));
+        l.add(new Opt(R.drawable.ic_bell, p, "Hora de los avisos", "", "notificaciones cambiar", false, to(N, null, "Hora de los avisos")));
         l.add(new Opt(R.drawable.ic_bell, p, "Aviso de estrenos", "", "notificaciones peliculas", false, to(N, null, "Estrenos")));
         l.add(new Opt(R.drawable.ic_bell, p, "Aviso de nuevos episodios", "", "notificaciones series capitulos", false, to(N, null, "Nuevos episodios")));
         l.add(new Opt(R.drawable.ic_bell, p, "Actores y directores que sigo", "", "notificaciones seguir personas", false, to(N, null, "Actores y directores")));
@@ -175,13 +175,13 @@ public class LibraryActivity extends Activity {
         l.add(new Opt(R.drawable.ic_person, c, "Cuenta de TMDB", !on ? "✕ Sin conectar" : bad ? "✕ Hay que volver a conectar" : V4.on(this) ? "✓ Todo conectado" : "✓ Conectada · faltan las series", "conectar sesion usuario cinematics", true, to(S, "account", null)));
         l.add(new Opt(R.drawable.ic_person, c, "Sincronizar", "", "actualizar traer lista", false, to(S, "account", "Sincronizar")));
         l.add(new Opt(R.drawable.ic_person, c, "Series en tus listas", "", "conectar token v4", false, to(S, "account", "Series en tus listas")));
-        l.add(new Opt(R.drawable.ic_key, c, "Claves, voz y país", "Notas, inteligencia artificial y narración", "api ajustes", true, to(S, "keys", null)));
+        l.add(new Opt(R.drawable.ic_key, c, "Claves, voz y país", (Store.s(this, "omdb_bad") + Store.s(this, "openai_bad") + Store.s(this, "rapid_bad")).isEmpty() ? "Notas, inteligencia artificial y narración" : "✕ Hay una clave por revisar", "api ajustes", true, to(S, "keys", null)));
         l.add(new Opt(R.drawable.ic_key, c, "Voz de la narración", "", "audio coral marin leer sinopsis modelo", false, to(S, "keys", "Voz")));
-        l.add(new Opt(R.drawable.ic_key, c, "Clave de OpenAI", "", "api ia inteligencia artificial gpt", false, to(S, "keys", "OpenAI")));
-        l.add(new Opt(R.drawable.ic_key, c, "Claves de las notas", "", "api omdb imdb rotten metascore filmaffinity rapidapi", false, to(S, "keys", "OMDb")));
+        l.add(new Opt(R.drawable.ic_key, c, "Clave de OpenAI", "", "api ia inteligencia artificial gpt", false, to(S, "keys", "Inteligencia artificial")));
+        l.add(new Opt(R.drawable.ic_key, c, "Claves de las notas", "", "api omdb imdb rotten metascore filmaffinity rapidapi", false, to(S, "keys", "Notas de IMDb")));
         l.add(new Opt(R.drawable.ic_key, c, "País", "", "region colombia plataformas", false, to(S, "keys", "País")));
-        l.add(new Opt(R.drawable.ic_cloud, c, "Copia de seguridad", "Guardar o restaurar", "backup exportar", true, to(W, "data", null)));
-        l.add(new Opt(R.drawable.ic_refresh, c, "Importar historial", "Desde Letterboxd o IMDb", "traer csv", true, to(ImportActivity.class, null, null)));
+        l.add(new Opt(R.drawable.ic_cloud, c, "Tus datos", !Store.s(this, "auto_err").isEmpty() ? "✕ La copia automática falló" : Store.s(this, "auto_dir").isEmpty() ? "Copia de seguridad e importar" : "✓ Copia automática cada semana", "copia de seguridad backup exportar guardar restaurar", true, to(W, "data", null)));
+        l.add(new Opt(R.drawable.ic_refresh, c, "Importar historial", "Desde Letterboxd o IMDb", "traer csv", false, to(ImportActivity.class, null, null)));
 
         l.add(new Opt(R.drawable.ic_help, y, "Novedades y acerca de", "Versión " + BuildConfig.VERSION_NAME, "ayuda error soporte cambios", true, to(W, "help", null)));
         return l;
