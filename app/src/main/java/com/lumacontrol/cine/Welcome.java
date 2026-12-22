@@ -80,7 +80,7 @@ public abstract class Welcome extends Activity {
         top.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
         strip = new Strip(this, Math.max(1, pages() - 2), accent());
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, dp(28), 1);
-        sl.setMargins(dp(14), 0, dp(10), 0);
+        sl.setMargins(0, 0, 0, 0);
         top.addView(strip, sl);
         skip = bold("Saltar", 14, SOFT);
         skip.setGravity(Gravity.CENTER);
@@ -429,9 +429,9 @@ public abstract class Welcome extends Activity {
         }
 
         @Override protected void onDraw(Canvas c) {
-            float gap = dp(getContext(), 5), w = (getWidth() - gap * (n - 1)) / n, hh = dp(getContext(), 6), y = (getHeight() - hh) / 2f;
+            float gap = dp(getContext(), 5), hh = dp(getContext(), 6), room = hh * 2.4f, w = (getWidth() - room * 2 - gap * (n - 1)) / n, y = (getHeight() - hh) / 2f;
             for (int i = 0; i < n; i++) {
-                float x = i * (w + gap), k = Math.max(0, Math.min(1, at - i));
+                float x = room + i * (w + gap), k = Math.max(0, Math.min(1, at - i));
                 p.setColor(0x3DFFFFFF);
                 c.drawRoundRect(x, y, x + w, y + hh, hh / 2, hh / 2, p);
                 if (k <= 0) continue;
@@ -663,16 +663,21 @@ public abstract class Welcome extends Activity {
             c.drawPaint(p);
             p.setShader(null);
             float art = hh * 0.36f;
+            // it fades into the card, whatever its colours are there
+            c.saveLayer(l, t, l + w, t + art, null);
             art(c, l, t, w, art);
-            p.setShader(new LinearGradient(0, t + art * 0.35f, 0, t + art, colors[0] & 0xFFFFFF, colors[0], Shader.TileMode.CLAMP));
-            c.drawRect(l, t + art * 0.35f, l + w, t + art + 1, p);
+            p.setShader(new LinearGradient(0, t + art * 0.45f, 0, t + art * 0.97f, 0xFF000000, 0, Shader.TileMode.CLAMP));
+            p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+            c.drawRect(l, t, l + w, t + art, p);
+            p.setXfermode(null);
             p.setShader(null);
+            c.restore();
             Typeface mono = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD), bold = heavy();
             float x = l + u * 7, in = w - u * 14;
             p.setTypeface(mono);
             p.setTextSize(u * 3.6f);
             float kw = p.measureText(kind);
-            p.setColor(0x99000000);
+            p.setColor(0xCC000000);
             c.drawRoundRect(x - u * 2, t + u * 5, x + u * 2 + kw, t + u * 11.5f, u * 3.2f, u * 3.2f, p);
             words(c, kind, x, t + u * 9.5f, u * 3.6f, 0xFFFFFFFF, mono, in);
             words(c, brand, x, t + art + u * 2, u * 4.2f, accent, mono, in);

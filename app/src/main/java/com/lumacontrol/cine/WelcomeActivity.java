@@ -92,7 +92,9 @@ public class WelcomeActivity extends Welcome {
             TextView t = Ui.bold(this, "Cuenta conectada", 20);
             t.setPadding(0, dp(14), 0, dp(2));
             c.addView(t);
-            c.addView(Ui.text(this, "Entraste como " + Store.s(this, "user"), 14, Ui.DIM));
+            TextView who = Ui.text(this, "Entraste como " + Store.s(this, "user"), 14, Ui.DIM);
+            c.addView(who);
+            for (TextView x : new TextView[]{t, who}) x.setGravity(Gravity.CENTER_HORIZONTAL);
             next("Continuar", true, () -> show(GENRES));
             return out[0];
         }

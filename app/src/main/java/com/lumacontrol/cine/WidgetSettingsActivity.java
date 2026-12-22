@@ -173,14 +173,7 @@ public class WidgetSettingsActivity extends Activity {
             + "• IA gratis con tu cuenta de Google, en Perfil › Claves, voz y país\n"
             + "• Invita a alguien: le mandas la app y entra con su propia cuenta\n"
             + "• Cine Colombia en 14 ciudades, y estrenos y plataformas de cada país\n"
-            + "• Cerrar sesión y borrar todo\n"
-            + "• Ajustes más simples: cada opción en un renglón, y las claves con chulito o X\n"
-            + "• Copia automática cada semana, en Perfil › Tus datos\n"
-            + "• Escucha cada voz antes de elegirla\n"
-            + "• Cuenta de TMDB más simple: un chulito si está conectada, una X si hay que arreglar algo\n"
-            + "• Tu año en cine: tu resumen con gráficas, tu top y tu forma de ver cine, en Perfil\n"
-            + "• Cada página se comparte como imagen de historia\n"
-            + "• Toca a la derecha para seguir, a la izquierda para volver, y deja hundido para parar";
+            + "• Cerrar sesión y borrar todo";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();
