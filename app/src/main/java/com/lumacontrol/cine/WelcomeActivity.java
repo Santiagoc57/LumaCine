@@ -114,11 +114,11 @@ public class WelcomeActivity extends Welcome {
             link(more, "Crear cuenta en TMDB ›", () -> web("https://www.themoviedb.org/signup"));
             link(more, "Abrir la página ›", () -> web(SettingsActivity.TMDB));
             EditText e = field(more, "Pegar la clave aquí", true);
-            link(more, "Usar esta clave", () -> tryKey(e.getText().toString().trim()));
+            link(more, "Usar esta clave", () -> tryKey(e.getText().toString().trim(), false));
             next("Pegar invitación", true, () -> {
                 android.content.ClipData d = getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
                 String k = Invite.read(d == null || d.getItemCount() == 0 ? "" : String.valueOf(d.getItemAt(0).coerceToText(this)));
-                if (k.isEmpty()) say(accState, "✕ No encontré la invitación en lo que copiaste. Copia el mensaje completo.", WRONG); else tryKey(k);
+                if (k.isEmpty()) say(accState, "✕ No encontré la invitación en lo que copiaste. Copia el mensaje completo.", WRONG); else tryKey(k, true);
             });
             return out[0];
         }
@@ -139,7 +139,7 @@ public class WelcomeActivity extends Welcome {
     }
 
     /** Kept only if TMDB knows it. */
-    void tryKey(String k) {
+    void tryKey(String k, boolean invited) {
         if (k.isEmpty() || busy) return;
         busy = true;
         say(accState, "Comprobando…", SOFT);
@@ -150,7 +150,7 @@ public class WelcomeActivity extends Welcome {
             h.post(() -> {
                 busy = false;
                 if (fe == null) { Store.put(this, "tmdb", k); if (step == ACCOUNT) show(ACCOUNT); }
-                else say(accState, SettingsActivity.refused(fe) ? "✕ TMDB no reconoce esa clave. Revísala." : "✕ No se pudo comprobar. Revisa tu internet.", WRONG);
+                else say(accState, SettingsActivity.refused(fe) ? invited ? "✕ Esta invitación ya no sirve. Pide que te manden una nueva." : "✕ TMDB no reconoce esa clave. Revísala." : "✕ No se pudo comprobar. Revisa tu internet.", WRONG);
             });
         });
     }
