@@ -18,6 +18,28 @@ public class ParseTest {
         assertEquals("Harry Potter", ListActivity.niceName("Harry Potter"));
     }
 
+    @Test public void everythingAPersonDid() throws Exception {
+        org.json.JSONObject cc = new org.json.JSONObject("{'cast':["
+                + "{'media_type':'movie','id':1,'title':'Gran Torino','character':'Walt Kowalski','vote_count':900,'genre_ids':[18]},"
+                + "{'media_type':'movie','id':2,'title':'Dirty Harry','character':'Harry Callahan (uncredited)','vote_count':1000,'genre_ids':[28]},"
+                + "{'media_type':'movie','id':3,'title':'Un documental','character':'Self','vote_count':5,'genre_ids':[99]},"
+                + "{'media_type':'movie','id':4,'title':'Viejo material','character':'Self (archive footage)','vote_count':9,'genre_ids':[99]},"
+                + "{'media_type':'tv','id':5,'name':'Late Night','character':'Self - Guest','vote_count':70,'genre_ids':[10767]},"
+                + "{'media_type':'tv','id':1,'name':'Rawhide','character':'Rowdy Yates','vote_count':60,'genre_ids':[37]}],"
+                + "'crew':[{'media_type':'movie','id':1,'title':'Gran Torino','job':'Producer','vote_count':900,'genre_ids':[18]},"
+                + "{'media_type':'movie','id':1,'title':'Gran Torino','job':'Director','vote_count':900,'genre_ids':[18]},"
+                + "{'media_type':'movie','id':6,'title':'Bird','job':'Director','vote_count':300,'genre_ids':[18]},"
+                + "{'media_type':'movie','id':7,'title':'Otra','job':'Thanks','vote_count':300,'genre_ids':[18]}]}");
+        java.util.List<org.json.JSONObject> l = People.credits(cc);
+        StringBuilder b = new StringBuilder();
+        for (org.json.JSONObject x : l) b.append(x.optString("title")).append('=').append(x.optString("role")).append(';');
+        assertEquals("Dirty Harry=Harry Callahan;Gran Torino=Dirección · Walt Kowalski · Producción;Bird=Dirección;Rawhide=Rowdy Yates;Un documental=Aparece en persona;", b.toString());
+        assertEquals(3, People.did(l, "a"));
+        assertEquals(2, People.did(l, "d"));
+        assertEquals(2, People.did(l, "o"));
+        assertEquals(0, People.credits(null).size());
+    }
+
     @Test public void latinDetectsHangul() {
         assertEquals(true, Tmdb.latin("Bong Joon-ho"));
         assertEquals(false, Tmdb.latin("나홍진"));

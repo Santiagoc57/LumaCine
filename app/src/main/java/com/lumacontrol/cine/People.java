@@ -46,6 +46,64 @@ final class People {
                 && !genres.contains(10767) && !genres.contains(10763) && !genres.contains(10764);
     }
 
+    /** The last person opened, so their full list shows at once. */
+    static volatile JSONObject last;
+
+    static JSONObject creditsOf(Context c, int id) throws Exception {
+        JSONObject p = last;
+        return p != null && p.optInt("id") == id && p.optJSONObject("combined_credits") != null ? p.optJSONObject("combined_credits") : Tmdb.get(c, "/person/" + id + "/combined_credits");
+    }
+
+    static String job(String j) {
+        switch (j) {
+            case "Director": return "Dirección";
+            case "Creator": return "Creación";
+            case "Producer": case "Executive Producer": case "Co-Producer": case "Associate Producer": return "Producción";
+            case "Writer": case "Screenplay": case "Story": case "Teleplay": case "Author": return "Guion";
+            case "Original Music Composer": case "Music": case "Songs": case "Theme Song Performance": return "Música";
+            case "Editor": return "Montaje";
+            case "Director of Photography": return "Fotografía";
+            default: return "Otro trabajo";
+        }
+    }
+
+    /**
+     * Everything they took part in, once each, best known first. «did» says how: a acted, d directed, o anything else
+     * (produced, wrote, appears as themselves); «role» says it in words. Talk shows, the news and old footage are left out.
+     */
+    static List<JSONObject> credits(JSONObject cc) {
+        java.util.Map<String, JSONObject> out = new java.util.LinkedHashMap<>();
+        java.util.Map<String, java.util.TreeMap<String, String>> roles = new java.util.HashMap<>();
+        for (String part : new String[]{"cast", "crew"}) {
+            JSONArray a = cc == null ? null : cc.optJSONArray(part);
+            for (int i = 0; a != null && i < a.length(); i++) try {
+                JSONObject x = a.getJSONObject(i);
+                boolean tv = "tv".equals(x.optString("media_type")), cast = part.equals("cast");
+                String who = Tmdb.s(x, "character"), job = Tmdb.s(x, "job");
+                boolean self = cast && !counts(who, new ArrayList<>());
+                JSONArray ga = x.optJSONArray("genre_ids");
+                List<Integer> g = new ArrayList<>();
+                for (int j = 0; ga != null && j < ga.length(); j++) g.add(ga.optInt(j));
+                if (!counts("", g) || tv && self || who.matches("(?i).*archive.*") || job.matches("(?i)(in memory of|(special )?thanks|dedicatee)")) continue;
+                JSONObject it = Tmdb.item(tv ? "tv" : "movie", x).put("votes", x.optDouble("vote_count", 0));
+                String k = Store.key(it), did = cast ? self ? "o" : "a" : job.equals("Director") ? "d" : "o";
+                out.putIfAbsent(k, it);
+                it = out.get(k);
+                if (!it.optString("did").contains(did)) it.put("did", it.optString("did") + did);
+                String name = who.replaceAll("(?i)\\s*\\((uncredited|voice|sin acreditar|voz)\\)", "").trim();
+                String say = !cast ? job(job) : self ? "Aparece en persona" : name.isEmpty() ? "Actuación" : name;
+                // directing first, then the character, then the rest
+                roles.computeIfAbsent(k, z -> new java.util.TreeMap<>()).putIfAbsent(did.equals("d") ? "0" : did.equals("a") ? "1" : "2" + say, say);
+            } catch (Exception ignored) { }
+        }
+        List<JSONObject> l = new ArrayList<>(out.values());
+        for (JSONObject it : l) try { it.put("role", String.join(" · ", roles.get(Store.key(it)).values())); } catch (Exception ignored) { }
+        l.sort((p, q) -> Double.compare(q.optDouble("votes"), p.optDouble("votes")));
+        return l;
+    }
+
+    static int did(List<JSONObject> l, String how) { int n = 0; for (JSONObject x : l) if (x.optString("did").contains(how)) n++; return n; }
+
     static void check(Context c) { for (JSONObject p : all(c)) try { one(c, p); } catch (Exception ignored) { } }
 
     static void one(Context c, JSONObject p) throws Exception {

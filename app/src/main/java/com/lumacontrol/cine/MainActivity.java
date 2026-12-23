@@ -239,6 +239,7 @@ public class MainActivity extends Activity {
         stopClip();
         more.removeAllViews();
         moreHead.setVisibility(View.GONE);
+        findViewById(R.id.more_all).setVisibility(View.GONE);
         if (it != null && Store.find(this, Store.key(it)) != null) Store.put(this, "current", Store.key(it));
         backdrop.setImageDrawable(null);
         show();
@@ -982,6 +983,11 @@ public class MainActivity extends Activity {
         moreHead.setTextColor(Ui.FG);
         moreHead.setText(a.length() == 0 || who.isEmpty() ? "" : "Más de " + who);
         moreHead.setVisibility(a.length() == 0 ? View.GONE : View.VISIBLE);
+        TextView all = findViewById(R.id.more_all);
+        int pid = d == null ? 0 : d.optInt("directorId");
+        all.setTextColor(Ui.LIVE);
+        all.setVisibility(a.length() == 0 || who.isEmpty() || pid == 0 ? View.GONE : View.VISIBLE);
+        all.setOnClickListener(v -> startActivity(ListActivity.person(this, pid, who, 0)));
         int w = dp(104);
         for (int i = 0; i < a.length(); i++) {
             JSONObject it = a.optJSONObject(i);

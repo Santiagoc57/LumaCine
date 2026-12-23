@@ -52,6 +52,26 @@ public class ListActivity extends Activity {
         return new Intent(c, ListActivity.class).putExtra("title", title).putExtra("src", src).putExtra("path", path).putExtra("type", type);
     }
 
+    /** Everything someone took part in. role: 0 all, 1 acted, 2 directed, 3 the rest. */
+    static Intent person(Context c, int id, String name, int role) { return of(c, name, "credits", String.valueOf(id), "").putExtra("role", role); }
+
+    static final String[] ROLES = {"Todo", "Actuó", "Dirigió", "Otros"};
+    static final String ROLE_KEY = " ado";
+    int role;
+    boolean failed;
+
+    boolean credits() { return "credits".equals(getIntent().getStringExtra("src")); }
+
+    /** How the cards look; each place (lists, search, people) remembers its own. */
+    static final String[] STYLES = {"Carteles", "Carteles grandes", "Miniaturas", "Con detalles", "Escenas"};
+    static final int[] STYLE_COLS = {3, 2, 4, 1, 1};
+    static final int DETAILS = 3, SCENES = 4;
+    int style = 0;
+
+    static int styleIcon(int s) { return s == DETAILS ? R.drawable.ic_list : s == SCENES ? R.drawable.ic_image : R.drawable.ic_grid; }
+
+    void setStyle(int s) { style = s; rows = s == DETAILS; viewBtn.setImageResource(styleIcon(s)); viewBtn.setContentDescription("Estilo de las tarjetas: " + STYLES[s]); }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         ScrollView sv = new ScrollView(this);
@@ -128,6 +148,7 @@ public class ListActivity extends Activity {
             t.setPadding(Ui.dp(this, 6), 0, 0, 0);
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         }
+        role = getIntent().getIntExtra("role", 0);
         dsort = pathSort();
         boolean hero = "list".equals(src) || "smart".equals(src);
         if (hero) listHeader(box, getIntent().getStringExtra("path"));
@@ -163,17 +184,18 @@ public class ListActivity extends Activity {
         if (!"people".equals(src)) {
             // the search remembers its own way of showing, posters to begin with
             String keep = search ? "search_rows" : "view_rows";
-            rows = "1".equals(Store.s(this, keep));
-            ImageView vw = viewBtn = icon(rows ? R.drawable.ic_grid : R.drawable.ic_list, false, null);
+            String own = credits() ? "style_people" : search ? "style_search" : "style_lists";
+            ImageView vw = viewBtn = icon(R.drawable.ic_grid, false, null);
             vw.setColorFilter(Ui.SOFT);
-            vw.setContentDescription(rows ? "Ver en cuadrícula" : "Ver en lista");
-            vw.setOnClickListener(v -> {
-                rows = !rows;
-                Store.put(this, keep, rows ? "1" : "");
-                vw.setImageResource(rows ? R.drawable.ic_grid : R.drawable.ic_list);
-                vw.setContentDescription(rows ? "Ver en cuadrícula" : "Ver en lista");
+            // before there were only two: posters and details
+            setStyle(Math.max(0, Math.min(STYLES.length - 1, Pick.ipref(this, own, !credits() && "1".equals(Store.s(this, keep)) ? DETAILS : 0))));
+            vw.setOnClickListener(v -> Ui.dialog(this, "Estilo de las tarjetas").setSingleChoiceItems(STYLES, style, (d, w) -> {
+                d.dismiss();
+                if (w == style) return;
+                Store.put(this, own, String.valueOf(w));
+                setStyle(w);
                 paint(shownList);
-            });
+            }).show());
             crow.addView(vw, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
         }
         loneFilter = new LinearLayout(this);
@@ -194,7 +216,7 @@ public class ListActivity extends Activity {
         if (!search) work.submit(() -> {
             new Thread(() -> { Ui.loadMine(this); runOnUiThread(() -> Ui.redecorate(grid)); }).start();
             List<JSONObject> l = load(src);
-            h.post(() -> { if (isDestroyed()) return; items = l; sort = -1; render(); logos(); });
+            h.post(() -> { if (isDestroyed()) return; items = l; sort = -1; render(); if (failed) count.setText("No se pudo cargar. Revisa tu internet."); logos(); });
         });
         else idle();
     }
@@ -348,7 +370,7 @@ public class ListActivity extends Activity {
         t.setMaxLines(2);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         col.addView(t);
-        TextView g = Ui.text(this, it.has("because") ? "Porque te gustó " + it.optString("because") : android.text.TextUtils.join(", ", Pick.genres(it)), 13, Ui.DIM);
+        TextView g = Ui.text(this, it.has("because") ? "Porque te gustó " + it.optString("because") : credits() && !it.optString("role").isEmpty() ? it.optString("role") : android.text.TextUtils.join(", ", Pick.genres(it)), 13, Ui.DIM);
         g.setMaxLines(1);
         g.setEllipsize(android.text.TextUtils.TruncateAt.END);
         g.setPadding(0, Ui.dp(this, 2), 0, 0);
@@ -513,6 +535,9 @@ public class ListActivity extends Activity {
         String path = getIntent().getStringExtra("path"), type = getIntent().getStringExtra("type");
         switch (src) {
             case "mine": return Tmdb.toWatch(this);
+            case "credits":
+                try { return People.credits(People.creditsOf(this, Integer.parseInt(path))); }
+                catch (Exception e) { failed = true; return new ArrayList<>(); }
             case "pop": return Pop.titles(this, path, "saga".equals(type));
             case "people": return Tmdb.people(this, path);
             case "acct": return Tmdb.account(this, path);
@@ -566,7 +591,7 @@ public class ListActivity extends Activity {
         if (loneFilter != null) loneFilter.removeAllViews();
         LinearLayout tools = new LinearLayout(this);
         tools.setGravity(Gravity.CENTER);
-        boolean active = !genres.isEmpty() || person > 0 || !platName.isEmpty() || mode > 0 || qField == null && !Store.s(this, catKey()).isEmpty();
+        boolean active = !genres.isEmpty() || person > 0 || !platName.isEmpty() || mode > 0 || credits() && filter > 0 || qField == null && !Store.s(this, catKey()).isEmpty();
         ImageView fi = icon(R.drawable.ic_filter, active, v -> filterSheet());
         fi.setContentDescription("Filtrar");
         tools.addView(fi);
@@ -579,6 +604,7 @@ public class ListActivity extends Activity {
 
     /** Kinds are icons that open when chosen; tabs with a name of their own («En Colombia») stay as text. */
     void kindsBar(int[] cats) {
+        if (credits()) { rolesBar(); return; }
         String[] ts = tabs();
         boolean one = ts == null && cats.length == 1;
         ((View) sorts.getParent()).setVisibility(one ? View.GONE : View.VISIBLE);
@@ -603,6 +629,20 @@ public class ListActivity extends Activity {
         seg.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
         seg.setBackground(Ui.outline(this, 24));
         for (int i = 0; i < names.length; i++) { int k = i; segItem(seg, names[i], i == on, () -> tab(k)); }
+        sorts.addView(seg, new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1));
+    }
+
+    /** For a person: what they did in each title, only the ones they have. */
+    void rolesBar() {
+        List<Integer> l = new ArrayList<>();
+        for (int i = 0; i < ROLES.length; i++) if (i == 0 || People.did(items, ROLE_KEY.substring(i, i + 1)) > 0) l.add(i);
+        ((View) sorts.getParent()).setVisibility(l.size() < 3 ? View.GONE : View.VISIBLE);
+        if (!l.contains(role) && !items.isEmpty()) role = 0;
+        sorts.removeAllViews();
+        LinearLayout seg = new LinearLayout(this);
+        seg.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        seg.setBackground(Ui.outline(this, 24));
+        for (int i : l) segItem(seg, ROLES[i], i == role, () -> { if (role != i) { role = i; render(); } });
         sorts.addView(seg, new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1));
     }
 
@@ -690,6 +730,7 @@ public class ListActivity extends Activity {
 
     /** The tabs of this screen: the ones you chose (remembered), else only the kinds it really has. */
     int[] cats() {
+        if (credits()) return new int[]{0, 1, 2, 3, 4};
         String own = Store.s(this, catKey());
         int[] out;
         if (!own.isEmpty()) {
@@ -799,7 +840,7 @@ public class ListActivity extends Activity {
     void noPhoto(String why) { idle(); count.setText(why); typeNow(); }
 
     /** What no order at all means here: the best match, or the last you added. */
-    String first() { String q = String.valueOf(getIntent().getStringExtra("src")); return q.matches("mine|rated|acct") ? "Recientes" : "Relevancia"; }
+    String first() { if (credits()) return "Más conocidas"; String q = String.valueOf(getIntent().getStringExtra("src")); return q.matches("mine|rated|acct") ? "Recientes" : "Relevancia"; }
 
     static String[] withRelevance(String first) {
         String[] o = new String[SORTS.length + 1];
@@ -820,21 +861,28 @@ public class ListActivity extends Activity {
                 reload();
             }).show();
         }
+        else if (credits()) {
+            // how long they last isn't known here
+            int[] by = {-1, 1, 2, 3, 5, 0};
+            Ui.dialog(this, "Ordenar por").setItems(new String[]{"Más conocidas", SORTS[1], SORTS[2], SORTS[3], SORTS[5], SORTS[0]}, (d, w) -> { sort = by[w]; render(); }).show();
+        }
         else Ui.dialog(this, "Ordenar por").setItems(withRelevance(first()), (d, w) -> { sort = w - 1; render(); }).show();
     }
 
     void filterSheet() {
         List<String> opts = new ArrayList<>();
-        if (tabs() == null && qField == null) opts.add("Categorías");
+        if (credits()) opts.add("Ver: " + FILTERS[filter]);
+        else if (tabs() == null && qField == null) opts.add("Categorías");
         if (modes() != null) opts.add("Mostrar: " + modes()[mode].split("\n")[0]);
         if (onPlat()) opts.add(platName.isEmpty() ? "Plataforma" : "Quitar plataforma: " + platName);
         opts.add("Géneros" + (genres.isEmpty() ? "" : " · " + genres.size()));
         opts.add(person > 0 ? "Quitar filtro: " + personName : "Actor o director");
-        if (!genres.isEmpty() || person > 0 || !platName.isEmpty()) opts.add("Limpiar todo");
+        if (!genres.isEmpty() || person > 0 || !platName.isEmpty() || credits() && filter > 0) opts.add("Limpiar todo");
         Ui.dialog(this, "Filtrar")
                 .setItems(opts.toArray(new String[0]), (d, w) -> {
                     String o = opts.get(w);
                     if (o.equals("Categorías")) askCats();
+                    else if (o.startsWith("Ver: ")) Ui.dialog(this, "¿Qué quieres ver aquí?").setSingleChoiceItems(FILTERS, filter, (d2, w2) -> { d2.dismiss(); filter = w2; render(); }).show();
                     else if (o.startsWith("Mostrar")) askMode();
                     else if (o.equals("Plataforma")) askPlat();
                     else if (o.startsWith("Quitar plataforma")) { platName = ""; platIds = ""; reload(); }
@@ -1116,6 +1164,7 @@ public class ListActivity extends Activity {
     }
 
     boolean passes(JSONObject x) {
+        if (credits() && role > 0 && x.optString("did").indexOf(ROLE_KEY.charAt(role)) < 0) return false;
         if (person > 0 && !(discover() && !getIntent().getStringExtra("path").contains("/tv")) && !personKeys.contains(Store.key(x))) return false;
         if (!discover() && !genres.isEmpty()) { boolean any = false; for (int g : genres) if (Pick.has(x, g)) any = true; if (!any) return false; }
         if (qField != null) {
@@ -1174,21 +1223,56 @@ public class ListActivity extends Activity {
         int who = 0;
         for (JSONObject x : l) if ("person".equals(x.optString("type"))) who++;
         if (search) count.setText(l.isEmpty() ? ("Sin resultados") : idling ? "Populares esta semana" : kind == PEOPLE ? who + (who == 1 ? " persona" : " personas") : Lists.titles(l.size() - who) + (studio.isEmpty() ? "" : " · " + studio));
-        else count.setText((("rated".equals(src) || "mine".equals(src) || "acct".equals(src)) && l.size() == items.size() ? split(l) : Lists.titles(l.size())) + (mode > 0 ? " · " + modes()[mode].split("\n")[0] : platName.isEmpty() ? "" : " · " + platName));
+        else count.setText((("rated".equals(src) || "mine".equals(src) || "acct".equals(src)) && l.size() == items.size() || credits() && !l.isEmpty() ? split(l) : Lists.titles(l.size())) + (mode > 0 ? " · " + modes()[mode].split("\n")[0] : platName.isEmpty() ? "" : " · " + platName));
         paint(l);
     }
 
-    /** Posters three by three, or one row per title with its details and buttons. */
+    /** One row per title with its details and buttons. */
     boolean rows;
 
     void paint(List<JSONObject> l) {
-        cols = rows ? 1 : 3;
+        cols = STYLE_COLS[style];
         grid.removeAllViews();
         grid.setColumnCount(cols);
         int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24) - Ui.dp(this, 10) * (cols - 1)) / cols;
         shownList = l; tileW = w;
         imgsQueueReset();
         moreTiles(36);
+    }
+
+    /** A wide picture of the film with its name below. */
+    View scene(JSONObject it, List<JSONObject> all) {
+        int w = wide().width;
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setTag(it);
+        c.setPadding(0, 0, 0, Ui.dp(this, 20));
+        android.widget.FrameLayout fr = new android.widget.FrameLayout(this);
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 14)));
+        iv.setClipToOutline(true);
+        fr.addView(iv, new android.widget.FrameLayout.LayoutParams(-1, w * 9 / 16));
+        Ui.decorate(this, fr, it);
+        c.addView(fr, new LinearLayout.LayoutParams(-1, -2));
+        TextView t = Ui.bold(this, it.optString("title"), 16);
+        t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(0, Ui.dp(this, 8), 0, 0);
+        c.addView(t);
+        String more = credits() ? it.optString("role") : android.text.TextUtils.join(", ", Pick.genres(it)), y = it.optString("year") + (Pick.tv(it) ? " · Serie" : "");
+        TextView m = Ui.text(this, y + (y.isEmpty() || more.isEmpty() ? "" : " · ") + more, 13, Ui.DIM);
+        m.setMaxLines(1);
+        m.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        c.addView(m);
+        c.setOnClickListener(v -> { if (Ui.sel != null && Ui.sel.active()) { Ui.sel.toggle(c, it); return; } Ui.lastTap = fr; Ui.ctx = all; Ui.go(this, it); });
+        c.setOnLongClickListener(v -> { if (Ui.sel == null) return false; Ui.sel.toggle(c, it); return true; });
+        String wideOne = it.optString("backdrop"), path = wideOne.isEmpty() ? it.optString("poster") : wideOne;
+        if (!path.isEmpty()) {
+            android.animation.ObjectAnimator an = Ui.pulse(iv);
+            imgs.submit(() -> { android.graphics.Bitmap bm = Img.get(this, path, "w780", w); h.post(() -> Ui.loaded(iv, an, bm)); });
+        }
+        return c;
     }
 
     List<JSONObject> shownList = new ArrayList<>();
@@ -1201,6 +1285,7 @@ public class ListActivity extends Activity {
         for (int i = from; i < Math.min(from + n, l.size()); i++) {
             if (qField != null && rows) { grid.addView(result(l.get(i), l), wide()); continue; }
             if (rows) { grid.addView(wideRow(l.get(i), l), wide()); continue; }
+            if (style == SCENES) { grid.addView("person".equals(l.get(i).optString("type")) ? result(l.get(i), l) : scene(l.get(i), l), wide()); continue; }
             LinearLayout t = Ui.tile(this, imgs, h, l.get(i), tileW, it -> { Ui.ctx = l; Ui.go(this, it); });
             if (qField != null && Pick.tv(l.get(i))) ((TextView) t.getChildAt(2)).setText(l.get(i).optString("year") + " · serie");
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();

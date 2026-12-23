@@ -385,7 +385,7 @@ final class Ui {
         String path = it.optString("poster");
         if (!path.isEmpty()) {
             android.animation.ObjectAnimator an = pulse(iv);
-            imgs.submit(() -> { Bitmap bm = Img.get(a, path, person ? "w185" : "w342", w); h.post(() -> loaded(iv, an, bm)); });
+            imgs.submit(() -> { Bitmap bm = Img.get(a, path, person ? "w185" : w > 400 ? "w500" : "w342", w); h.post(() -> loaded(iv, an, bm)); });
         }
         return col;
     }

@@ -25,6 +25,8 @@ public class PersonActivity extends Activity {
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService imgs = Executors.newFixedThreadPool(3);
     LinearLayout box;
+    String name = "";
+    int id;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -45,6 +47,7 @@ public class PersonActivity extends Activity {
         imgs.submit(() -> {
             try {
                 JSONObject p = Tmdb.person(this, id);
+                People.last = p;
                 h.post(() -> { box.removeView(wait); render(p); });
             } catch (Exception e) { h.post(() -> wait.setText("No se pudo cargar: " + e.getMessage())); }
         });
@@ -121,8 +124,20 @@ public class PersonActivity extends Activity {
         boolean director = "Directing".equals(p.optString("known_for_department"));
         List<JSONObject> acted = credits(cc == null ? null : cc.optJSONArray("cast"), null);
         List<JSONObject> directed = credits(cc == null ? null : cc.optJSONArray("crew"), "Director");
-        if (director) { section("Dirigió", directed); section("Actuó en", acted); }
-        else { section("Conocido por", acted); section("Dirigió", directed); }
+        List<JSONObject> all = People.credits(cc);
+        name = p.optString("name");
+        this.id = p.optInt("id");
+        int a = People.did(all, "a"), d = People.did(all, "d");
+        if (director) { section("Dirigió", directed, d, 2); section("Actuó en", acted, a, 1); }
+        else { section("Conocido por", acted, a, 1); section("Dirigió", directed, d, 2); }
+        if (all.isEmpty()) return;
+        TextView t = Ui.bold(this, "Todo en lo que ha participado (" + all.size() + ")", 14);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(Ui.outline(this, 22));
+        t.setOnClickListener(v -> startActivity(ListActivity.person(this, this.id, name, 0)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 46));
+        lp.setMargins(pad, Ui.dp(this, 26), pad, 0);
+        box.addView(t, lp);
     }
 
     List<JSONObject> credits(JSONArray a, String job) {
@@ -144,11 +159,19 @@ public class PersonActivity extends Activity {
         return out;
     }
 
-    void section(String name, List<JSONObject> items) {
+    /** «total» counts everything of that kind; the row only has the best known. */
+    void section(String title, List<JSONObject> items, int total, int role) {
         if (items.isEmpty()) return;
-        TextView t = Ui.mono(this, name);
-        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 26), 0, Ui.dp(this, 10));
-        box.addView(t);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 6), 0);
+        head.addView(Ui.mono(this, title), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView all = Ui.text(this, "Ver todo (" + total + ") ›", 13, Ui.LIVE);
+        all.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
+        all.setOnClickListener(v -> startActivity(ListActivity.person(this, id, name, role)));
+        if (total > 0) head.addView(all);
+        else head.setPadding(Ui.dp(this, 16), Ui.dp(this, 26), 0, Ui.dp(this, 10));
+        box.addView(head);
         box.addView(Ui.posterRow(this, imgs, h, items, 104, it -> Ui.open(this, it)));
     }
 }
