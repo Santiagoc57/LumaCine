@@ -91,7 +91,7 @@ final class People {
                 it = out.get(k);
                 if (!it.optString("did").contains(did)) it.put("did", it.optString("did") + did);
                 String name = who.replaceAll("(?i)\\s*\\((uncredited|voice|sin acreditar|voz)\\)", "").trim();
-                String say = !cast ? job(job) : self ? "Aparece en persona" : name.isEmpty() ? "Actuación" : name;
+                String say = !cast ? job(job) : self ? "Aparece en persona" : name.isEmpty() ? "Actuación" : "Como " + name;
                 // directing first, then the character, then the rest
                 roles.computeIfAbsent(k, z -> new java.util.TreeMap<>()).putIfAbsent(did.equals("d") ? "0" : did.equals("a") ? "1" : "2" + say, say);
             } catch (Exception ignored) { }

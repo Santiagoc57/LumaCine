@@ -33,7 +33,7 @@ public class ParseTest {
         java.util.List<org.json.JSONObject> l = People.credits(cc);
         StringBuilder b = new StringBuilder();
         for (org.json.JSONObject x : l) b.append(x.optString("title")).append('=').append(x.optString("role")).append(';');
-        assertEquals("Dirty Harry=Harry Callahan;Gran Torino=Dirección · Walt Kowalski · Producción;Bird=Dirección;Rawhide=Rowdy Yates;Un documental=Aparece en persona;", b.toString());
+        assertEquals("Dirty Harry=Como Harry Callahan;Gran Torino=Dirección · Como Walt Kowalski · Producción;Bird=Dirección;Rawhide=Como Rowdy Yates;Un documental=Aparece en persona;", b.toString());
         assertEquals(3, People.did(l, "a"));
         assertEquals(2, People.did(l, "d"));
         assertEquals(2, People.did(l, "o"));
