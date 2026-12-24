@@ -167,7 +167,7 @@ public class WidgetSettingsActivity extends Activity {
         il.setMargins(0, Ui.dp(this, 8), 0, Ui.dp(this, 10));
         i.setAdjustViewBounds(true);
         c.addView(i, il);
-        c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 14, Ui.SOFT));
+        c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
     static final String NEWS = "• Los pósters se inclinan hacia tu dedo, y una esfera gira mientras busco qué ver\n"

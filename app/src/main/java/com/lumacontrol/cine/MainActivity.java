@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
     TextToSpeech tts;
     ScrollView scroll;
     ImageView backdrop;
+    Slides slides;
     TextView title, label, meta, people, overview;
     LinearLayout providers;
     TextView status, gridLabel, moreHead;
@@ -101,16 +102,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.tab_rev).setOnClickListener(v -> tab(2));
         findViewById(R.id.tab_cine).setOnClickListener(v -> tab(3));
         findViewById(R.id.top_back).setOnClickListener(v -> finish());
-        android.view.GestureDetector gd = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(android.view.MotionEvent e) { return true; }
-            @Override public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2, float vx, float vy) {
-                if (e1 == null || Math.abs(vx) < Math.abs(vy) * 1.5f || Math.abs(e2.getX() - e1.getX()) < dp(60)) return false;
-                stopVoice();
-                neighbour(vx < 0 ? 1 : -1);
-                return true;
-            }
-        });
-        ((View) backdrop.getParent()).setOnTouchListener((v, e) -> gd.onTouchEvent(e));
+        slides = new Slides(backdrop, findViewById(R.id.dots), extra, dir -> { stopVoice(); neighbour(dir); });
         bNarrate.setOnClickListener(v -> narrate());
         // the message line only takes room when it says something
         status.addTextChangedListener(new TextWatcher() {
@@ -242,6 +234,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.more_all).setVisibility(View.GONE);
         if (it != null && Store.find(this, Store.key(it)) != null) Store.put(this, "current", Store.key(it));
         backdrop.setImageDrawable(null);
+        slides.clear();
         show();
         scroll.smoothScrollTo(0, 0);
         if (it == null) return;
@@ -262,16 +255,29 @@ public class MainActivity extends Activity {
             extra.submit(() -> {
                 try {
                     JSONObject media = Tmdb.get(this, "/" + item.optString("type") + "/" + item.optInt("id") + "?append_to_response=images&include_image_language=null,es,en");
-                    h.post(() -> renderThird(item, media));
+                    h.post(() -> { if (item == cur) slides.set(Slides.order(cover(item), clean(media.optJSONObject("images")))); renderThird(item, media); });
                 } catch (Exception ignored) { }
             });
         });
         imgs.submit(() -> {
-            String chosen = Store.s(this, "bg_" + Store.key(item));
-            String path = !chosen.isEmpty() ? chosen : item.optString("backdrop").isEmpty() ? item.optString("poster") : item.optString("backdrop");
+            String path = cover(item);
             Bitmap bm = Img.get(this, path, "w1280", 1080);
             h.post(() -> { if (item == cur && bm != null) backdrop.setImageBitmap(bm); });
         });
+    }
+
+    /** The picture on top: the one you chose, else TMDB's. */
+    String cover(JSONObject item) {
+        String chosen = Store.s(this, "bg_" + Store.key(item));
+        return !chosen.isEmpty() ? chosen : item.optString("backdrop").isEmpty() ? item.optString("poster") : item.optString("backdrop");
+    }
+
+    /** Scenes with no words on them: the title is already written over the picture. */
+    static java.util.List<String> clean(JSONObject images) {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        org.json.JSONArray a = images == null ? null : images.optJSONArray("backdrops");
+        for (int i = 0; a != null && i < a.length(); i++) { JSONObject x = a.optJSONObject(i); if (Tmdb.s(x, "iso_639_1").isEmpty() && !Tmdb.s(x, "file_path").isEmpty()) l.add(x.optString("file_path")); }
+        return l;
     }
 
     void show() {
@@ -597,7 +603,7 @@ public class MainActivity extends Activity {
         View reset = findViewById(R.id.reviews).findViewWithTag("bgreset");
         if (reset != null) reset.setVisibility(View.VISIBLE);
         Remind.toast(this, "Fondo cambiado");
-        extra.submit(() -> { Bitmap b = Img.get(this, path, "w1280", 1080); h.post(() -> { if (item == cur && b != null) { backdrop.setImageBitmap(b); scroll.smoothScrollTo(0, 0); } }); });
+        extra.submit(() -> { Bitmap b = Img.get(this, path, "w1280", 1080); h.post(() -> { if (item == cur && b != null) { slides.set(Slides.order(path, slides.paths)); backdrop.setImageBitmap(b); scroll.smoothScrollTo(0, 0); } }); });
     }
 
     /** One picture filling the screen: swipe for the next, tap to close, keep pressed for background. */
@@ -805,9 +811,6 @@ public class MainActivity extends Activity {
                 if (!logo.isEmpty()) imgs.submit(() -> { Bitmap bm = Img.get(this, logo, "w92", dp(52)); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
             }
             facts.addView(hs);
-            TextView by = Ui.text(this, "Datos de JustWatch", 11, Ui.DIM);
-            by.setPadding(0, dp(6), 0, 0);
-            facts.addView(by);
         }
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);

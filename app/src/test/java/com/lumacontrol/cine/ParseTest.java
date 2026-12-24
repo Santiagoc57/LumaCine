@@ -40,6 +40,13 @@ public class ParseTest {
         assertEquals(0, People.credits(null).size());
     }
 
+    @Test public void picturesOnTop() throws Exception {
+        assertEquals(Arrays.asList("/b", "/a", "/c"), Slides.order("/b", Arrays.asList("/a", "/b", "/c")));
+        assertEquals(Slides.MAX, Slides.order("/x", Arrays.asList("1", "2", "3", "4", "5", "6", "7", "8", "9")).size());
+        assertEquals(0, Slides.order("", new java.util.ArrayList<>()).size());
+        assertEquals(Arrays.asList("/1"), MainActivity.clean(new org.json.JSONObject("{'backdrops':[{'file_path':'/1','iso_639_1':null},{'file_path':'/2','iso_639_1':'en'}]}")));
+    }
+
     @Test public void latinDetectsHangul() {
         assertEquals(true, Tmdb.latin("Bong Joon-ho"));
         assertEquals(false, Tmdb.latin("나홍진"));
