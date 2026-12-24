@@ -26,7 +26,7 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
-    final ExecutorService work = Ui.pool(1), imgs = Ui.pool(3), voice = Executors.newSingleThreadExecutor();
+    final ExecutorService work = Ui.pool(1), imgs = Ui.pool(3), voice = Ui.pool(1);
     JSONObject cur;
     MediaPlayer player;
     TextToSpeech tts;

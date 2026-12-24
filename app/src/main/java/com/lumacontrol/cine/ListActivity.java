@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
 /** Full grid for any home row, account list or TMDB list, with sorting; also the worldwide search. */
 public class ListActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
-    final ExecutorService work = Ui.pool(2), imgs = Executors.newFixedThreadPool(4);
+    final ExecutorService work = Ui.pool(2), imgs = Ui.pool(4);
     GridLayout grid;
     android.widget.FrameLayout root;
     int filter = 0, dsort = 0;
