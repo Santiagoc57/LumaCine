@@ -145,7 +145,7 @@ final class Selection {
 
     void run(Job job, String done) {
         Handler h = new Handler(Looper.getMainLooper());
-        Executors.newSingleThreadExecutor().submit(() -> {
+        Ui.pool(1).submit(() -> {
             String msg;
             try { job.run(); msg = done; } catch (Exception e) { msg = "No se pudo: " + e.getMessage(); }
             String m = msg;

@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Which platform each title is on, with its logo. Asked once per title and kept three days. */
 final class Logos {
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(5);
+    private static final ExecutorService POOL = Ui.pool(5);
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static final Map<String, JSONObject> MAP = new ConcurrentHashMap<>();
     private static boolean read;

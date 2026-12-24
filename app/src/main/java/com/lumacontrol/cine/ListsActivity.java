@@ -18,7 +18,7 @@ import java.util.concurrent.Executors;
 
 /** «Mis listas» tab: every TMDB list as a cover card (AI cover if you made one, else a film from it). */
 public class ListsActivity extends Base {
-    final ExecutorService work = Executors.newFixedThreadPool(3);
+    final ExecutorService work = Ui.pool(3);
     final Handler h = new Handler(Looper.getMainLooper());
     LinearLayout box;
 

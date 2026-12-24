@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
 /** Diario (what you saw, by month) and Estadísticas (your year: count, hours, genres, directors, moods) with a shareable summary. */
 public class DiaryActivity extends Base {
     static final String[] MONTHS = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"};
-    final ExecutorService imgs = Executors.newFixedThreadPool(3);
+    final ExecutorService imgs = Ui.pool(3);
     final Handler h = new Handler(Looper.getMainLooper());
     LinearLayout body, seg;
     boolean stats, total;

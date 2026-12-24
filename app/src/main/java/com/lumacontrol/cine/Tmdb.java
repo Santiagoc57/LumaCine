@@ -506,7 +506,7 @@ final class Tmdb {
     }
 
     /** A home-screen row from any TMDB listing path, cached 6 h. type "" = read media_type from each result. */
-    static final java.util.concurrent.ExecutorService REFRESH = java.util.concurrent.Executors.newSingleThreadExecutor();
+    static final java.util.concurrent.ExecutorService REFRESH = Ui.pool(1);
 
     static List<JSONObject> section(Context c, String name, String path, String type) {
         java.io.File f = new java.io.File(c.getCacheDir(), "sec_" + name + ".json");
@@ -605,7 +605,7 @@ final class Tmdb {
     }
 
     /** Several pages of a listing, for the full grid. */
-    static final java.util.concurrent.ExecutorService PAGES = java.util.concurrent.Executors.newFixedThreadPool(6);
+    static final java.util.concurrent.ExecutorService PAGES = Ui.pool(6);
 
     /** Page 1 first (it says how many there are), then the rest at the same time. */
     static List<JSONObject> pages(Context c, String name, String path, String type, int n) {

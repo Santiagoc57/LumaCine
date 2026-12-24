@@ -26,7 +26,7 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
-    final ExecutorService work = Executors.newSingleThreadExecutor(), imgs = Executors.newFixedThreadPool(3), voice = Executors.newSingleThreadExecutor();
+    final ExecutorService work = Ui.pool(1), imgs = Ui.pool(3), voice = Executors.newSingleThreadExecutor();
     JSONObject cur;
     MediaPlayer player;
     TextToSpeech tts;
@@ -40,7 +40,7 @@ public class MainActivity extends Base {
     ImageView bNarrate;
     LinearLayout cast, more;
     JSONObject state;
-    final ExecutorService extra = Executors.newFixedThreadPool(4);
+    final ExecutorService extra = Ui.pool(4);
     LinearLayout ratings, chips;
     GridLayout grid;
     EditText search;
@@ -694,7 +694,7 @@ public class MainActivity extends Base {
     final java.util.List<String[]> cines = new java.util.ArrayList<>();
     android.webkit.WebView cineWeb;
     int tabNow;
-    final java.util.concurrent.ExecutorService cineWork = java.util.concurrent.Executors.newSingleThreadExecutor();
+    final java.util.concurrent.ExecutorService cineWork = Ui.pool(1);
 
     void clearCine() {
         if (tabNow == 3) tab(0);

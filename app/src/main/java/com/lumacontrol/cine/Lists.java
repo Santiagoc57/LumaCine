@@ -224,7 +224,7 @@ final class Lists {
 
     /** Posters of a list to tick one by one or all, then move or copy. */
     static void choose(Activity a, JSONObject list, Runnable done) {
-        ExecutorService imgs = Executors.newFixedThreadPool(4);
+        ExecutorService imgs = Ui.pool(4);
         android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
         String id = list.optString("id");
         Set<String> on = new LinkedHashSet<>();

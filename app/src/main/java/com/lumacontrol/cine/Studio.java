@@ -53,7 +53,7 @@ final class Studio {
         if (s.length() < 2) return new ArrayList<>();
         java.io.File f = file(c, s);
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 3 * 24 * 3600_000L) return Smart.saved(f);
-        ExecutorService ex = Executors.newFixedThreadPool(5);
+        ExecutorService ex = Ui.pool(5);
         try {
             Set<Integer> ids = new LinkedHashSet<>();
             for (int pg = 1; pg <= 2; pg++) {

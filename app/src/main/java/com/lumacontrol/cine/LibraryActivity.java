@@ -26,7 +26,7 @@ import java.util.concurrent.Executors;
 /** «Perfil»: your account on top, a search over every option, the four things used most, and the rest grouped. */
 public class LibraryActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
-    final ExecutorService work = Executors.newFixedThreadPool(2);
+    final ExecutorService work = Ui.pool(2);
     LinearLayout box;
 
     @Override protected void onCreate(Bundle b) {

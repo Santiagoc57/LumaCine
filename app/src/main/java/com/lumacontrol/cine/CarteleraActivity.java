@@ -15,7 +15,7 @@ import java.util.List;
 
 /** What's on at your cinema, with scores; the hours open in the cinema's own page. */
 public class CarteleraActivity extends Base {
-    final java.util.concurrent.ExecutorService imgs = java.util.concurrent.Executors.newFixedThreadPool(3);
+    final java.util.concurrent.ExecutorService imgs = Ui.pool(3);
     LinearLayout body;
 
     @Override protected void onCreate(Bundle b) {

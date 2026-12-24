@@ -20,7 +20,7 @@ import java.util.concurrent.Executors;
 /** Agenda of the next 90 days: films from your lists opening in your country, next episodes of your series, and your reminders. */
 public class CalendarActivity extends Base {
     static final String[] DOW = {"lun", "mar", "mié", "jue", "vie", "sáb", "dom"};
-    final ExecutorService work = Executors.newSingleThreadExecutor(), imgs = Executors.newFixedThreadPool(3);
+    final ExecutorService work = Ui.pool(1), imgs = Ui.pool(3);
     final Handler h = new Handler(Looper.getMainLooper());
     LinearLayout body;
     TextView status;

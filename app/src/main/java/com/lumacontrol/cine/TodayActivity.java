@@ -28,7 +28,7 @@ import java.util.concurrent.Executors;
 public class TodayActivity extends Base {
     static final int[] MIN = {0, 60, 90, 120, 150};
     static final String[] TIME = {"Sin límite", "1 h", "1 h 30", "2 h", "2 h 30"};
-    final ExecutorService work = Executors.newFixedThreadPool(6), imgs = Executors.newFixedThreadPool(3);
+    final ExecutorService work = Ui.pool(6), imgs = Executors.newFixedThreadPool(3);
     final Handler h = new Handler(Looper.getMainLooper());
     final Set<String> gen = new LinkedHashSet<>(), plat = new LinkedHashSet<>(), told = new LinkedHashSet<>();
     static final String[] MOODS = {"Para reír", "Para llorar", "Que me vuele la cabeza", "Tranquila", "Con adrenalina", "Para ver en pareja", "Basada en hechos reales", "Coreana", "Clásico"};

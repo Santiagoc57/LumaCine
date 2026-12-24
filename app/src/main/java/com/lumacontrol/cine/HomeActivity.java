@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
 /** Home: tonight's pick on top, then rows — your pending list, what's in Colombian cinemas, new on streaming, what you rated, best docs and series. */
 public class HomeActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
-    final ExecutorService work = Executors.newFixedThreadPool(5), imgs = Executors.newFixedThreadPool(5);
+    final ExecutorService work = Ui.pool(5), imgs = Executors.newFixedThreadPool(5);
     LinearLayout box;
     long built;
     FrameLayout root;

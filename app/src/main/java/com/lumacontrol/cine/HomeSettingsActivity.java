@@ -66,7 +66,7 @@ public class HomeSettingsActivity extends Base {
     }
 
     LinearLayout looks;
-    final java.util.concurrent.ExecutorService imgs = java.util.concurrent.Executors.newFixedThreadPool(3);
+    final java.util.concurrent.ExecutorService imgs = Ui.pool(3);
 
     @Override protected void onDestroy() { imgs.shutdownNow(); super.onDestroy(); }
 

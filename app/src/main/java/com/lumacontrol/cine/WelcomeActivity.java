@@ -21,7 +21,7 @@ public class WelcomeActivity extends Welcome {
     static final int ENOUGH = 3;
     static final String[] EMOJI = {"💥", "🧭", "🎨", "😂", "🕵️", "🎥", "🎭", "👨‍👩‍👧", "🐉", "🏛️", "👻", "🎵", "🔍", "💘", "🚀", "😱", "🪖", "🤠"};
     /** What gets saved from here goes on even if you're already at Inicio. */
-    static final ExecutorService SAVE = Executors.newSingleThreadExecutor();
+    static final ExecutorService SAVE = Ui.pool(1);
 
     final Set<Integer> genres = new LinkedHashSet<>();
     String genresWere = "";
@@ -516,7 +516,7 @@ public class WelcomeActivity extends Welcome {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), g = new Paint();
         final RectF r = new RectF();
         final Path clip = new Path();
-        final ExecutorService load = Executors.newFixedThreadPool(4);
+        final ExecutorService load = Ui.pool(4);
 
         Wall(Context c) {
             super(c);

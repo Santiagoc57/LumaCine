@@ -23,7 +23,7 @@ import java.util.concurrent.Executors;
 /** An actor's or director's page: photo, bio, and their best-known films and series. */
 public class PersonActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
-    final ExecutorService imgs = Executors.newFixedThreadPool(3);
+    final ExecutorService imgs = Ui.pool(3);
     LinearLayout box;
     String name = "";
     int id;

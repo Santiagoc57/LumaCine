@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 final class Finder {
     static void one(Activity a, String title, boolean tv, String path, Consumer<JSONObject> go) {
         Handler h = new Handler(Looper.getMainLooper());
-        ExecutorService work = Executors.newFixedThreadPool(2), imgs = Executors.newFixedThreadPool(4);
+        ExecutorService work = Ui.pool(2), imgs = Executors.newFixedThreadPool(4);
         LinearLayout f = new LinearLayout(a);
         f.setOrientation(LinearLayout.VERTICAL);
         f.setPadding(Ui.dp(a, 20), Ui.dp(a, 8), Ui.dp(a, 20), 0);
