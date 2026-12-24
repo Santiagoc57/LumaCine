@@ -11,4 +11,7 @@
         <item name="android:windowCloseOnTouchOutside">true</item>
         <item name="android:colorAccent">@color/live</item>
     </style>
+    <!-- the small windows, in the app's own colour instead of the phone's blue -->
+    <style name="Alert" parent="android:Theme.DeviceDefault.Light.Dialog.Alert"><item name="android:colorAccent">@color/live</item></style>
+    <style name="Plain" parent="android:Theme.DeviceDefault.Light.Dialog"><item name="android:colorAccent">@color/live</item></style>
 </resources>

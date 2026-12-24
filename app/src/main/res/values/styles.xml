@@ -27,4 +27,7 @@
         <item name="android:background">@drawable/w_pill</item><item name="android:layout_marginRight">6dp</item></style>
     <style name="WMono"><item name="android:fontFamily">monospace</item><item name="android:textSize">10sp</item>
         <item name="android:letterSpacing">0.16</item><item name="android:textColor">@color/w_dim</item><item name="android:textAllCaps">true</item></style>
+    <!-- the small windows, in the app's own colour instead of the phone's blue -->
+    <style name="Alert" parent="android:Theme.DeviceDefault.Dialog.Alert"><item name="android:colorAccent">@color/live</item></style>
+    <style name="Plain" parent="android:Theme.DeviceDefault.Dialog"><item name="android:colorAccent">@color/live</item></style>
 </resources>

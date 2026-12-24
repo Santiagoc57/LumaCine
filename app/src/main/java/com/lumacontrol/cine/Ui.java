@@ -73,9 +73,9 @@ final class Ui {
         c.getSystemService(android.app.UiModeManager.class).setApplicationNightMode(t.equals("light") ? android.app.UiModeManager.MODE_NIGHT_NO : t.equals("auto") ? android.app.UiModeManager.MODE_NIGHT_AUTO : android.app.UiModeManager.MODE_NIGHT_YES);
     }
 
-    static int alert() { return light ? android.R.style.Theme_DeviceDefault_Light_Dialog_Alert : android.R.style.Theme_DeviceDefault_Dialog_Alert; }
+    static int alert() { return R.style.Alert; }
 
-    static int plain() { return light ? android.R.style.Theme_DeviceDefault_Light_Dialog : android.R.style.Theme_DeviceDefault_Dialog; }
+    static int plain() { return R.style.Plain; }
 
     /** Threads of a screen. What arrives after it closed (or was drawn again in the other theme) is dropped instead of bringing the app down. */
     static ExecutorService pool(int n) { return new java.util.concurrent.ThreadPoolExecutor(n, n, 0, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>(), new java.util.concurrent.ThreadPoolExecutor.DiscardPolicy()); }
