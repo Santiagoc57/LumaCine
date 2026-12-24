@@ -21,7 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** An actor's or director's page: photo, bio, and their best-known films and series. */
-public class PersonActivity extends Activity {
+public class PersonActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService imgs = Executors.newFixedThreadPool(3);
     LinearLayout box;
@@ -84,10 +84,10 @@ public class PersonActivity extends Activity {
         Runnable draw = () -> {
             boolean on = People.has(this, id);
             f.setText(on ? "Siguiendo" : "Avisarme de sus estrenos");
-            f.setTextColor(on ? 0xFFFFFFFF : 0xFF052E16);
-            f.setBackground(Ui.round(on ? 0xFF166534 : Ui.LIVE, Ui.dp(this, 22)));
+            f.setTextColor(on ? 0xFFFFFFFF : Ui.INK);
+            f.setBackground(Ui.round(on ? (Ui.light ? 0xFF52525B : Ui.PICKED) : Ui.LIVE, Ui.dp(this, 22)));
             android.graphics.drawable.Drawable d = getDrawable(on ? R.drawable.ic_check : R.drawable.ic_bell).mutate();
-            d.setTint(on ? 0xFFFFFFFF : 0xFF052E16);
+            d.setTint(on ? 0xFFFFFFFF : Ui.INK);
             d.setBounds(0, 0, Ui.dp(this, 18), Ui.dp(this, 18));
             f.setCompoundDrawablesRelative(d, null, null, null);
         };

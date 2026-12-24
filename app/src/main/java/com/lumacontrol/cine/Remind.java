@@ -183,7 +183,7 @@ final class Remind {
         for (JSONObject x : items) if (any(a, x)) has = true;
         if (has) {
             TextView off = option(box, "Quitar los avisos", () -> { d.dismiss(); for (JSONObject x : items) clear(a, x); toast(a, "Avisos quitados"); });
-            off.setTextColor(0xFFFDBAB0);
+            off.setTextColor(Ui.BAD);
         }
         d.show();
         Ui.panel(a, d);
@@ -198,7 +198,7 @@ final class Remind {
     }
 
     static void pickTime(Activity a, LocalTime t, java.util.function.Consumer<LocalTime> go) {
-        new android.app.TimePickerDialog(a, android.R.style.Theme_DeviceDefault_Dialog_Alert, (v, h, m) -> go.accept(LocalTime.of(h, m)), t.getHour(), t.getMinute(), false).show();
+        new android.app.TimePickerDialog(a, Ui.alert(), (v, h, m) -> go.accept(LocalTime.of(h, m)), t.getHour(), t.getMinute(), false).show();
     }
 
     /** The next two weeks to tick, or any other date. */
@@ -214,7 +214,7 @@ final class Remind {
                     if (!l.isEmpty()) on(a, items, l, t);
                 })
                 .setNeutralButton("Otra fecha…", (d, w) -> {
-                    android.app.DatePickerDialog p = new android.app.DatePickerDialog(a, android.R.style.Theme_DeviceDefault_Dialog_Alert,
+                    android.app.DatePickerDialog p = new android.app.DatePickerDialog(a, Ui.alert(),
                             (v, y, m, dd) -> on(a, items, Arrays.asList(LocalDate.of(y, m + 1, dd)), t), today.getYear(), today.getMonthValue() - 1, today.getDayOfMonth());
                     p.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
                     p.show();

@@ -14,7 +14,7 @@ import org.json.JSONObject;
 import java.util.List;
 
 /** What's on at your cinema, with scores; the hours open in the cinema's own page. */
-public class CarteleraActivity extends Activity {
+public class CarteleraActivity extends Base {
     final java.util.concurrent.ExecutorService imgs = java.util.concurrent.Executors.newFixedThreadPool(3);
     LinearLayout body;
 
@@ -43,7 +43,7 @@ public class CarteleraActivity extends Activity {
             TextView t = Ui.text(this, "Elige tu Cine Colombia y aquí verás lo que hay, con sus notas.", 15, Ui.SOFT), b = Ui.bold(this, "Elegir mi cine", 14);
             t.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 16));
             body.addView(t);
-            b.setTextColor(0xFF052E16);
+            b.setTextColor(Ui.INK);
             b.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 22)));
             b.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 12));
             b.setOnClickListener(v -> Cartelera.choose(this, this::load));
@@ -57,7 +57,7 @@ public class CarteleraActivity extends Activity {
         cine.setOnClickListener(v -> Cartelera.choose(this, this::load));
         top.addView(cine, new LinearLayout.LayoutParams(0, -2, 1));
         TextView hours = Ui.bold(this, "Ver horarios", 14);
-        hours.setTextColor(0xFF052E16);
+        hours.setTextColor(Ui.INK);
         hours.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 20)));
         hours.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
         hours.setOnClickListener(v -> startActivity(new Intent(this, WebActivity.class).putExtra("url", Cartelera.url(this))));

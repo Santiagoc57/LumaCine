@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Import a history CSV (Letterboxd ratings/watched/watchlist, IMDb ratings/watchlist) into the TMDB account signed in. */
-public class ImportActivity extends Activity {
+public class ImportActivity extends Base {
     TextView log;
     String mode = "rate";
 

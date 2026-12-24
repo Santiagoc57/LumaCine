@@ -43,7 +43,7 @@ final class Selection {
         if (!(v instanceof LinearLayout)) return;
         LinearLayout l = (LinearLayout) v;
         l.getChildAt(0).setForeground(on ? new Tick(l.getContext()) : null);
-        if (l.getOrientation() == LinearLayout.HORIZONTAL) l.setBackground(on ? Ui.round(0xFF0F2E1B, Ui.dp(l.getContext(), 12)) : null);
+        if (l.getOrientation() == LinearLayout.HORIZONTAL) l.setBackground(on ? Ui.round(Ui.TINT, Ui.dp(l.getContext(), 12)) : null);
         else if (l.getChildCount() > 1 && l.getChildAt(1) instanceof TextView) ((TextView) l.getChildAt(1)).setTextColor(on ? Ui.LIVE : Ui.FG);
     }
 

@@ -37,7 +37,7 @@ final class Slides implements View.OnTouchListener {
         box = (FrameLayout) now.getParent();
         side = new ImageView(now.getContext());
         side.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        side.setBackgroundColor(Ui.CARD);
+        side.setBackgroundColor(Ui.HOLE);
         side.setVisibility(View.GONE);
         // under the shades, like the first one
         box.addView(side, box.indexOfChild(now) + 1, new FrameLayout.LayoutParams(-1, -1));
@@ -63,7 +63,7 @@ final class Slides implements View.OnTouchListener {
         if (l.size() < 2) return;
         for (int i = 0; i < l.size(); i++) {
             View d = new View(dots.getContext());
-            d.setBackground(Ui.round(0xFFFFFFFF, px(3)));
+            d.setBackground(Ui.round(Ui.FG, px(3)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(6), px(6));
             lp.setMargins(px(3), 0, px(3), 0);
             dots.addView(d, lp);

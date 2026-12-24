@@ -17,7 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** «Mis listas» tab: every TMDB list as a cover card (AI cover if you made one, else a film from it). */
-public class ListsActivity extends Activity {
+public class ListsActivity extends Base {
     final ExecutorService work = Executors.newFixedThreadPool(3);
     final Handler h = new Handler(Looper.getMainLooper());
     LinearLayout box;
@@ -71,7 +71,7 @@ public class ListsActivity extends Activity {
     View card(JSONObject l) {
         String id = l.optString("id"), name = l.optString("name");
         FrameLayout f = new FrameLayout(this);
-        f.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
+        f.setBackground(Ui.round(0xFF141417, Ui.dp(this, 16)));
         f.setClipToOutline(true);
         ImageView img = new ImageView(this);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -82,11 +82,11 @@ public class ListsActivity extends Activity {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 12));
-        TextView n = Ui.bold(this, name, 20);
+        TextView n = Ui.over(Ui.bold(this, name, 20));
         n.setMaxLines(2);
         n.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.addView(n);
-        t.addView(Ui.text(this, Lists.titles(l.optInt("count")), 12, Ui.SOFT));
+        t.addView(Ui.text(this, Lists.titles(l.optInt("count")), 12, Ui.HAZE));
         f.addView(t, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         f.setOnClickListener(v -> startActivity(ListActivity.of(this, name, Smart.is(id) ? "smart" : "list", id, "")));
         f.setOnLongClickListener(v -> { hold(l); return true; });

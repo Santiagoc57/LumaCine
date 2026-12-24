@@ -47,7 +47,7 @@ final class DragRows extends LinearLayout {
         in.addView(grip, new LayoutParams(Ui.dp(getContext(), 46), Ui.dp(getContext(), 46)));
         row.addView(in, new FrameLayout.LayoutParams(-1, -1));
         View line = new View(getContext());
-        line.setBackgroundColor(0xFF27272A);
+        line.setBackgroundColor(Ui.LINE);
         row.addView(line, new FrameLayout.LayoutParams(-1, 1, Gravity.BOTTOM));
         addView(row, new LayoutParams(-1, rowH));
         grip.setOnTouchListener((v, e) -> {
@@ -72,7 +72,7 @@ final class DragRows extends LinearLayout {
         from = indexOfChild(row);
         startY = lastY;
         scrolled = 0;
-        row.setBackground(Ui.round(0xFF14532D, Ui.dp(getContext(), 10)));
+        row.setBackground(Ui.round(Ui.TINT, Ui.dp(getContext(), 10)));
         row.setTranslationZ(Ui.dp(getContext(), 8));
         row.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         getParent().requestDisallowInterceptTouchEvent(true);

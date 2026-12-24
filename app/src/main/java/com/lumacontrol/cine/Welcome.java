@@ -27,8 +27,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** The frame every Luma uses for its first minutes: pages that slide, a strip that fills, one big button and a pass with your name at the end. Each app only says what's in its pages. */
-public abstract class Welcome extends Activity {
+public abstract class Welcome extends Base {
     static final int BG = 0xFF050506, FG = 0xFFF4F4F5, SOFT = 0xFFD4D4D8, DIM = 0xFFA1A1AA, PANEL = 0xE6141417, GOOD = 0xFF4ADE80, WRONG = 0xFFFCA5A5;
+
+    @Override boolean dark() { return true; }
 
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService work = Executors.newFixedThreadPool(5);

@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService work = Executors.newSingleThreadExecutor(), imgs = Executors.newFixedThreadPool(3), voice = Executors.newSingleThreadExecutor();
     JSONObject cur;
@@ -442,7 +442,7 @@ public class MainActivity extends Activity {
                 all.add(c);
                 c.setOnClickListener(v -> {
                     for (TextView o : all) o.setBackground(Ui.outline(this, 16));
-                    c.setBackground(Ui.round(0xFF166534, dp(16)));
+                    c.setBackground(Ui.round(Ui.TINT, dp(16)));
                     loadSeason(item, n, eps);
                 });
                 if (!se.optString("air_date").isEmpty() && se.optString("air_date").compareTo(java.time.LocalDate.now().toString()) <= 0) last = all.size() - 1;
@@ -614,7 +614,7 @@ public class MainActivity extends Activity {
         ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(iv, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        TextView n = Ui.text(this, "", 13, Ui.SOFT);
+        TextView n = Ui.text(this, "", 13, Ui.HAZE);
         n.setGravity(android.view.Gravity.CENTER);
         android.widget.FrameLayout.LayoutParams nl = new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM);
         nl.bottomMargin = dp(28);
@@ -749,7 +749,7 @@ public class MainActivity extends Activity {
         for (String[] c : cines) {
             TextView t = Ui.text(this, Cartelera.name(c[0]), 13, Ui.FG);
             t.setPadding(dp(14), dp(7), dp(14), dp(7));
-            t.setBackground(c == on ? Ui.round(0xFF166534, dp(16)) : Ui.outline(this, 16));
+            t.setBackground(c == on ? Ui.round(Ui.TINT, dp(16)) : Ui.outline(this, 16));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.rightMargin = dp(8);
             chips.addView(t, lp);
@@ -952,8 +952,8 @@ public class MainActivity extends Activity {
             box.addView(head("Equipo"));
             crew(box, crew, (getResources().getDisplayMetrics().widthPixels - dp(64)) / 2);
         }
-        android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
-        sv.setBackground(Ui.round(0xFF141416, dp(20)));
+        android.app.Dialog dlg = new android.app.Dialog(this, Ui.light ? android.R.style.Theme_DeviceDefault_Light_Dialog_NoActionBar : android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        sv.setBackground(Ui.round(Ui.PANEL, dp(20)));
         dlg.setContentView(sv);
         dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         dlg.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(24), -2);
@@ -970,7 +970,7 @@ public class MainActivity extends Activity {
         r.addView(b, new LinearLayout.LayoutParams(0, -2, 1.3f));
         box.addView(r);
         View line = new View(this);
-        line.setBackgroundColor(0xFF27272A);
+        line.setBackgroundColor(Ui.LINE);
         box.addView(line, new LinearLayout.LayoutParams(-1, 1));
     }
 
@@ -1003,13 +1003,13 @@ public class MainActivity extends Activity {
             col.addView(iv, new LinearLayout.LayoutParams(w, w * 3 / 2));
             TextView t = new TextView(this);
             t.setText(it.optString("title"));
-            t.setTextColor(0xFFF4F4F5);
+            t.setTextColor(Ui.FG);
             t.setTextSize(12);
             t.setMaxLines(1);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             TextView y = new TextView(this);
             y.setText(it.optString("year"));
-            y.setTextColor(0xFFA1A1AA);
+            y.setTextColor(Ui.DIM);
             y.setTextSize(11);
             col.addView(t, new LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT));
             col.addView(y);
@@ -1043,7 +1043,7 @@ public class MainActivity extends Activity {
         android.widget.FrameLayout box = new android.widget.FrameLayout(this);
         box.addView(web, new android.widget.FrameLayout.LayoutParams(w, w * 9 / 16));
         stopVoice();
-        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this, Ui.alert())
                 .setView(box)
                 .setNegativeButton("Cerrar", null)
                 .setPositiveButton("Abrir en YouTube", (x, y) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=" + key))))
@@ -1075,7 +1075,7 @@ public class MainActivity extends Activity {
     void mark(int id, boolean on) {
         ImageView i = (ImageView) ((LinearLayout) findViewById(id)).getChildAt(1);
         i.setBackgroundTintList(on ? android.content.res.ColorStateList.valueOf(Ui.LIVE) : null);
-        if (on) i.setColorFilter(0xFF050506); else i.clearColorFilter();
+        if (on) i.setColorFilter(Ui.INK); else i.clearColorFilter();
     }
 
     boolean seenNow() { return cur != null && (Ui.seen(cur) || state != null && state.opt("rated") instanceof JSONObject); }
@@ -1122,7 +1122,7 @@ public class MainActivity extends Activity {
             TextView t = (TextView) chips.getChildAt(i);
             boolean on = chip.equals(t.getTag());
             t.setBackgroundResource(on ? R.drawable.pill_on : R.drawable.pill);
-            t.setTextColor(on ? 0xFF050506 : 0xFFF4F4F5);
+            t.setTextColor(on ? Ui.BG : Ui.FG);
         }
         List<JSONObject> l = Pick.explore(this);
         gridLabel.setText((Math.min(9, l.size()) + " de " + l.size() + (q.isEmpty() ? "" : " · " + q)).toUpperCase());

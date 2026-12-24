@@ -24,7 +24,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** «Perfil»: your account on top, a search over every option, the four things used most, and the rest grouped. */
-public class LibraryActivity extends Activity {
+public class LibraryActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService work = Executors.newFixedThreadPool(2);
     LinearLayout box;
@@ -48,7 +48,7 @@ public class LibraryActivity extends Activity {
         top.setPadding(Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20), 0);
         String user = Store.s(this, "user");
         FrameLayout av = new FrameLayout(this);
-        av.setBackground(Ui.round(0xFF14532D, Ui.dp(this, 32)));
+        av.setBackground(Ui.round(Ui.TINT, Ui.dp(this, 32)));
         av.setClipToOutline(true);
         TextView ini = Ui.bold(this, user.isEmpty() ? "?" : user.substring(0, 1).toUpperCase(), 26);
         ini.setTextColor(Ui.LIVE);
@@ -150,6 +150,8 @@ public class LibraryActivity extends Activity {
 
         java.util.Set<String> plat = Plat.mine(this);
         l.add(new Opt(R.drawable.ic_home, p, "Personalizar el inicio", "Secciones, tamaño y barra de abajo", "filas orden ocultar", true, to(H, null, null)));
+        l.add(new Opt(R.drawable.ic_image, p, "Apariencia", WidgetSettingsActivity.name(Ui.THEMES, Store.s(this, "theme", "dark")), "modo claro oscuro tema blanco negro dia noche color fondo", true,
+                () -> Ui.choose(this, "Apariencia", Ui.THEMES, Store.s(this, "theme", "dark"), x -> { Store.put(this, "theme", x); Ui.tell(this); recreate(); })));
         l.add(new Opt(R.drawable.ic_home, p, "Tamaño de los pósters", "", "diseño grandes pequeños tarjetas", false, to(H, null, "Diseño de las filas")));
         l.add(new Opt(R.drawable.ic_home, p, "Barra de abajo", "", "menu iconos navegacion", false, to(H, null, "Barra de abajo")));
         l.add(new Opt(R.drawable.ic_home, p, "Ordenar u ocultar secciones del inicio", "", "mover quitar filas", false, to(H, null, "Secciones")));
@@ -244,7 +246,7 @@ public class LibraryActivity extends Activity {
         }
         LinearLayout today = new LinearLayout(this);
         today.setOrientation(LinearLayout.VERTICAL);
-        today.setBackground(Ui.round(0xFF14532D, Ui.dp(this, 16)));
+        today.setBackground(Ui.round(Ui.TINT, Ui.dp(this, 16)));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
         tl.setMargins(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), 0);
         menus.addView(today, tl);

@@ -30,7 +30,7 @@ final class ShareCard {
 
     /** The image as it will go, its shapes, and the apps you have. */
     static void sheet(Activity a, String title, String file, String text, boolean formats, Maker maker) {
-        android.app.Dialog d = new android.app.Dialog(a, android.R.style.Theme_DeviceDefault_Dialog);
+        android.app.Dialog d = new android.app.Dialog(a, Ui.plain());
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -63,7 +63,7 @@ final class ShareCard {
             for (int i = 0; i < shapes.getChildCount(); i++) {
                 TextView b = (TextView) shapes.getChildAt(i);
                 b.setTextColor(i == k ? 0xFFFFFFFF : Ui.SOFT);
-                b.setBackground(i == k ? Ui.round(0xFF166534, Ui.dp(a, 19)) : null);
+                b.setBackground(i == k ? Ui.round(Ui.PICKED, Ui.dp(a, 19)) : null);
             }
             pv.setImageBitmap(made[k]);
             wait.setVisibility(made[k] == null ? View.VISIBLE : View.GONE);
@@ -121,7 +121,7 @@ final class ShareCard {
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         ImageView i = new ImageView(a);
         if (icon != null) i.setImageDrawable(icon);
-        else { i.setImageResource(R.drawable.ic_share); i.setBackground(Ui.round(Ui.CARD, Ui.dp(a, 26))); int p = Ui.dp(a, 15); i.setPadding(p, p, p, p); }
+        else { i.setImageResource(R.drawable.ic_share); i.setBackground(Ui.round(Ui.light ? Ui.BOX : Ui.CARD, Ui.dp(a, 26))); int p = Ui.dp(a, 15); i.setPadding(p, p, p, p); }
         c.addView(i, new LinearLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52)));
         TextView t = Ui.text(a, name, 12, Ui.SOFT);
         t.setGravity(Gravity.CENTER);

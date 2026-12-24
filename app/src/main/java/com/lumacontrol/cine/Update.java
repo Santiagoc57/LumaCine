@@ -52,7 +52,7 @@ final class Update {
     }
 
     private static void show(Activity a, String[] n) {
-        new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(NAME + " " + n[0])
+        new AlertDialog.Builder(a, Ui.alert()).setTitle(NAME + " " + n[0])
                 .setMessage((n[2].isEmpty() ? "" : n[2] + "\n\n") + "Se baja con tu navegador. Al terminar, ábrela y toca «Actualizar». Tus datos se quedan.")
                 .setPositiveButton("Descargar", (d, w) -> { try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(n[1]))); } catch (Exception e) { Toast.makeText(a, "No encontré un navegador", Toast.LENGTH_LONG).show(); } })
                 .setNegativeButton("Después", (d, w) -> prefs(a).edit().putString("later", n[0]).putLong("until", System.currentTimeMillis() + 3 * DAY).apply())

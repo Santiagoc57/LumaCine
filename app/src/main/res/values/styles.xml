@@ -24,5 +24,7 @@
     <style name="PillOn" parent="Pill"><item name="android:background">@drawable/pill_on</item><item name="android:textColor">@color/bg</item>
         <item name="android:fontFamily">sans-serif-medium</item></style>
     <style name="Icon"><item name="android:layout_width">32dp</item><item name="android:layout_height">32dp</item><item name="android:padding">7dp</item>
-        <item name="android:background">@drawable/pill</item><item name="android:layout_marginRight">6dp</item></style>
+        <item name="android:background">@drawable/w_pill</item><item name="android:layout_marginRight">6dp</item></style>
+    <style name="WMono"><item name="android:fontFamily">monospace</item><item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.16</item><item name="android:textColor">@color/w_dim</item><item name="android:textAllCaps">true</item></style>
 </resources>

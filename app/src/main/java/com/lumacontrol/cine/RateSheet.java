@@ -17,7 +17,9 @@ import android.widget.TextView;
 
 /** The rating box: ten stars you tap or drag, half a star at a time (what TMDB accepts). */
 final class RateSheet {
-    static final int STAR = 0xFF22C55E, OFF = 0xFF1F7A45;
+    /** Green of the stars, and of the empty ones. */
+    static int star() { return Ui.light ? 0xFF16A34A : 0xFF22C55E; }
+    static int off() { return Ui.light ? 0xFF86CFA0 : 0xFF1F7A45; }
 
     interface Save { void to(double score); }
 
@@ -28,7 +30,7 @@ final class RateSheet {
 
     /** «unseen»: for one already marked as seen without a score, to take that back; null if it isn't. */
     static void show(Activity a, String title, double now, Save save, Runnable remove, Runnable unseen) {
-        Dialog d = new Dialog(a, android.R.style.Theme_DeviceDefault_Dialog);
+        Dialog d = new Dialog(a, Ui.plain());
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -38,7 +40,7 @@ final class RateSheet {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(Ui.dp(a, 4), 0, Ui.dp(a, 4), 0);
         TextView n = Ui.bold(a, "", 22);
-        n.setTextColor(STAR);
+        n.setTextColor(Ui.LIVE);
         head.addView(Ui.bold(a, "Calificar", 22), new LinearLayout.LayoutParams(0, -2, 1));
         head.addView(n);
         box.addView(head);
@@ -48,7 +50,7 @@ final class RateSheet {
         t.setPadding(Ui.dp(a, 4), Ui.dp(a, 2), Ui.dp(a, 4), 0);
         box.addView(t);
         double[] v = {now};
-        TextView ok = button(a, "Calificar", STAR);
+        TextView ok = button(a, "Calificar", Ui.LIVE);
         Runnable draw = () -> { n.setText(v[0] > 0 ? num(v[0]) : ""); ok.setEnabled(v[0] > 0); ok.setAlpha(v[0] > 0 ? 1f : 0.4f); };
         draw.run();
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, Ui.dp(a, 52));
@@ -57,7 +59,7 @@ final class RateSheet {
         // left: what isn't giving a score; right: cancel and rate
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView other = now > 0 ? button(a, "Quitar nota", 0xFFFDBAB0) : unseen != null ? button(a, "No la he visto", 0xFFFDBAB0) : button(a, "Solo vista", Ui.SOFT);
+        TextView other = now > 0 ? button(a, "Quitar nota", Ui.BAD) : unseen != null ? button(a, "No la he visto", Ui.BAD) : button(a, "Solo vista", Ui.SOFT);
         other.setContentDescription(now > 0 ? "Eliminar valoración" : unseen != null ? "Quitar de Visto" : "Ya la vi, sin calificar");
         other.setOnClickListener(x -> { d.dismiss(); if (now > 0) remove.run(); else if (unseen != null) unseen.run(); else save.to(0); });
         TextView no = button(a, "Cancelar", Ui.SOFT);
@@ -111,14 +113,14 @@ final class RateSheet {
                 star.close();
                 p.setStrokeWidth(cell * 0.07f);
                 p.setStyle(Paint.Style.STROKE);
-                p.setColor(OFF);
+                p.setColor(off());
                 c.drawPath(star, p);
                 double fill = Math.max(0, Math.min(1, v[0] - i));
                 if (fill <= 0) continue;
                 c.save();
                 c.clipRect(cx - cell / 2, 0, (float) (cx - cell / 2 + cell * fill), getHeight());
                 p.setStyle(Paint.Style.FILL_AND_STROKE);
-                p.setColor(STAR);
+                p.setColor(star());
                 c.drawPath(star, p);
                 c.restore();
             }

@@ -21,8 +21,8 @@ final class Notice {
         LinearLayout card = new LinearLayout(a);
         card.setTag("notice");
         card.setGravity(Gravity.CENTER_VERTICAL);
-        android.graphics.drawable.GradientDrawable bg = Ui.round(0xFF232328, Ui.dp(a, 20));
-        bg.setStroke(Ui.dp(a, 1), 0x2EFFFFFF);
+        android.graphics.drawable.GradientDrawable bg = Ui.round(Ui.light ? 0xFFFFFFFF : 0xFF232328, Ui.dp(a, 20));
+        bg.setStroke(Ui.dp(a, 1), Ui.EDGE);
         card.setBackground(bg);
         card.setElevation(Ui.dp(a, 16));
         int p = Ui.dp(a, 12);

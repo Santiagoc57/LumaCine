@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Home: tonight's pick on top, then rows — your pending list, what's in Colombian cinemas, new on streaming, what you rated, best docs and series. */
-public class HomeActivity extends Activity {
+public class HomeActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService work = Executors.newFixedThreadPool(5), imgs = Executors.newFixedThreadPool(5);
     LinearLayout box;
@@ -142,7 +142,7 @@ public class HomeActivity extends Activity {
         new Thread(() -> { Ui.loadMine(this); runOnUiThread(() -> Ui.redecorate(box)); }).start();
         topBar();
         if (!App.online(this)) {
-            TextView off = Ui.text(this, "Sin conexión · te muestro lo último guardado", 13, 0xFFFACC15);
+            TextView off = Ui.text(this, "Sin conexión · te muestro lo último guardado", 13, Ui.GOLD);
             off.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0);
             box.addView(off);
         }
@@ -206,7 +206,7 @@ public class HomeActivity extends Activity {
 
     void askPill() {
         TextView t = Ui.text(this, "✨  ¿Qué veo hoy? Cuéntale a la IA", 14, Ui.FG);
-        t.setBackground(Ui.round(0xFF14532D, Ui.dp(this, 22)));
+        t.setBackground(Ui.round(Ui.TINT, Ui.dp(this, 22)));
         t.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
         t.setOnClickListener(v -> startActivity(new Intent(this, TodayActivity.class)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -287,7 +287,7 @@ public class HomeActivity extends Activity {
     ImageView icon(int res, String desc, View.OnClickListener l) {
         ImageView i = new ImageView(this);
         i.setImageResource(res);
-        i.setColorFilter(0xFFD4D4D8);
+        i.setColorFilter(Ui.SOFT);
         int p = Ui.dp(this, 10);
         i.setPadding(p, p, p, p);
         i.setContentDescription(desc);
@@ -339,18 +339,18 @@ public class HomeActivity extends Activity {
                     boolean coming = it.optString("date").compareTo(LocalDate.now().toString()) > 0;
                     if (coming) {
                         TextView tag = Ui.bold(this, "Próximamente", 11);
-                        tag.setTextColor(0xFF052E16);
+                        tag.setTextColor(Ui.INK);
                         tag.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 10)));
                         tag.setPadding(Ui.dp(this, 9), Ui.dp(this, 3), Ui.dp(this, 9), Ui.dp(this, 3));
                         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
                         tl.bottomMargin = Ui.dp(this, 6);
                         txt.addView(tag, tl);
                     }
-                    TextView t = Ui.bold(this, it.optString("title"), 17);
+                    TextView t = Ui.over(Ui.bold(this, it.optString("title"), 17));
                     t.setMaxLines(1);
                     t.setEllipsize(android.text.TextUtils.TruncateAt.END);
                     txt.addView(t);
-                    TextView sub = Ui.text(this, coming ? LibraryActivity.dayLabel(it.optString("date")) : it.optString("year"), 12, Ui.SOFT);
+                    TextView sub = Ui.text(this, coming ? LibraryActivity.dayLabel(it.optString("date")) : it.optString("year"), 12, Ui.HAZE);
                     txt.addView(sub);
                     // the score is already in the corner; here, how long it is
                     if (!coming) imgs.submit(() -> { int m = Tmdb.minutes(this, it.optInt("id")); if (m > 0) h.post(() -> sub.setText(it.optString("year") + "  ·  " + m + " min")); });
@@ -404,7 +404,8 @@ public class HomeActivity extends Activity {
             trow.setGravity(android.view.Gravity.CENTER_VERTICAL);
             ImageView ai = new ImageView(this);
             ai.setImageResource(R.drawable.ic_sparkle);
-            ai.setBackgroundResource(R.drawable.fab_bg);
+            ai.setBackgroundResource(R.drawable.fab_main);
+            ai.setColorFilter(getColor(R.color.on_fab));
             int pd = Ui.dp(this, 4);
             ai.setPadding(pd, pd, pd, pd);
             ai.setContentDescription("¿Por qué verla?");
@@ -606,7 +607,7 @@ public class HomeActivity extends Activity {
             View sh = new View(this);
             sh.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xDD000000}));
             f.addView(sh, new android.widget.FrameLayout.LayoutParams(-1, -1));
-            TextView t = Ui.bold(this, it.optString("title"), 14);
+            TextView t = Ui.over(Ui.bold(this, it.optString("title"), 14));
             t.setMaxLines(1);
             t.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), Ui.dp(this, 8));
             f.addView(t, new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM));

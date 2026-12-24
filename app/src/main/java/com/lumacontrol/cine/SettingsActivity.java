@@ -12,7 +12,7 @@ import android.view.View;
 import android.widget.*;
 
 /** Keys (stored only on this phone) and the TMDB login that brings in your lists. */
-public class SettingsActivity extends Activity {
+public class SettingsActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
     static final String[][] FIELDS = {
             {"tmdb", "Clave API de TMDB (v3)", "", "secret"},
@@ -52,12 +52,12 @@ public class SettingsActivity extends Activity {
     void field(LinearLayout to, String id) {
         for (int i = 0; i < FIELDS.length; i++) {
             if (!FIELDS[i][0].equals(id)) continue;
-            to.addView(text(FIELDS[i][1], 12, 0xFFA1A1AA));
+            to.addView(text(FIELDS[i][1], 12, Ui.DIM));
             EditText e = new EditText(this);
             e.setSingleLine(true);
             e.setTextSize(15);
-            e.setTextColor(0xFFF4F4F5);
-            e.setHintTextColor(0xFF71717A);
+            e.setTextColor(Ui.FG);
+            e.setHintTextColor(Ui.GREY);
             e.setHint(FIELDS[i][2].isEmpty() ? "Pegar aquí" : FIELDS[i][2]);
             e.setBackground(Ui.outline(this, 22));
             e.setPadding(dp(16), 0, dp(16), 0);
@@ -107,7 +107,7 @@ public class SettingsActivity extends Activity {
             TextView[] v = new TextView[2];
             v[0] = Ui.option(this, more, "Voz de la narración", voice(), () -> { if (Narrator.pro(this)) voices(v[0]); else Remind.toast(this, "Las otras voces vienen con la IA pro de OpenAI"); });
             v[1] = Ui.option(this, more, "País de las plataformas", countryName(this), () -> chooseCountry(this, () -> v[1].setText(countryName(this))));
-            TextView safe = text("Las claves se guardan solo en este teléfono.", 12, 0xFF71717A);
+            TextView safe = text("Las claves se guardan solo en este teléfono.", 12, Ui.GREY);
             safe.setPadding(dp(4), dp(14), 0, 0);
             col.addView(safe);
             checkOmdb();
@@ -132,7 +132,7 @@ public class SettingsActivity extends Activity {
         field(series.more, "tmdb4");
         buttons(series.more, TMDB, "Conectar", this::connect4);
 
-        TextView leave = text("Cerrar sesión", 15, 0xFFFCA5A5);
+        TextView leave = text("Cerrar sesión", 15, Ui.BAD);
         leave.setGravity(android.view.Gravity.CENTER);
         leave.setMinHeight(dp(48));
         leave.setBackground(Ui.outline(this, 24));
@@ -140,7 +140,7 @@ public class SettingsActivity extends Activity {
         LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, -2);
         ll.topMargin = dp(20);
         if (Tmdb.connected(this)) col.addView(leave, ll);
-        TextView legal = text("Las claves se guardan solo en este teléfono.\nEste producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 12, 0xFF71717A);
+        TextView legal = text("Las claves se guardan solo en este teléfono.\nEste producto usa la API de TMDB pero no está avalado ni certificado por TMDB.", 12, Ui.GREY);
         legal.setPadding(dp(4), dp(20), 0, 0);
         col.addView(legal);
         sync.setOnClickListener(v -> { save(); doSync(); });
@@ -205,16 +205,16 @@ public class SettingsActivity extends Activity {
         void set(int how, String what) {
             mark.setImageResource(how == OK ? R.drawable.ic_check : how == BAD ? R.drawable.ic_close : how == BUSY ? R.drawable.ic_refresh : R.drawable.ic_cloud);
             mark.setColorFilter(how == OK || how == BAD ? 0xFFFFFFFF : Ui.SOFT);
-            mark.setBackground(Ui.round(how == OK ? 0xFF16A34A : how == BAD ? 0xFFDC2626 : 0xFF2A2A2F, dp(19)));
+            mark.setBackground(Ui.round(how == OK ? 0xFF16A34A : how == BAD ? 0xFFDC2626 : Ui.BOX, dp(19)));
             mark.setContentDescription(how == OK ? "Conectada" : how == BAD ? "Error" : how == BUSY ? "Un momento" : "Sin conectar");
             state.setText(what);
-            state.setTextColor(how == OK ? 0xFF4ADE80 : how == BAD ? 0xFFFCA5A5 : Ui.DIM);
+            state.setTextColor(how == OK ? Ui.GOOD : how == BAD ? Ui.BAD : Ui.DIM);
             if (quick != null) quick.setVisibility(how == OK ? View.VISIBLE : View.GONE);
         }
     }
 
     void steps(LinearLayout to, String what) {
-        TextView t = text(what, 13, 0xFFA1A1AA);
+        TextView t = text(what, 13, Ui.DIM);
         t.setLineSpacing(0, 1.15f);
         t.setPadding(0, 0, 0, dp(14));
         to.addView(t);

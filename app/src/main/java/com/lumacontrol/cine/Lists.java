@@ -114,7 +114,7 @@ final class Lists {
         android.widget.CheckBox ok = new android.widget.CheckBox(a);
         ok.setText("Sí, quiero borrar «" + name + "» con sus " + titles(n));
         ok.setTextColor(Ui.FG);
-        ok.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFFEF4444));
+        ok.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.light ? 0xFFDC2626 : 0xFFEF4444));
         f.addView(ok);
         android.app.AlertDialog d = Ui.dialog(a, "Última confirmación").setView(f)
                 .setPositiveButton("Eliminar", (x, w) -> new Thread(() -> {
@@ -123,8 +123,8 @@ final class Lists {
                 }).start()).setNegativeButton("Cancelar", null).show();
         android.widget.Button go = d.getButton(android.app.AlertDialog.BUTTON_POSITIVE);
         go.setEnabled(false);
-        go.setTextColor(0xFF52525B);
-        ok.setOnCheckedChangeListener((x, on) -> { go.setEnabled(on); go.setTextColor(on ? 0xFFEF4444 : 0xFF52525B); });
+        go.setTextColor(Ui.GHOST);
+        ok.setOnCheckedChangeListener((x, on) -> { go.setEnabled(on); go.setTextColor(on ? (Ui.light ? 0xFFDC2626 : 0xFFEF4444) : Ui.GHOST); });
     }
 
     private static void remove(Context c, String id) throws Exception {

@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** The bar that opens over the home screen from the widget's magnifier: the 3×3 grid filters while you type. */
-public class SearchActivity extends Activity {
+public class SearchActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
     EditText input;
     TextView count;
@@ -44,8 +44,8 @@ public class SearchActivity extends Activity {
         bar.addView(lupa, new LinearLayout.LayoutParams(dp(20), dp(20)));
         input = new EditText(this);
         input.setBackground(null);
-        input.setTextColor(0xFFF4F4F5);
-        input.setHintTextColor(0xFFA1A1AA);
+        input.setTextColor(Ui.FG);
+        input.setHintTextColor(Ui.DIM);
         input.setHint("Busca en tu lista: segunda guerra mundial…");
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -63,7 +63,7 @@ public class SearchActivity extends Activity {
         bar.addView(mic, new LinearLayout.LayoutParams(dp(44), dp(44)));
         root.addView(bar);
         count = new TextView(this);
-        count.setTextColor(0xFFA1A1AA);
+        count.setTextColor(Ui.DIM);
         count.setTypeface(android.graphics.Typeface.MONOSPACE);
         count.setTextSize(11);
         count.setLetterSpacing(0.12f);

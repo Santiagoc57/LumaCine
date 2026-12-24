@@ -23,7 +23,62 @@ import java.util.function.Consumer;
 
 /** Shared bits of the dark Paradero-style UI built in code. */
 final class Ui {
-    static final int BG = 0xFF050506, FG = 0xFFF4F4F5, SOFT = 0xFFD4D4D8, DIM = 0xFFA1A1AA, CARD = 0xFF141417, PANEL = 0xFF1E1E22, LIVE = 0xFF22C55E;
+    /** What goes over a photo or inside its dark chips: the same in light and dark. */
+    static final int WHITE = 0xFFF4F4F5, HAZE = 0xFFD4D4D8, GREEN = 0xFF22C55E, YELLOW = 0xFFFACC15, PICKED = 0xFF166534;
+    /** The palette in use. LINE: hairlines · HOLE: where a picture will be · BOX: neutral fill · TINT: soft green fill · EDGE: thin borders · WELL: inside of outlined boxes · INK: on top of LIVE. */
+    static int BG, FG, SOFT, DIM, GREY, GHOST, CARD, PANEL, LIVE, INK, LINE, HOLE, BOX, TINT, EDGE, WELL, GOLD, BAD, GOOD;
+    static boolean light;
+    /** Goes up every time the palette changes: the screens drawn before know they're old. */
+    static int painted = -1;
+    static final String[][] THEMES = {{"dark", "Oscuro"}, {"light", "Claro"}, {"auto", "Como el teléfono"}};
+
+    static { paint(false); }
+
+    static boolean wantsLight(Context c) {
+        String t = Store.s(c, "theme", "dark");
+        return t.equals("light") || t.equals("auto") && (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    static void paint(boolean l) {
+        if (painted >= 0 && l == light) return;
+        light = l;
+        painted++;
+        BG = l ? 0xFFF5F5F7 : 0xFF050506;
+        FG = l ? 0xFF18181B : 0xFFF4F4F5;
+        SOFT = l ? 0xFF3F3F46 : 0xFFD4D4D8;
+        DIM = l ? 0xFF63636B : 0xFFA1A1AA;
+        GREY = l ? 0xFF6B6B74 : 0xFF71717A;
+        GHOST = l ? 0xFFA1A1AA : 0xFF52525B;
+        CARD = l ? 0xFFFFFFFF : 0xFF141417;
+        PANEL = l ? 0xFFFFFFFF : 0xFF1E1E22;
+        LIVE = l ? 0xFF15803D : 0xFF22C55E;
+        INK = l ? 0xFFFFFFFF : 0xFF052E16;
+        LINE = l ? 0xFFE4E4E7 : 0xFF27272A;
+        HOLE = l ? 0xFFE4E4E7 : 0xFF141417;
+        BOX = l ? 0xFFE8E8EC : 0xFF2A2A2F;
+        TINT = l ? 0xFFDCFCE7 : 0xFF14532D;
+        EDGE = l ? 0x1F000000 : 0x24FFFFFF;
+        WELL = l ? 0xFFFFFFFF : 0xFF111114;
+        GOLD = l ? 0xFFA16207 : 0xFFFACC15;
+        BAD = l ? 0xFFB91C1C : 0xFFFCA5A5;
+        GOOD = l ? 0xFF15803D : 0xFF4ADE80;
+    }
+
+    /** Tells the phone too (its flash while the app opens is of the same colour). */
+    static void tell(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return;
+        String t = Store.s(c, "theme", "dark");
+        if (t.equals(Store.s(c, "theme_told"))) return;
+        Store.put(c, "theme_told", t);
+        c.getSystemService(android.app.UiModeManager.class).setApplicationNightMode(t.equals("light") ? android.app.UiModeManager.MODE_NIGHT_NO : t.equals("auto") ? android.app.UiModeManager.MODE_NIGHT_AUTO : android.app.UiModeManager.MODE_NIGHT_YES);
+    }
+
+    static int alert() { return light ? android.R.style.Theme_DeviceDefault_Light_Dialog_Alert : android.R.style.Theme_DeviceDefault_Dialog_Alert; }
+
+    static int plain() { return light ? android.R.style.Theme_DeviceDefault_Light_Dialog : android.R.style.Theme_DeviceDefault_Dialog; }
+
+    /** Text over a photo. */
+    static TextView over(TextView t) { t.setTextColor(WHITE); return t; }
 
     static int dp(Context c, float v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()); }
 
@@ -172,12 +227,12 @@ final class Ui {
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(round(PANEL, dp(c, 24)), dp(c, 16)));
     }
 
-    /** Round glass button, the size of the back arrow in the detail. */
+    /** Round glass button, the size of the back arrow in the detail. Over a photo, see glass(). */
     static ImageView glassBtn(Context c, int res, String desc, View.OnClickListener l) {
         ImageView b = new ImageView(c);
         b.setImageResource(res);
-        b.setColorFilter(0xFFF5F5F4);
-        b.setBackgroundResource(R.drawable.glass);
+        b.setColorFilter(light ? FG : WHITE);
+        if (light) b.setBackground(outline(c, 18)); else b.setBackgroundResource(R.drawable.glass);
         int p = dp(c, 8);
         b.setPadding(p, p, p, p);
         b.setContentDescription(desc);
@@ -294,8 +349,8 @@ final class Ui {
         if ("person".equals(it.optString("type"))) return;
         double tv = it.optDouble("tmdbVote", 0);
         Double mine = it.has("mine") ? Double.valueOf(it.optDouble("mine")) : MINE.get(Store.key(it));
-        if (tv > 0) { View c1 = chip(a, num(tv), LIVE); c1.setTag("deco"); fr.addView(c1, corner(a, Gravity.TOP | Gravity.LEFT)); }
-        if (mine != null && mine > 0) { View c2 = chip(a, "★ " + num(mine), 0xFFFACC15); c2.setTag("deco"); fr.addView(c2, corner(a, Gravity.TOP | Gravity.RIGHT)); }
+        if (tv > 0) { View c1 = chip(a, num(tv), GREEN); c1.setTag("deco"); fr.addView(c1, corner(a, Gravity.TOP | Gravity.LEFT)); }
+        if (mine != null && mine > 0) { View c2 = chip(a, "★ " + num(mine), YELLOW); c2.setTag("deco"); fr.addView(c2, corner(a, Gravity.TOP | Gravity.RIGHT)); }
         if (pending(a, it)) {
             ImageView eye = new ImageView(a);
             eye.setTag("deco");
@@ -311,7 +366,7 @@ final class Ui {
             ImageView ok = new ImageView(a);
             ok.setTag("deco");
             ok.setImageResource(R.drawable.ic_check);
-            ok.setColorFilter(0xFF050506);
+            ok.setColorFilter(INK);
             ok.setContentDescription("Ya vista");
             ok.setBackground(round(LIVE, dp(a, 11)));
             int p = dp(a, 4);
@@ -361,7 +416,7 @@ final class Ui {
         android.widget.FrameLayout fr = new android.widget.FrameLayout(a);
         ImageView iv = new ImageView(a);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        iv.setBackground(person ? null : round(CARD, dp(a, 8)));
+        iv.setBackground(person ? null : round(HOLE, dp(a, 8)));
         if (person) iv.setBackgroundResource(R.drawable.circle_bg);
         iv.setClipToOutline(true);
         int pw = person ? w * 7 / 10 : w;
@@ -399,6 +454,9 @@ final class Ui {
     static Selection sel;
 
     /** Bottom navigation, Android-style (replaces the side menu). */
+    /** The same button when it goes over a photo: glass and white, always. */
+    static ImageView glass(ImageView b) { b.setColorFilter(WHITE); b.setBackgroundResource(R.drawable.glass); return b; }
+
     static final String[][] NAV = {{"Inicio", "home"}, {"Mis listas", "lists"}, {"Perfil", "lib"}};
 
     static android.widget.FrameLayout withNav(Activity a, View content, String current) {
@@ -409,7 +467,7 @@ final class Ui {
         root.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -1));
         // soft fade so posters don't end abruptly behind the bar
         View fade = new View(a);
-        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0xE6050506}));
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG & 0xFFFFFF, BG & 0xFFFFFF | 0xE6000000}));
         root.addView(fade, new android.widget.FrameLayout.LayoutParams(-1, dp(a, 112), Gravity.BOTTOM));
         LinearLayout bar = new LinearLayout(a);
         bar.setBackground(round(PANEL, dp(a, 28)));
@@ -429,7 +487,7 @@ final class Ui {
             b.setOrientation(LinearLayout.VERTICAL);
             b.setGravity(Gravity.CENTER);
             b.setPadding(0, dp(a, 7), 0, dp(a, 7));
-            if (on) b.setBackground(round(0xFF14532D, dp(a, 23)));
+            if (on) b.setBackground(round(TINT, dp(a, 23)));
             ImageView ic = new ImageView(a);
             ic.setImageResource(icons[i]);
             ic.setColorFilter(on ? LIVE : SOFT);
@@ -533,15 +591,15 @@ final class Ui {
         x.setContentDescription("Cerrar");
         x.setOnClickListener(v -> { if (shown[0] != null) shown[0].dismiss(); });
         head.addView(x, new LinearLayout.LayoutParams(dp(a, 36), dp(a, 36)));
-        return new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert) {
+        return new android.app.AlertDialog.Builder(a, alert()) {
             @Override public android.app.AlertDialog show() { shown[0] = super.show(); panel(a, shown[0]); return shown[0]; }
         }.setCustomTitle(head);
     }
 
     /** Outlined container like the reference: dark fill and a thin light border. */
     static android.graphics.drawable.GradientDrawable outline(Context c, int radiusDp) {
-        android.graphics.drawable.GradientDrawable g = round(0xFF111114, dp(c, radiusDp));
-        g.setStroke(dp(c, 1), 0x24FFFFFF);
+        android.graphics.drawable.GradientDrawable g = round(WELL, dp(c, radiusDp));
+        g.setStroke(dp(c, 1), EDGE);
         return g;
     }
 
@@ -557,7 +615,7 @@ final class Ui {
     static ImageView plus(Activity a, android.widget.FrameLayout root, String desc, Runnable go) {
         ImageView f = new ImageView(a);
         f.setImageResource(R.drawable.ic_plus);
-        f.setBackgroundResource(R.drawable.fab_bg);
+        f.setBackgroundResource(R.drawable.fab_main);
         int p = dp(a, 16);
         f.setPadding(p, p, p, p);
         f.setElevation(dp(a, 6));

@@ -81,7 +81,7 @@ final class Pills extends HorizontalScrollView {
             boolean me = i == now;
             b.getChildAt(1).setVisibility(me ? View.VISIBLE : View.GONE);
             ((ImageView) b.getChildAt(0)).setColorFilter(me ? 0xFFFFFFFF : Ui.SOFT);
-            b.setBackground(me ? Ui.round(0xFF166534, Ui.dp(getContext(), 21)) : Ui.outline(getContext(), 21));
+            b.setBackground(me ? Ui.round(Ui.PICKED, Ui.dp(getContext(), 21)) : Ui.outline(getContext(), 21));
             int side = Ui.dp(getContext(), me ? 16 : 12);
             b.setPadding(side, 0, side, 0);
             b.setSelected(me);

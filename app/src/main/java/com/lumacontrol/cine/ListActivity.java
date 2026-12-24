@@ -28,7 +28,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Full grid for any home row, account list or TMDB list, with sorting; also the worldwide search. */
-public class ListActivity extends Activity {
+public class ListActivity extends Base {
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService work = Executors.newFixedThreadPool(2), imgs = Executors.newFixedThreadPool(4);
     GridLayout grid;
@@ -278,7 +278,7 @@ public class ListActivity extends Activity {
         for (int i = 0; i < 3; i++) {
             iv[i] = new ImageView(this);
             iv[i].setScaleType(ImageView.ScaleType.CENTER_CROP);
-            android.graphics.drawable.GradientDrawable bg = Ui.round(0xFF2A2A2F, Ui.dp(this, 8));
+            android.graphics.drawable.GradientDrawable bg = Ui.round(Ui.HOLE, Ui.dp(this, 8));
             iv[i].setBackground(bg);
             iv[i].setClipToOutline(true);
             iv[i].setElevation(Ui.dp(this, 3 - i));
@@ -386,7 +386,7 @@ public class ListActivity extends Activity {
         low.addView(n);
         Double mine = it.has("mine") ? Double.valueOf(it.optDouble("mine")) : Ui.MINE.get(k);
         TextView me = Ui.bold(this, "★ " + (mine == null || mine <= 0 ? "–" : Ui.num(mine)), 15);
-        me.setTextColor(mine == null || mine <= 0 ? Ui.DIM : 0xFFFACC15);
+        me.setTextColor(mine == null || mine <= 0 ? Ui.DIM : Ui.GOLD);
         me.setContentDescription("Tu nota");
         me.setPadding(0, Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
         me.setOnClickListener(v -> rate(it));
@@ -409,7 +409,7 @@ public class ListActivity extends Activity {
         b.setContentDescription("Watchlist");
         int p = Ui.dp(this, 9);
         b.setPadding(p, p, p, p);
-        Runnable draw = () -> b.setColorFilter(Ui.WATCH.contains(k) ? Ui.LIVE : 0xFF71717A);
+        Runnable draw = () -> b.setColorFilter(Ui.WATCH.contains(k) ? Ui.LIVE : Ui.GREY);
         draw.run();
         b.setOnClickListener(v -> {
             b.setAlpha(0.4f);
@@ -494,7 +494,7 @@ public class ListActivity extends Activity {
         r.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
         ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        iv.setBackground(Ui.round(Ui.CARD, Ui.dp(this, person ? 24 : 6)));
+        iv.setBackground(Ui.round(Ui.HOLE, Ui.dp(this, person ? 24 : 6)));
         iv.setClipToOutline(true);
         r.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, person ? 48 : 72)));
         LinearLayout col = new LinearLayout(this);
@@ -516,7 +516,7 @@ public class ListActivity extends Activity {
                 ml.rightMargin = Ui.dp(this, 12);
                 r.addView(m, ml);
             }
-            if (it.optDouble("tmdbVote", 0) > 0) r.addView(Ui.chip(this, Ui.num(it.optDouble("tmdbVote")), Ui.LIVE));
+            if (it.optDouble("tmdbVote", 0) > 0) r.addView(Ui.chip(this, Ui.num(it.optDouble("tmdbVote")), Ui.GREEN));
         }
         r.setOnClickListener(v -> {
             if (Ui.sel != null && Ui.sel.active() && !person) { Ui.sel.toggle(r, it); return; }
@@ -772,7 +772,7 @@ public class ListActivity extends Activity {
         TextView t = Ui.text(this, label, 14, on ? 0xFFFFFFFF : Ui.SOFT);
         t.setGravity(Gravity.CENTER);
         t.setMaxLines(1);
-        if (on) { t.setBackground(Ui.round(0xFF166534, Ui.dp(this, 19))); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); }
+        if (on) { t.setBackground(Ui.round(Ui.PICKED, Ui.dp(this, 19))); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); }
         t.setOnClickListener(v -> go.run());
         // longer names get more room, so four tabs fit
         seg.addView(t, new LinearLayout.LayoutParams(0, -1, label.length() + 4));
@@ -1017,17 +1017,18 @@ public class ListActivity extends Activity {
         LinearLayout txt = new LinearLayout(this);
         txt.setOrientation(LinearLayout.VERTICAL);
         txt.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 14));
-        TextView name = Ui.bold(this, shown(this, id, getIntent().getStringExtra("title")), 26);
+        TextView name = Ui.over(Ui.bold(this, shown(this, id, getIntent().getStringExtra("title")), 26));
         name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        count = Ui.text(this, "Cargando…", 13, Ui.SOFT);
+        count = Ui.text(this, "Cargando…", 13, Ui.HAZE);
         txt.addView(name);
         txt.addView(count);
         android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         f.addView(txt, tl);
         // full width, edge to edge, with the back arrow on top (like the detail)
-        f.setBackgroundColor(Ui.CARD);
-        ImageView back = Ui.glassBtn(this, R.drawable.ic_back, "Volver", v -> finish()), pen = Ui.glassBtn(this, R.drawable.ic_edit, "Editar la lista", null);
+        f.setBackgroundColor(0xFF141417);
+        ImageView back = Ui.glassBtn(this, R.drawable.ic_back, "Volver", v -> finish()), pen = Ui.glass(Ui.glassBtn(this, R.drawable.ic_edit, "Editar la lista", null));
+        Ui.glass(back);
         for (ImageView x : new ImageView[]{back, pen}) {
             android.widget.FrameLayout.LayoutParams bl = new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36), Gravity.TOP | (x == back ? Gravity.LEFT : Gravity.RIGHT));
             bl.setMargins(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), 0);
@@ -1115,7 +1116,7 @@ public class ListActivity extends Activity {
                         if (ppl.isEmpty()) { count.setText("No encontré a esa persona"); return; }
                         String[] names = new String[ppl.size()];
                         for (int i = 0; i < names.length; i++) names[i] = ppl.get(i).optString("name") + "  ·  " + ppl.get(i).optString("known_for_department").replace("Acting", "Actuación").replace("Directing", "Dirección").replace("Writing", "Guion");
-                        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        new android.app.AlertDialog.Builder(this, Ui.alert())
                                 .setItems(names, (d2, w2) -> pickPerson(ppl.get(w2))).show();
                     });
                 }))

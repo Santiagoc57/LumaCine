@@ -10,7 +10,7 @@ import android.widget.TextView;
 import java.util.List;
 
 /** Reorder and hide home sections, and pick the poster design. */
-public class HomeSettingsActivity extends Activity {
+public class HomeSettingsActivity extends Base {
     DragRows rows;
     List<String> order;
 
@@ -94,8 +94,8 @@ public class HomeSettingsActivity extends Activity {
             boolean on = id.equals(cur), wide = id.equals("wide");
             LinearLayout c = new LinearLayout(this);
             c.setOrientation(LinearLayout.VERTICAL);
-            android.graphics.drawable.GradientDrawable bg = Ui.round(on ? 0xFF0F2A1A : Ui.CARD, Ui.dp(this, 18));
-            bg.setStroke(Ui.dp(this, on ? 2 : 1), on ? Ui.LIVE : 0x26FFFFFF);
+            android.graphics.drawable.GradientDrawable bg = Ui.round(on ? Ui.TINT : Ui.CARD, Ui.dp(this, 18));
+            bg.setStroke(Ui.dp(this, on ? 2 : 1), on ? Ui.LIVE : Ui.EDGE);
             c.setBackground(bg);
             c.setClipToOutline(true);
             c.setPadding(Ui.dp(this, 12), Ui.dp(this, 14), 0, Ui.dp(this, 12));
@@ -105,7 +105,7 @@ public class HomeSettingsActivity extends Activity {
             for (int k = 0; k < 5 && x < Ui.dp(this, 170); k++) {
                 ImageView iv = new ImageView(this);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iv.setBackground(Ui.round(0xFF3F3F46, Ui.dp(this, 6)));
+                iv.setBackground(Ui.round(Ui.HOLE, Ui.dp(this, 6)));
                 iv.setClipToOutline(true);
                 android.widget.FrameLayout.LayoutParams il = new android.widget.FrameLayout.LayoutParams(w, hh, Gravity.CENTER_VERTICAL);
                 il.leftMargin = x;
@@ -123,9 +123,9 @@ public class HomeSettingsActivity extends Activity {
             foot.addView(Ui.bold(this, LOOKS[i][1], 14), new LinearLayout.LayoutParams(0, -2, 1));
             ImageView ck = new ImageView(this);
             android.graphics.drawable.GradientDrawable cb = Ui.round(on ? Ui.LIVE : 0x00000000, Ui.dp(this, 11));
-            if (!on) cb.setStroke(Ui.dp(this, 2), 0xFF52525B);
+            if (!on) cb.setStroke(Ui.dp(this, 2), Ui.GHOST);
             ck.setBackground(cb);
-            if (on) { ck.setImageResource(R.drawable.ic_check); ck.setColorFilter(0xFF000000); int q = Ui.dp(this, 3); ck.setPadding(q, q, q, q); }
+            if (on) { ck.setImageResource(R.drawable.ic_check); ck.setColorFilter(Ui.INK); int q = Ui.dp(this, 3); ck.setPadding(q, q, q, q); }
             foot.addView(ck, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
             c.addView(foot);
             c.setContentDescription("Pósters " + LOOKS[i][1].toLowerCase() + (on ? ", elegido" : ""));
@@ -175,7 +175,7 @@ public class HomeSettingsActivity extends Activity {
             b.setGravity(Gravity.CENTER);
             b.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
             boolean first = k++ == 0;
-            if (first) b.setBackground(Ui.round(0xFF14532D, Ui.dp(this, 23)));
+            if (first) b.setBackground(Ui.round(Ui.TINT, Ui.dp(this, 23)));
             ImageView ic = new ImageView(this);
             ic.setImageResource(icons[i]);
             ic.setColorFilter(first ? Ui.LIVE : Ui.SOFT);
@@ -223,7 +223,7 @@ public class HomeSettingsActivity extends Activity {
             android.widget.Switch sw = new android.widget.Switch(this);
             sw.setContentDescription("Mostrar " + name(id));
             c.addView(sw);
-            Runnable look = () -> { boolean on = sw.isChecked(); ic.setColorFilter(on ? Ui.LIVE : 0xFF52525B); t.setTextColor(on ? Ui.FG : Ui.DIM); };
+            Runnable look = () -> { boolean on = sw.isChecked(); ic.setColorFilter(on ? Ui.LIVE : Ui.GHOST); t.setTextColor(on ? Ui.FG : Ui.DIM); };
             sw.setChecked(!HomeActivity.hidden(this, id));
             look.run();
             sw.setOnCheckedChangeListener((x, on) -> {

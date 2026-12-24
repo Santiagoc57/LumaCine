@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Notices by kind — premieres, new episodes, your reminders — each with its switch and what's coming. */
-public class NoticesActivity extends Activity {
+public class NoticesActivity extends Base {
     LinearLayout body;
     final java.util.concurrent.ExecutorService imgs = java.util.concurrent.Executors.newFixedThreadPool(3);
 

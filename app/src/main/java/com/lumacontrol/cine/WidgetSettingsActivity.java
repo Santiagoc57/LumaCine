@@ -10,7 +10,7 @@ import android.widget.TextView;
 import java.util.List;
 
 /** Options for both widgets: what they recommend and what they show. Opens when you add a widget or long-press → reconfigure. */
-public class WidgetSettingsActivity extends Activity {
+public class WidgetSettingsActivity extends Base {
     int widgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
 
     @Override protected void onCreate(Bundle b) {
@@ -89,7 +89,7 @@ public class WidgetSettingsActivity extends Activity {
             if (Store.s(this, "auto_dir").isEmpty()) { folder(); return; }
             Ui.dialog(this, "Copia automática").setItems(new String[]{"Cambiar de carpeta", "Apagar"}, (d, w) -> { if (w == 0) folder(); else { Store.put(this, "auto_dir", ""); Store.put(this, "auto_err", ""); recreate(); } }).show();
         });
-        if (bad) auto.setTextColor(0xFFFCA5A5);
+        if (bad) auto.setTextColor(Ui.BAD);
         Ui.option(this, card, "Guardar una copia ahora", "", () -> startActivityForResult(
                 new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
                         .putExtra(Intent.EXTRA_TITLE, "luma-cine-" + java.time.LocalDate.now() + ".json"), 21));
@@ -97,7 +97,7 @@ public class WidgetSettingsActivity extends Activity {
                 new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 22));
         card.addView(Ui.text(this, "Guarda tu diario, emojis y opciones. Las claves no van en la copia.", 12, Ui.DIM));
         Ui.option(this, Ui.card(this, box, "Traer tu historial"), "Importar historial", "Desde Letterboxd o IMDb", () -> startActivity(new Intent(this, ImportActivity.class)));
-        Ui.option(this, Ui.card(this, box, "Empezar de cero"), "Borrar todo de este teléfono", "Diario, claves y opciones", () -> Session.wipe(this)).setTextColor(0xFFFCA5A5);
+        Ui.option(this, Ui.card(this, box, "Empezar de cero"), "Borrar todo de este teléfono", "Diario, claves y opciones", () -> Session.wipe(this)).setTextColor(Ui.BAD);
     }
 
     void folder() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), 23); }

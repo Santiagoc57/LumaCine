@@ -25,7 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** «¿Qué veo hoy?»: say it in your words or pick a mood, your time, a genre, your platforms and where to look → what to watch, with why. */
-public class TodayActivity extends Activity {
+public class TodayActivity extends Base {
     static final int[] MIN = {0, 60, 90, 120, 150};
     static final String[] TIME = {"Sin límite", "1 h", "1 h 30", "2 h", "2 h 30"};
     final ExecutorService work = Executors.newFixedThreadPool(6), imgs = Executors.newFixedThreadPool(3);
@@ -131,7 +131,7 @@ public class TodayActivity extends Activity {
     void chip(ViewGroup r, String t, boolean on, android.view.View.OnClickListener l) {
         TextView c = Ui.text(this, t, 14, on ? 0xFFFFFFFF : Ui.SOFT);
         c.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
-        c.setBackground(Ui.round(on ? 0xFF166534 : Ui.CARD, Ui.dp(this, 20)));
+        c.setBackground(Ui.round(on ? Ui.PICKED : Ui.CARD, Ui.dp(this, 20)));
         c.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.rightMargin = Ui.dp(this, 8);

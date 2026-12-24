@@ -11,7 +11,7 @@ import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 
 /** The cinema's own page inside the app. To buy, or for any other site, your browser. */
-public class WebActivity extends Activity {
+public class WebActivity extends Base {
     WebView web;
 
     @Override protected void onCreate(Bundle b) {

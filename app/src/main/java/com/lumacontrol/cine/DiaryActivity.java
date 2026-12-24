@@ -19,7 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Diario (what you saw, by month) and Estadísticas (your year: count, hours, genres, directors, moods) with a shareable summary. */
-public class DiaryActivity extends Activity {
+public class DiaryActivity extends Base {
     static final String[] MONTHS = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"};
     final ExecutorService imgs = Executors.newFixedThreadPool(3);
     final Handler h = new Handler(Looper.getMainLooper());
@@ -85,7 +85,7 @@ public class DiaryActivity extends Activity {
     void segItem(String label, boolean on, Runnable go) {
         TextView t = Ui.text(this, label, 14, on ? 0xFFFFFFFF : Ui.SOFT);
         t.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
-        if (on) t.setBackground(Ui.round(0xFF166534, Ui.dp(this, 20)));
+        if (on) t.setBackground(Ui.round(Ui.PICKED, Ui.dp(this, 20)));
         t.setOnClickListener(v -> go.run());
         seg.addView(t);
     }
@@ -248,7 +248,7 @@ public class DiaryActivity extends Activity {
             w.setPadding(q, q, q, q);
             LinearLayout t = new LinearLayout(this);
             t.setOrientation(LinearLayout.VERTICAL);
-            t.addView(Ui.bold(this, "Tu " + year + " en cine", 21));
+            t.addView(Ui.over(Ui.bold(this, "Tu " + year + " en cine", 21)));
             t.addView(Ui.text(this, "Míralo y compártelo", 14, 0xE6FFFFFF));
             w.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
             ImageView pl = new ImageView(this);
@@ -268,7 +268,7 @@ public class DiaryActivity extends Activity {
         g.setCornerRadius(Ui.dp(this, 22));
         hero.setBackground(g);
         hero.setPadding(Ui.dp(this, 20), Ui.dp(this, 18), Ui.dp(this, 20), Ui.dp(this, 18));
-        TextView n = Ui.bold(this, String.valueOf(all), 60);
+        TextView n = Ui.over(Ui.bold(this, String.valueOf(all), 60));
         n.setIncludeFontPadding(false);
         hero.addView(n);
         hero.addView(Ui.text(this, (all == 1 ? "título visto" : "títulos vistos") + " · " + movies + (movies == 1 ? " película" : " películas") + " y " + series + (series == 1 ? " serie" : " series"), 14, 0xFFBBF7D0));
@@ -299,7 +299,7 @@ public class DiaryActivity extends Activity {
         } else panel("Mes a mes").addView(new Columns(this, s.months, new String[]{"E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"}, Ui.LIVE), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
         best(s);
         bars("Tus géneros", top(s.genres, 6), s.all);
-        if (s.scored > 0) panel("Cómo calificas").addView(new Columns(this, s.scores, new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}, RateSheet.STAR), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
+        if (s.scored > 0) panel("Cómo calificas").addView(new Columns(this, s.scores, new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}, RateSheet.star()), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
         moods(top(s.moods, 4));
         bars("Tus directores", top(s.directors, 5), 0);
     }
@@ -307,7 +307,7 @@ public class DiaryActivity extends Activity {
     void fact(LinearLayout r, String n, String label) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Ui.bold(this, n, 18);
+        TextView t = Ui.over(Ui.bold(this, n, 18));
         t.setMaxLines(1);
         c.addView(t);
         c.addView(Ui.text(this, label, 11, 0xFFBBF7D0));
@@ -350,7 +350,7 @@ public class DiaryActivity extends Activity {
             iv.setContentDescription(e.optString("title"));
             c.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 126)));
             TextView t = Ui.bold(this, "★ " + RateSheet.num(e.optDouble("score")), 13);
-            t.setTextColor(RateSheet.STAR);
+            t.setTextColor(Ui.LIVE);
             t.setPadding(0, Ui.dp(this, 6), 0, 0);
             c.addView(t);
             c.setOnClickListener(v -> { Ui.lastTap = iv; Ui.ctx = l; Ui.go(this, e); });
@@ -429,7 +429,7 @@ public class DiaryActivity extends Activity {
             p.setTextAlign(Paint.Align.CENTER);
             for (int i = 0; i < v.length; i++) {
                 float x = cell * (i + 0.5f), hh = v[i] == 0 ? Ui.dp(getContext(), 3) : Math.max(r * 2, room * v[i] / max);
-                p.setColor(v[i] == 0 ? 0xFF2A2A2F : color);
+                p.setColor(v[i] == 0 ? Ui.BOX : color);
                 c.drawRoundRect(x - w / 2, base - hh, x + w / 2, base, v[i] == 0 ? hh / 2 : r, v[i] == 0 ? hh / 2 : r, p);
                 if (v[i] > 0) { p.setColor(Ui.FG); c.drawText(String.valueOf(v[i]), x, base - hh - text * 0.5f, p); }
                 p.setColor(Ui.DIM);

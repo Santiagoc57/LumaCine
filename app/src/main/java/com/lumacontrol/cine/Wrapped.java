@@ -15,7 +15,7 @@ import java.io.FileOutputStream;
 import java.util.*;
 
 /** Your year as a story, like Spotify's: moving pages you tap through, each one an image to share. The same file in Luma Cine and Luma Juegos. */
-abstract class Wrapped extends Activity {
+abstract class Wrapped extends Base {
     static final int W = 1080, H = 1920;
     static final float SECONDS = 7;
     static final int WHITE = 0xFFFFFFFF, SOFT = 0xCCFFFFFF;

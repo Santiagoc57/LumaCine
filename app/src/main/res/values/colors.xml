@@ -1,4 +1,11 @@
 <resources>
+    <!-- dark, the usual one; the light ones are in values-notnight and each screen says which it wants (Base) -->
     <color name="bg">#FF050506</color><color name="fg">#FFF4F4F5</color><color name="soft">#FFD4D4D8</color>
     <color name="dim">#FFA1A1AA</color><color name="line">#FF27272A</color><color name="live">#FF22C55E</color>
+    <color name="card">#FF141417</color><color name="hole">#FF141417</color><color name="col">#FF17171A</color><color name="col_line">#FF2E2E33</color>
+    <color name="pill_line">#FF3F3F46</color><color name="label">#F027272A</color><color name="mini">#FF27272A</color>
+    <color name="fab">#FFF4F4F5</color><color name="on_fab">#FF0B0B0C</color>
+    <color name="fade0">#00050506</color><color name="fade1">#40050506</color>
+    <!-- the widgets go over your wallpaper: always the same -->
+    <color name="w_fg">#FFF4F4F5</color><color name="w_soft">#FFD4D4D8</color><color name="w_dim">#FFA1A1AA</color><color name="w_live">#FF22C55E</color>
 </resources>
