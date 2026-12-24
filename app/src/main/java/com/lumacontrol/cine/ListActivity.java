@@ -108,32 +108,29 @@ public class ListActivity extends Activity {
             q.setTextSize(16);
             q.setSingleLine(true);
             q.setBackground(Ui.outline(this, 22));
-            q.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 90), 0);
+            q.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 46), 0);
             android.widget.FrameLayout qf = new android.widget.FrameLayout(this);
             qf.addView(q, new android.widget.FrameLayout.LayoutParams(-1, -1));
-            LinearLayout kinds = new LinearLayout(this);
-            kinds.setGravity(Gravity.CENTER_VERTICAL);
+            // only while there's something to erase
+            ImageView wipe = icon(R.drawable.ic_close, false, v -> { q.setText(""); typeNow(); });
+            wipe.setContentDescription("Borrar lo escrito");
+            wipe.setColorFilter(Ui.SOFT);
+            int wp = Ui.dp(this, 13);
+            wipe.setPadding(wp, wp, wp, wp);
+            wipe.setVisibility(View.GONE);
+            qf.addView(wipe, new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44), Gravity.END));
+            bar.addView(qf, new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1));
             ImageView ph = icon(R.drawable.ic_image, false, v -> photo());
             ph.setContentDescription("Buscar con una foto");
             ph.setColorFilter(Ui.SOFT);
-            int pp = Ui.dp(this, 6);
-            ph.setPadding(pp, pp, pp, pp);
-            ImageView ai = icon(R.drawable.ic_sparkle, false, v -> startActivity(new Intent(this, TodayActivity.class)));
-            ai.setContentDescription("¿Qué veo hoy? (IA)");
-            ai.setColorFilter(Ui.SOFT);
-            ai.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
-            kinds.addView(ph, new LinearLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32)));
-            LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32));
-            al.leftMargin = Ui.dp(this, 6);
-            kinds.addView(ai, al);
-            android.widget.FrameLayout.LayoutParams kl = new android.widget.FrameLayout.LayoutParams(-2, -1, Gravity.END);
-            kl.rightMargin = Ui.dp(this, 10);
-            qf.addView(kinds, kl);
-            bar.addView(qf, new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1));
+            ph.setBackground(Ui.outline(this, 22));
+            ((LinearLayout.LayoutParams) ph.getLayoutParams()).leftMargin = Ui.dp(this, 10);
+            bar.addView(ph);
             q.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
                 public void onTextChanged(CharSequence s, int a, int c, int d) { }
                 public void afterTextChanged(Editable s) {
+                    wipe.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
                     int my = ++gen;
                     h.postDelayed(() -> { if (my == gen) runSearch(s.toString().trim(), my); }, 350);
                 }
@@ -147,6 +144,11 @@ public class ListActivity extends Activity {
             TextView t = Ui.bold(this, "list".equals(src) ? "" : getIntent().getStringExtra("title"), 22);
             t.setPadding(Ui.dp(this, 6), 0, 0, 0);
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            if ("foryou".equals(src)) {
+                ImageView ai = icon(R.drawable.ic_sparkle, true, v -> startActivity(new Intent(this, TodayActivity.class)));
+                ai.setContentDescription("¿Qué veo hoy? (IA)");
+                bar.addView(ai);
+            }
         }
         role = getIntent().getIntExtra("role", 0);
         dsort = pathSort();

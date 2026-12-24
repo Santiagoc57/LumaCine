@@ -1,2 +1,4 @@
 • Desliza la imagen de arriba para ver más escenas de cada título
 • Icono nuevo, verde completo
+• Buscador: una X borra lo escrito y la búsqueda por foto va aparte
+• La IA («¿Qué veo hoy?») ahora está en Recomendados para ti

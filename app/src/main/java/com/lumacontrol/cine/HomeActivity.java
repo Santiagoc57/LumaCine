@@ -255,7 +255,7 @@ public class HomeActivity extends Activity {
         return design.equals("wide") ? wideRow(l) : Ui.posterRow(this, imgs, h, l, design.equals("big") ? 140 : design.equals("small") ? 92 : 112, it -> Ui.go(this, it));
     }
 
-    /** One pill: search text on the left, camera and AI icons inside it on the right. */
+    /** The search pill and, apart from it, the search by photo. */
     void topBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -270,11 +270,18 @@ public class HomeActivity extends Activity {
         search.setCompoundDrawablePadding(Ui.dp(this, 10));
         search.setOnClickListener(v -> startActivity(find));
         bar.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
-        bar.addView(icon(R.drawable.ic_image, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true))));
-        bar.addView(icon(R.drawable.ic_sparkle, "¿Qué veo hoy? (IA)", v -> startActivity(new Intent(this, TodayActivity.class))));
+        LinearLayout top = new LinearLayout(this);
+        top.addView(bar, new LinearLayout.LayoutParams(0, -1, 1));
+        ImageView ph = icon(R.drawable.ic_image, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true)));
+        ph.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 24)));
+        int pp = Ui.dp(this, 14);
+        ph.setPadding(pp, pp, pp, pp);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(this, 48), -1);
+        pl.leftMargin = Ui.dp(this, 10);
+        top.addView(ph, pl);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
         lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), 0);
-        box.addView(bar, lp);
+        box.addView(top, lp);
     }
 
     ImageView icon(int res, String desc, View.OnClickListener l) {
@@ -531,6 +538,14 @@ public class HomeActivity extends Activity {
         // tap the name: sort and filter this row
         t.setOnClickListener(v -> editRow(name));
         hd.addView(t);
+        if ("Recomendados para ti".equals(name)) {
+            ImageView ai = icon(R.drawable.ic_sparkle, "¿Qué veo hoy? (IA)", v -> startActivity(new Intent(this, TodayActivity.class)));
+            ai.setColorFilter(Ui.LIVE);
+            // easy to hit without making the row taller
+            LinearLayout.LayoutParams al = (LinearLayout.LayoutParams) ai.getLayoutParams();
+            al.topMargin = al.bottomMargin = -Ui.dp(this, 12);
+            hd.addView(ai);
+        }
         // keep it pressed to sort or filter this row
         hd.setOnLongClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); editRow(name); return true; });
         hd.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
