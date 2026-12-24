@@ -54,7 +54,7 @@ final class Pills extends HorizontalScrollView {
             ImageView ic = new ImageView(getContext());
             ic.setImageResource(icon(n[i]));
             b.addView(ic, new LinearLayout.LayoutParams(Ui.dp(getContext(), 19), Ui.dp(getContext(), 19)));
-            TextView t = Ui.bold(getContext(), n[i], 14);
+            TextView t = Ui.over(Ui.bold(getContext(), n[i], 14));
             t.setMaxLines(1);
             t.setPadding(Ui.dp(getContext(), 8), 0, 0, 0);
             b.addView(t);
