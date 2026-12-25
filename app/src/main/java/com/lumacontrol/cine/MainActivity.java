@@ -766,7 +766,7 @@ public class MainActivity extends Base {
         box.addView(cineWeb, new LinearLayout.LayoutParams(-1, dp(440)));
     }
 
-    static String money(long v) { return v <= 0 ? "" : "US$" + String.format(java.util.Locale.ROOT, "%,d", v).replace(',', '.'); }
+    static String money(long v) { return v <= 0 ? "" : "US$" + String.format(java.util.Locale.ROOT, "%,d", v).replace(',', L.en ? ',' : '.'); }
 
     void renderFacts(JSONObject d) {
         facts.removeAllViews();

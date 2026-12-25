@@ -137,8 +137,22 @@ public class HomeActivity extends Base {
 
     static boolean hidden(android.content.Context c, String id) { return ("," + Store.s(c, "home_hidden") + ",").contains("," + id + ","); }
 
+    private boolean asking;
+    /** Just after changing the language: the lists come again from TMDB and the home is built once more. */
+    private void relist() {
+        if (asking || !Store.s(this, "synced").equals("0") || Store.s(this, "session").isEmpty() || !App.online(this)) return;
+        asking = true;
+        new Thread(() -> {
+            boolean ok = false;
+            try { Tmdb.sync(this); ok = true; } catch (Exception ignored) { }
+            boolean done = ok;
+            runOnUiThread(() -> { asking = false; if (done && !isDestroyed()) build(); });
+        }).start();
+    }
+
     void build() {
         box.removeAllViews();
+        relist();
         new Thread(() -> { Ui.loadMine(this); runOnUiThread(() -> Ui.redecorate(box)); }).start();
         topBar();
         if (!App.online(this)) {
@@ -372,9 +386,9 @@ public class HomeActivity extends Base {
     /** Up to three picks for tonight from your lists, each with the ✨ button (AI tells you why). */
     void tonight() {
         List<JSONObject> picks = Pick.three(this);
-        if (!Store.s(this, "rowtypes_Para esta noche").isEmpty() || !Store.s(this, "rowgen_Para esta noche").isEmpty()) {
+        if (!Store.s(this, "rowtypes_" + "Para esta noche").isEmpty() || !Store.s(this, "rowgen_" + "Para esta noche").isEmpty()) {
             List<JSONObject> cand = applySort(this, "Para esta noche", Store.list(this));
-            if (Store.s(this, "rowsort_Para esta noche", "0").equals("0")) Collections.shuffle(cand, new Random(LocalDate.now().toEpochDay()));
+            if (Store.s(this, "rowsort_" + "Para esta noche", "0").equals("0")) Collections.shuffle(cand, new Random(LocalDate.now().toEpochDay()));
             picks = cand.subList(0, Math.min(3, cand.size()));
         }
         if (picks.isEmpty()) return;
@@ -436,13 +450,16 @@ public class HomeActivity extends Base {
     static final String[] ROW_SORTS = {"Como viene", "Mejor nota", "Más nuevas", "Más antiguas", "Aleatorio", "A–Z"};
     static final String[] TYPES = {"Películas", "Series", "Documentales", "Animación"};
 
+    /** The kinds are kept by their name, in the language of that day: both count. */
+    static boolean kept(String types, int kind) { return java.util.regex.Pattern.compile(new String[]{"Pel.culas|Movies", "Series|Shows", "Documentales|Documentaries", "Animaci.n|Animation"}[kind]).matcher(types).find(); }
+
     static boolean typeOk(JSONObject x, String types) {
         if (types.isEmpty()) return true;
         boolean doc = Pick.has(x, 99), ani = Pick.has(x, 16), tv = Pick.tv(x);
-        if (types.contains("Documentales") && doc) return true;
-        if (types.contains("Animación") && ani) return true;
-        if (types.contains("Series") && tv && !doc && !ani) return true;
-        return types.contains("Películas") && !tv && !doc && !ani;
+        if (kept(types, 2) && doc) return true;
+        if (kept(types, 3) && ani) return true;
+        if (kept(types, 1) && tv && !doc && !ani) return true;
+        return kept(types, 0) && !tv && !doc && !ani;
     }
 
     static List<JSONObject> applySort(android.content.Context c, String name, List<JSONObject> in) {
@@ -484,7 +501,7 @@ public class HomeActivity extends Base {
         String ct = Store.s(this, "rowtypes_" + name);
         List<android.widget.CheckBox> tb = new ArrayList<>();
         android.widget.GridLayout tg = twoCols(f);
-        for (String t : TYPES) tb.add(check(tg, t, ct.contains(t)));
+        for (int i = 0; i < TYPES.length; i++) tb.add(check(tg, TYPES[i], kept(ct, i)));
         f.addView(label("Géneros (vacío = todos)"));
         String cg = "," + Store.s(this, "rowgen_" + name) + ",";
         List<android.widget.CheckBox> gb = new ArrayList<>();

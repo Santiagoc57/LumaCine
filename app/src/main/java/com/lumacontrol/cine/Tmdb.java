@@ -192,11 +192,12 @@ final class Tmdb {
         if (id.equals("-")) return "";
         if (!id.isEmpty()) return id;
         JSONArray a = new JSONArray(Store.s(c, "lists_json", "[]"));
-        String what = movie ? "peliculas" : "series";
+        // your list may have either name, whatever the language of the app
+        String what = movie ? "(peliculas|movies)" : "(series|shows)", seen = ".*(" + what + " (vistas|watched)|watched " + what + ").*";
         for (int pass = 0; pass < 2 && id.isEmpty(); pass++) for (int i = 0; i < a.length(); i++) {
             JSONObject l = a.getJSONObject(i);
             String n = Pick.norm(l.optString("name")), own = Pick.norm(Store.s(c, "lname_" + l.optString("id")));
-            if (pass == 0 ? n.contains(what + " vistas") || own.contains(what + " vistas") : movie && n.equals(what)) { id = l.optString("id"); break; }
+            if (pass == 0 ? n.matches(seen) || own.matches(seen) : movie && n.matches(what)) { id = l.optString("id"); break; }
         }
         if (!id.isEmpty()) Store.put(c, pref, id);
         return id;
