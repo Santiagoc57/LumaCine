@@ -22,7 +22,10 @@ final class L {
     /** To choose from: what is kept, and its name. */
     static final String[][] NAMES = {{"", "Automático · Automatic"}, {"es", "Español"}, {"en", "English"}};
 
-    private static boolean spanish() { return Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage().equals("es"); }
+    private static Locale phone() { return Resources.getSystem().getConfiguration().getLocales().get(0); }
+
+    /** The phone speaks another language than the app. */
+    private static boolean other() { return !phone().getLanguage().equals(en ? "en" : "es"); }
 
     static String get(Context c) { return c.getSharedPreferences("lang", 0).getString("lang", ""); }
 
@@ -32,17 +35,17 @@ final class L {
     static void init(Context c) {
         String v = "";
         try { v = get(c); } catch (Exception ignored) { }
-        en = v.isEmpty() ? !spanish() : v.equals("en");
-        if (en == spanish()) Locale.setDefault(loc());
+        en = v.isEmpty() ? !phone().getLanguage().equals("es") : v.equals("en");
+        if (other()) Locale.setDefault(loc());
     }
 
-    static Locale loc() { return en ? Locale.US : new Locale("es", "CO"); }
+    static Locale loc() { return !other() ? phone() : en ? Locale.US : new Locale("es", "CO"); }
 
     /** The screens follow the app and not the phone: calendars, clocks, layouts. */
-    static void put(Configuration o) { if (en == spanish()) o.setLocale(loc()); }
+    static void put(Configuration o) { if (other()) o.setLocale(loc()); }
 
     static Context wrap(Context c) {
-        if (en != spanish()) return c;
+        if (!other()) return c;
         Configuration o = new Configuration(c.getResources().getConfiguration());
         put(o);
         return c.createConfigurationContext(o);
