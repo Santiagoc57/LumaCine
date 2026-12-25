@@ -170,13 +170,11 @@ public class WidgetSettingsActivity extends Base {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• Los pósters se inclinan hacia tu dedo, y una esfera gira mientras busco qué ver\n"
-            + "• Te aviso cuando salga una versión nueva, con el botón para bajarla\n"
-            + "• Bienvenida nueva, con tu entrada de cine para compartir. Mírala en Perfil › Cómo se usa\n"
-            + "• IA gratis con tu cuenta de Google, en Perfil › Claves, voz y país\n"
-            + "• Invita a alguien: le mandas la app y entra con su propia cuenta\n"
-            + "• Cine Colombia en 14 ciudades, y estrenos y plataformas de cada país\n"
-            + "• Cerrar sesión y borrar todo";
+    static final String NEWS = "• La app en español o en inglés, en Perfil › Idioma. También cambian títulos, pósters y sinopsis\n"
+            + "• Modo claro, en Perfil › Apariencia\n"
+            + "• Desliza la imagen de arriba para ver más escenas de cada título\n"
+            + "• Buscador: una X borra lo escrito y la búsqueda por foto va aparte\n"
+            + "• «¿Qué veo hoy?» con IA está en Recomendados para ti";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();
