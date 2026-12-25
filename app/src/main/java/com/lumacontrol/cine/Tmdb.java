@@ -17,7 +17,7 @@ final class Tmdb {
     static String s(JSONObject o, String k) { return o == null || o.isNull(k) ? "" : o.optString(k); }
 
     static String url(Context c, String path) {
-        return API + path + (path.contains("?") ? "&" : "?") + "api_key=" + Store.s(c, "tmdb") + "&language=es-ES";
+        return API + path + (path.contains("?") ? "&" : "?") + "api_key=" + Store.s(c, "tmdb") + "&language=" + (L.en ? "en-US" : "es-ES");
     }
 
     static JSONObject get(Context c, String path) throws Exception { return new JSONObject(Net.get(url(c, path))); }
@@ -593,7 +593,7 @@ final class Tmdb {
     /** Critics' and users' reviews: Spanish first, then English. */
     static JSONArray reviews(Context c, JSONObject it) {
         JSONArray out = new JSONArray();
-        for (String lang : new String[]{"es-ES", "en-US"}) {
+        for (String lang : L.en ? new String[]{"en-US"} : new String[]{"es-ES", "en-US"}) {
             try {
                 JSONObject r = new JSONObject(Net.get(API + "/" + it.optString("type") + "/" + it.optInt("id") + "/reviews?api_key=" + Store.s(c, "tmdb") + "&language=" + lang));
                 JSONArray a = r.optJSONArray("results");

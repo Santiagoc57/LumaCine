@@ -844,7 +844,7 @@ public class MainActivity extends Base {
     /** TMDB gives them in English, or as two letters for series. */
     static String countries(org.json.JSONArray a) {
         java.util.List<String> l = new java.util.ArrayList<>();
-        java.util.Locale es = new java.util.Locale("es", "CO");
+        java.util.Locale es = L.loc();
         for (int i = 0; a != null && i < a.length(); i++) {
             String n = a.optString(i), code = n.length() == 2 ? n : n.startsWith("United States") ? "US" : "";
             if (code.isEmpty()) for (String c : java.util.Locale.getISOCountries()) if (new java.util.Locale("", c).getDisplayCountry(java.util.Locale.ENGLISH).equalsIgnoreCase(n)) { code = c; break; }
@@ -901,7 +901,7 @@ public class MainActivity extends Base {
     static { FLAGS.put("CO", "🇨🇴 Colombia"); FLAGS.put("US", "🇺🇸 Estados Unidos"); FLAGS.put("ES", "🇪🇸 España"); FLAGS.put("MX", "🇲🇽 México"); }
 
     static String niceDate(String iso) {
-        try { java.time.LocalDate d = java.time.LocalDate.parse(iso); return d.getDayOfMonth() + " de " + d.getMonth().getDisplayName(java.time.format.TextStyle.FULL, new java.util.Locale("es")) + " de " + d.getYear(); }
+        try { java.time.LocalDate d = java.time.LocalDate.parse(iso); return L.day(d, false, true); }
         catch (Exception e) { return iso; }
     }
 
@@ -1205,7 +1205,7 @@ public class MainActivity extends Base {
         if (tts != null) { tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cine"); return; }
         tts = new TextToSpeech(this, st -> {
             if (st != TextToSpeech.SUCCESS) { stopVoice(); return; }
-            tts.setLanguage(new Locale("es", "US"));
+            tts.setLanguage(L.en ? Locale.US : new Locale("es", "US"));
             tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cine");
         });
     }

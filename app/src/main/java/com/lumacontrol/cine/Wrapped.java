@@ -468,7 +468,7 @@ abstract class Wrapped extends Base {
 
     static int peak(int[] v) { int k = 0; for (int i = 1; i < v.length; i++) if (v[i] > v[k]) k = i; return k; }
 
-    static final String[] MONTH = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"}, INITIAL = {"E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"};
+    static final String[] MONTH = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"}, INITIAL = L.en ? new String[]{"J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"} : new String[]{"E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"};
 
     /** In January people still want last year's. */
     static int year() { java.time.LocalDate d = java.time.LocalDate.now(); return d.getMonthValue() == 1 ? d.getYear() - 1 : d.getYear(); }

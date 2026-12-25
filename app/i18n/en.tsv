@@ -1,0 +1,1257 @@
+# Español<TAB>inglés. Cómo funciona: i18n.gradle
+ (solo en esta app hasta que conectes «Series en tus listas»)	 (only in this app until you connect “Shows in your lists”)
+ a las 	 at 
+ a TMDB	 to TMDB
+ a. m.	 a.m.
+ calificación	 rating
+ cayeron ese día.	 fell on that day.
+ coincidencias en la foto	 matches in the photo
+ de 	 of 
+ días a las 	 days at 
+ días de cine	 days of movies
+ días sin parar.	 days nonstop.
+ elegido	 selected
+ elegidos	 selected
+ en cine	 in movies
+ en TMDB	 on TMDB
+ en tus listas	 in your lists
+ en tus plataformas	 on your platforms
+ en tus plataformas; completé con otras	 on your platforms; I filled in with others
+ están	 are
+ Habla con voz femenina, español latino neutro sin acento regional, seria, sobria y elegante, con dicción clara, sin dramatizar ni exagerar. 	 Speak with a female voice, in neutral American English, serious, sober and elegant, with clear diction, without dramatizing or exaggerating. 
+ importadas, 	 imported, 
+ imágenes	 images
+ lista de vistas	 watched list
+ listas	 lists
+ listas · 	 done · 
+ minutos (una serie cuenta por capítulo). 	 minutes (a show counts per episode). 
+ más	 more
+ más\n	 more\n
+ no se pudieron pasar	 couldn't be moved
+ notas no llegaron a TMDB; quedaron como vistas	 ratings didn't reach TMDB; they were kept as watched
+ notas puestas.	 ratings given.
+ o 	 or 
+ película	 movie
+ películas	 movies
+ persona	 person
+ personas	 people
+ por capítulo	 per episode
+ por seguridad	 just in case
+ que cumplen	 that fit
+ que descartaste	 you discarded
+ quitar de 	 remove from 
+ quitar de Watchlist	 remove from Watchlist
+ resultados	 results
+ saque película o serie	 releases a movie or show
+ seleccionada	 selected
+ seleccionadas	 selected
+ serie	 show
+ series	 shows
+ sin encontrar · fila 	 not found · row 
+ sin encontrar.	 not found.
+ sobre el tema que te den: las más reconocidas y valoradas primero, hasta 	 about the topic given: the most recognized and acclaimed first, up to 
+ su película nueva	 their new movie
+ su serie nueva	 their new show
+ temporada	 season
+ temporadas	 seasons
+ TÍTULO	 TITLE
+ título	 title
+ título.	 title.
+ TÍTULOS	 TITLES
+ títulos	 titles
+ títulos en tu lista · 	 titles in your list · 
+ títulos por ver	 titles to watch
+ títulos)\n\n	 titles)\n\n
+ títulos.	 titles.
+ vistas	 watched
+ y 	 and 
+ y continuar	 and continue
+ | nota 	 | rating 
+ · ENTER = BÚSQUEDA CON IA	 · ENTER = AI SEARCH
+ · Serie	 · Show
+ · serie	 · show
+ · última: 	 · last: 
++ Añadir una película	+ Add a movie
++ Añadir una serie	+ Add a show
++ Buscar a alguien	+ Find someone
+, elegido	, selected
+, la vi	, seen it
+, me encantó	, loved it
+, mostrar otras	, show others
+, que ya calificaste alto	, which you rated high
+. Con eso te recomiendo desde hoy.	. With that I recommend from today.
+. El próximo: 	. The next one: 
+. Las series cambian solo en esta app hasta que conectes «Series en tus listas»	. Shows change only in this app until you connect “Shows in your lists”
+. No borré 	. I didn't delete 
+. Prueba con «Ver horarios».	. Try “See showtimes”.
+. Página 	. Page 
+1 lista	1 list
+1 resultado	1 result
+1. Enviar la app	1. Send the app
+1. Toca «Abrir la página» y copia tu «Clave de la API» (la corta).\n2. Pégala aquí.\n3. Toca «Conectar» y aprueba en TMDB.	1. Tap “Open the page” and copy your “API Key” (the short one).\n2. Paste it here.\n3. Tap “Connect” and approve on TMDB.
+1. Toca «Abrir la página» y entra con tu cuenta de Google.\n2. Toca «Create API key» y cópiala.\n3. Pégala aquí.\n\nEn el plan gratis, Google puede usar lo que la app le manda (títulos, notas y las fotos que busques) para mejorar sus productos.	1. Tap “Open the page” and sign in with your Google account.\n2. Tap “Create API key” and copy it.\n3. Paste it here.\n\nOn the free plan, Google may use what the app sends it (titles, ratings and the photos you search) to improve its products.
+1. Toca «Abrir la página» y entra con tu cuenta.\n2. Crea una clave y cópiala.\n3. Pégala aquí.	1. Tap “Open the page” and sign in with your account.\n2. Create a key and copy it.\n3. Paste it here.
+2. Enviar la invitación	2. Send the invitation
+6 o más	6 or more
+7 o más	7 or more
+8 o más	8 or more
+; todavía no hay fecha del próximo	; there's no date for the next one yet
+\n\nLista:\n	\n\nList:\n
+\n\nTítulos:\n	\n\nTitles:\n
+\nGénero: 	\nGenre: 
+\nLas que califiqué alto: 	\nThe ones I rated high: 
+\nMantén presionada para usarla de fondo	\nPress and hold to use it as background
+\nMejor si está en: 	\nBetter if it's on: 
+\nMis pendientes: 	\nMy watchlist: 
+\nNo encontré: 	\nNot found: 
+\nNo repitas: 	\nDon't repeat: 
+\nReparto: 	\nCast: 
+A la IA, solo si la conectas	To the AI, only if you connect it
+A las 9 y a las 12, la mejor de Cine Colombia 	At 9 and at 12, the best at Cine Colombia 
+A quien más viste: 	The one you watched most: 
+A quién le pregunta la app	Who the app asks
+Abriendo TMDB…	Opening TMDB…
+Abril	April
+Abrir en el navegador	Open in the browser
+Abrir en YouTube	Open on YouTube
+Abrir la página	Open the page
+Abrir la página ›	Open the page ›
+Accesos	Shortcuts
+Acción	Action
+Acción y aventura	Action & Adventure
+Actor o director	Actor or director
+Actores y directores	Actors and directors
+Actores y directores que sigo	Actors and directors I follow
+Actuación	Acting
+Actualizando…	Updating…
+Actualizar los títulos	Update the titles
+actualizar traer lista	refresh bring list
+Actuó	Acted
+Actuó en	Acted in
+Agosto	August
+Agrega títulos a tu Watchlist y vuelve.	Add titles to your Watchlist and come back.
+Agregada a 	Added to 
+Agregada a Visto	Added to Watched
+Agregada a Visto con 	Added to Watched with 
+Agregadas a tu Watchlist	Added to your Watchlist
+Agregadas a Visto	Added to Watched
+Agregar	Add
+Agregar película o serie	Add a movie or show
+Ahora sale en el inicio	Now it shows on home
+Al día: 	Up to date: 
+Al marcar «Ya la vi»	When you mark “Watched it”
+Aleatorio	Random
+Alemán	German
+Alfabético	Alphabetical
+algo bueno para hoy	something good for today
+Alma profunda	Deep soul
+Alma romántica	Romantic soul
+Ambos	Both
+Animación	Animation
+Apagada. Toca para elegir una carpeta	Off. Tap to choose a folder
+Apagar	Turn off
+Apagas la luz a propósito.	You turn off the light on purpose.
+Aparece en persona	Appears as self
+Apariencia	Appearance
+api ajustes	api settings
+api clave inteligencia artificial gemini	api key artificial intelligence gemini
+api ia inteligencia artificial gpt pro	api ai artificial intelligence gpt pro
+Aplicar	Apply
+Armando la lista…	Building the list…
+Arrastra ≡ para ordenar y apaga las que no uses	Drag ≡ to sort and turn off the ones you don't use
+Arrastrar para mover 	Drag to move 
+Atrás	Back
+audio coral marin leer sinopsis modelo	audio coral marin read synopsis model
+audio vacío	empty audio
+Automático	Automatic
+Aventura	Adventure
+Avisarme	Tell me
+Avisarme de sus estrenos	Tell me about new releases
+Avisarme de un estreno	Tell me about a release
+Avisarme de una serie	Tell me about a show
+Avisarme…	Tell me…
+Aviso de estrenos	Release alerts
+Aviso de nuevos episodios	New episode alerts
+Avisos quitados	Alerts removed
+Avisos y recordatorios	Alerts and reminders
+Avísame los miércoles a las 9 y a las 12 si hay una muy buena	Tell me on Wednesdays at 9 and at 12 if there's a really good one
+Ayuda	Help
+ayuda error problema soporte cambios	help error problem support changes
+Añadir	Add
+Añadir a Favoritos	Add to Favorites
+Añadir a la Watchlist	Add to the Watchlist
+Añadir a una lista	Add to a list
+Añadir a…	Add to…
+Año anterior	Previous year
+Año siguiente	Next year
+Años 	The 
+Aún estoy mirando en qué plataforma está cada una	I'm still checking which platform each one is on
+Aún no hay críticas en TMDB para este título.	No reviews on TMDB for this title yet.
+Aún no hay imágenes de este título.	No images of this title yet.
+Aún no hay nada visto ni calificado.	Nothing watched or rated yet.
+Aún no hay nada. Cada vez que marques «Ya la vi» queda aquí con la fecha, tu nota y tu emoji.	Nothing yet. Every time you tap “Watched it” it's kept here with the date, your rating and your emoji.
+Aún no lo tienes	You don't have it yet
+Aún no tiene fecha; te aviso cuando la tenga	No date yet; I'll tell you when there is one
+Aún no tienes listas	You have no lists yet
+Banda sonora	Soundtrack
+Barra de abajo	Bottom bar
+Basada en hechos reales	Based on true events
+Borrar lo escrito	Clear what I typed
+Borrar todo	Delete everything
+Borrar todo de este teléfono	Delete everything from this phone
+Botones: IA, tráiler, otra y buscar	Buttons: AI, trailer, another and search
+Brasil	Brazil
+Busca	Search
+Busca en tu lista: segunda guerra mundial…	Search your list: world war two…
+Busca películas, series o actores	Search movies, shows or actors
+Busca una película	Search for a movie
+Busca una película o serie	Search for a movie or show
+Busca una serie	Search for a show
+BUSCANDO CON IA…	SEARCHING WITH AI…
+Buscando estrenos y capítulos…	Looking for releases and episodes…
+Buscando las de tu país…	Looking for the ones in your country…
+Buscando listas…	Searching lists…
+Buscando títulos…	Looking for titles…
+Buscando…	Searching…
+Buscar	Search
+Buscar con una foto	Search with a photo
+Buscar en	Search in
+Buscar en tu perfil y ajustes	Search your profile and settings
+Buscar estrenos y capítulos ahora	Look for releases and episodes now
+Buscar versión nueva	Look for a new version
+Buscar «	Search “
+Buscar: segunda guerra mundial, Nolan…	Search: world war two, Nolan…
+Buscas historias que se queden contigo varios días.	You look for stories that stay with you for days.
+Bélica	War
+Bélica y política	War & Politics
+Búsqueda: 	Search: 
+Cada capítulo nuevo	Every new episode
+Cadena	Network
+CalendarActivity.java|dom	Sun
+CalendarActivity.java|jue	Thu
+CalendarActivity.java|lun	Mon
+CalendarActivity.java|mar	Tue
+CalendarActivity.java|vie	Fri
+Calendario	Calendar
+Califica	Rate
+calificacion puntaje	rating score
+Calificar	Rate
+Cambia tus gustos o mira tu entrada	Change your tastes or look at your ticket
+Cambiar a…	Change to…
+Cambiar de carpeta	Change folder
+Cambiar el nombre	Change the name
+Cambiar la clave o la invitación	Change the key or the invitation
+Cambiar lista	Change list
+Cambiar nota	Change rating
+Cambiar o quitar el aviso	Change or remove the alert
+Cambiarlo también en TMDB	Change it on TMDB too
+Cancelada	Canceled
+Cancelar	Cancel
+Cartelera	Now playing
+Cartelera y horarios	Now playing and showtimes
+Carteles	Posters
+Carteles grandes	Large posters
+Categorías	Categories
+Cerrando…	Signing out…
+Cerrar	Close
+Cerrar el aviso	Close the notice
+Cerrar sesión	Sign out
+Chino	Chinese
+Ciencia ficción	Science Fiction
+Ciencia ficción y fantasía	Sci-Fi & Fantasy
+Cine	Theaters
+cine colombia horarios funciones boletas	cinema theater colombia showtimes tickets now playing
+Cinéfilo	Film buff
+Cinéfilo total	Total film buff
+Claro	Light
+Clave API de TMDB (v3)	TMDB API key (v3)
+Clave de Google Gemini	Google Gemini key
+Clave de OMDb	OMDb key
+Clave de OpenAI	OpenAI key
+Clave de RapidAPI	RapidAPI key
+Claves de las notas	Rating keys
+Claves, voz y país	Keys, voice and country
+Clásico	Classic
+Columna 	Column 
+Columnas del widget 3×3	Columns of the 3×3 widget
+Comedia	Comedy
+como 	as 
+Como 	As 
+Como el teléfono	Same as the phone
+Como viene	As it comes
+Compartir	Share
+compartir apk amigo familia	share apk friend family
+Compartir como imagen	Share as image
+Compartir en 	Share on 
+Compartir lista	Share list
+Comprobando…	Checking…
+Comprobar	Check
+Con	With
+Con adrenalina	With adrenaline
+Con detalles	With details
+Con lo que ya tengo en mis listas	With what's already in my lists
+Con tus notas de 	With your ratings from 
+Con tus notas de siempre	With your all-time ratings
+Con títulos nuevos para mí	With titles new to me
+Con una IA le cuentas qué quieres ver y te lo busca. Puedes dejarlo para después.	With an AI you say what you want to watch and it finds it. You can leave it for later.
+Con una nota sé qué recomendarte. Queda también en tu cuenta de TMDB.	With a rating I know what to recommend. It's also kept in your TMDB account.
+Conectada	Connected
+Conectada como 	Connected as 
+Conectadas. Mandé 	Connected. I sent 
+Conectadas: también quedan en TMDB	Connected: they're saved on TMDB too
+Conectando…	Connecting…
+Conectar	Connect
+conectar sesion usuario	connect session user account
+conectar token v4	connect token v4
+Conocido por	Known for
+Conservar	Keep
+Contar un problema	Report a problem
+Continuar	Continue
+Convierte el nombre de una lista de películas en una descripción visual corta (en inglés) para generar su portada. 	Turn the name of a movie list into a short visual description (in English) to generate its cover. 
+Copia automática	Automatic backup
+Copia automática cada semana	Automatic backup every week
+Copia de seguridad	Backup
+copia de seguridad backup exportar guardar restaurar	backup copy export save restore
+Copia de seguridad e importar	Backup and import
+Copia el mensaje completo que te llegó y toca el botón verde de abajo.	Copy the whole message you received and tap the green button below.
+Copia guardada	Copy saved
+Copia guardada. Haré una cada semana	Copy saved. I'll make one every week
+Copia restaurada	Copy restored
+Copiados a «	Copied to “
+Copiando 	Copying 
+Copiar a…	Copy to…
+Corazón animado	Animated heart
+Coreana	Korean
+Coreano	Korean
+corta larga minutos	short long minutes
+Cortas	Short
+Cosas nuevas	New things
+Creación	Creation
+Creada por 	Created by 
+Creando la portada… tarda cerca de un minuto	Creating the cover… it takes about a minute
+Creando…	Creating…
+Crear	Create
+Crear cuenta en TMDB ›	Create a TMDB account ›
+Crear mi cuenta gratis ›	Create my free account ›
+Crear una lista	Create a list
+Crimen	Crime
+Créala gratis, confirma el correo que te llega y vuelve aquí.	Create it for free, confirm the email you get and come back here.
+Créditos	Credits
+Cuadrado	Square
+cuadricula tres temas	grid three topics
+Cuadrícula	Grid
+Cuadrícula 3×3	3×3 grid
+Cuadrícula 3×3 de tus listas, con chips para filtrar.	3×3 grid of your lists, with chips to filter.
+Cualquier duración	Any length
+Cualquiera	Any
+Cuenta conectada	Account connected
+Cuenta de TMDB	TMDB account
+Cuenta y datos	Account and data
+Cuéntalo con tus palabras o elige tiempo y ánimo	Say it in your own words or pick time and mood
+Cuéntame qué quieres ver. Ej: un robo muy bien planeado con giros al final	Tell me what you want to watch. E.g. a well-planned heist with twists at the end
+Cómo calificas	How you rate
+Cómo se usa	How to use it
+Cómo te dejaron	How they left you
+Dale cerebro	Give it a brain
+Dame otras	Give me others
+Danés	Danish
+Datos	Details
+De 	By 
+De esta lista de pendientes escoge 3 para ver hoy: buenas y distintas entre sí. Para cada una da una razón corta (máximo 18 palabras), concreta, en español latino neutro y sin spoilers. 	From this watchlist pick 3 to watch today: good and different from each other. For each one give a short reason (18 words at most), specific, in neutral English and without spoilers. 
+De qué década son	Decades you watch
+De qué listas, duración y nota mínima	Which lists, length and minimum rating
+Deja hundido un póster	Hold a poster
+Descargar	Download
+Descripción (opcional)	Description (optional)
+Desde	Since
+Desde Letterboxd o IMDb	From Letterboxd or IMDb
+Desde Letterboxd o IMDb, en Perfil › Tus datos.	From Letterboxd or IMDb, in Profile › Your data.
+Deshacer	Undo
+Después	Later
+Detective de sofá	Couch detective
+Di cuánto tiempo tienes y qué quieres sentir, y te doy tres.	Say how much time you have and what you want to feel, and I give you three.
+Diario	Diary
+Diario, claves y opciones	Diary, keys and options
+Diciembre	December
+Dirección	Directing
+Dirección/creación: 	Directed/created by: 
+Directores que le gustan: 	Directors they like: 
+Dirigida por 	Directed by 
+Dirigió	Directed
+Diseño de las filas	Row design
+diseño grandes pequeños tarjetas	design large small cards
+Documental	Documentary
+Documentales	Documentaries
+Domingo	Sunday
+Duración	Length
+Duración máxima entre semana	Maximum length on weekdays
+Dónde ver	Where to watch
+Editar la lista	Edit the list
+Editar lista	Edit list
+Ej: Nolan, Song Kang-ho…	E.g. Nolan, Song Kang-ho…
+Ej: un teatro antiguo con luz dorada y niebla	E.g. an old theater with golden light and fog
+el 	on 
+El dictado no está disponible	Dictation isn't available
+El día del estreno	Release day
+El finde · 	Weekend · 
+Elegir días…	Choose days…
+Elegir mi cine	Pick my cinema
+Elegir mi cine ›	Pick my cinema ›
+Elegir qué listas salen en el inicio ›	Choose which lists show on home ›
+Elige 	Choose 
+Elige al menos 	Choose at least 
+Elige al menos dos listas	Choose at least two lists
+Elige las que tienes	Pick the ones you have
+Elige tu Cine Colombia	Pick your Cine Colombia
+Elige tu Cine Colombia y aquí verás lo que hay, con sus notas.	Pick your Cine Colombia and you'll see what's on here, with ratings.
+Elige tu Cine Colombia y te aviso si hay una muy buena	Pick your Cine Colombia and I'll tell you if there's a really good one
+Elige tus plataformas	Choose your platforms
+Eliminar	Delete
+Eliminar 	Delete 
+eliminar datos cero reiniciar	delete data zero reset
+Eliminar lista	Delete list
+Eliminar valoración	Delete rating
+Empezar	Start
+Empezar de cero	Start from scratch
+Empieza directo con la recomendación, sin saludar, y no termines con preguntas ni ofreciendo más ayuda.	Start directly with the recommendation, without greeting, and don't end with questions or offers of more help.
+En 	On 
+En 4 o 5 frases: presenta solo la premisa inicial y por qué vale la pena (el director, una actuación, el tono, cómo se siente verla), y cierra con una invitación breve y natural a verla. 	In 4 or 5 sentences: present only the initial premise and why it's worth it (the director, a performance, the tone, how it feels to watch), and close with a short, natural invitation to watch it. 
+en cine y series	in movies and shows
+En cines	In theaters
+En Colombia	In Colombia
+En el mundo	Worldwide
+En emisión	On air
+En Favoritos	In Favorites
+En pausa: gastó las consultas gratis. Sigue sola mañana	Paused: it used up the free requests. It resumes tomorrow
+En producción	In production
+En TMDB no se pudo: 	Couldn't do it on TMDB: 
+En todo lo que has visto	In everything you've watched
+En tu 	In your 
+En tu cuenta de TMDB	In your TMDB account
+En tu Watchlist	In your Watchlist
+En tus listas	In your lists
+Enero	January
+Entrar a mi cine	Enter my cinema
+Entrar con TMDB	Sign in with TMDB
+Entraste como 	Signed in as 
+Entre semana	Weekdays
+Entre semana: series o películas de menos de 2 horas, de tus listas, con buena nota y que no te haya mostrado hace poco.	Weekdays: shows or movies under 2 hours from your lists, with good ratings, that I haven't shown you lately.
+Enviar	Send
+Enviar invitación	Send invitation
+Enviar la invitación	Send the invitation
+Enviar Luma Cine	Send Luma Cine
+Episodios	Episodes
+Equipo	Crew
+Eres un experto en cine. Arma una lista de 	You are a film expert. Build a list of 
+Eres un experto en cine. Recomienda 10 títulos (películas o series) para ver hoy que encajen con lo que pide el usuario, distintos entre sí. 	You are a film expert. Recommend 10 titles (movies or shows) to watch today that fit what the user asks for, different from each other. 
+Eres una narradora de cine que invita a ver esta película o serie. Español latino neutro, sin modismos de ningún país, en tono serio, sobrio y cercano, para leer en voz alta. 	You are a film narrator who invites people to watch this movie or show. Neutral American English, in a serious, sober and warm tone, to be read aloud. 
+es-CO	en-US
+Escenas	Scenes
+Escoge el archivo .csv de Letterboxd o IMDb. Todo se guarda en tu cuenta de TMDB.	Pick the .csv file from Letterboxd or IMDb. Everything is saved in your TMDB account.
+Escoge el idioma	Choose the language
+Escogiendo las tres mejores…	Choosing the best three…
+Escribe un tema (Segunda Guerra Mundial, viajes en el tiempo) o una persona (Leonardo DiCaprio): la IA busca todo lo que encaje.	Write a topic (World War II, time travel) or a person (Leonardo DiCaprio): the AI finds everything that fits.
+ESCRIBE Y MIRA EL WIDGET · ENTER = BÚSQUEDA CON IA	TYPE AND WATCH THE WIDGET · ENTER = AI SEARCH
+Escuchar 	Listen to 
+Escucharla completa ›	Listen to all of it ›
+Ese no es el token: es el largo, empieza por eyJ	That's not the token: it's the long one, starting with eyJ
+España	Spain
+Español	Spanish
+Español latino neutro sin acento regional, tono serio, sobrio y elegante, dicción clara.	Neutral American English, serious, sober and elegant tone, clear diction.
+Especiales	Specials
+Esta no	Not this one
+Esta no: 	Not this one: 
+Esta noche	Tonight
+Esta noche · 	Tonight · 
+Estado	Status
+Estados Unidos	United States
+Estadísticas	Statistics
+Este año viste	This year you watched
+Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.	This product uses the TMDB API but is not endorsed or certified by TMDB. Where to watch each title: data from JustWatch.
+Estilo de las tarjetas	Card style
+Estilo de las tarjetas: 	Card style: 
+Estrellas, de media en media	Stars, in half steps
+Estrenada	Released
+Estreno	Release
+Estreno en 	Out on 
+Estreno: 	Release: 
+Estrenos	Releases
+estrenos capitulos episodios fechas proximos	releases episodes chapters dates upcoming
+Estrenos en plataformas	New on streaming
+Estrenos y capítulos que vienen	Upcoming releases and episodes
+Estudios	Studios
+Etiqueta de arriba	Top label
+Explorar	Explore
+Falta conectar una IA en Perfil → Claves, voz y país	Connect an AI in Profile → Keys, voice and country
+Falta la clave de OpenAI en Ajustes	The OpenAI key is missing in Settings
+Falta pegar la clave de la API	The API key is missing
+Familia	Family
+Fantasía	Fantasy
+favoritas corazon me encantan	favorite heart love
+Favoritos	Favorites
+Febrero	February
+Fecha de estreno	Release date
+Fijada en el widget principal	Pinned to the main widget
+Fijar en el widget	Pin to the widget
+filas orden ocultar	rows order hide home
+Filtrando…	Filtering…
+Filtrar	Filter
+Filtrar por actor o director	Filter by actor or director
+Filtras la lista de películas y series del usuario. Devuelve solo JSON {\"ids\":[...]} con los ids (formato tipo:número, 	You filter the user's list of movies and shows. Return only JSON {\"ids\":[...]} with the ids (format type:number, 
+Fin de semana	Weekend
+Fin de semana: películas largas, de tus listas, con buena nota y que no te haya mostrado hace poco.	Weekend: long movies from your lists, with good ratings, that I haven't shown you lately.
+Fondo cambiado	Background changed
+Fotografía	Cinematography
+Francés	French
+frente a la pantalla	in front of the screen
+Frente a la pantalla	In front of the screen
+fuentes elegir marcar	sources choose mark
+Funcionando	Working
+Funcionando, de reserva	Working, as a backup
+FUNCIÓN PRIVADA	PRIVATE SCREENING
+Generar	Generate
+Generar automáticamente	Generate automatically
+Generar con un prompt	Generate with a prompt
+Google no acepta la clave. Revísala en Perfil → Claves, voz y país	Google doesn't accept the key. Check it in Profile → Keys, voice and country
+graficas horas promedio total generos	charts hours average total genres stats
+Grandes	Large
+Gratis	Free
+Guarda lo que quieres ver y califica lo que viste	Save what you want to watch and rate what you've seen
+Guarda tu diario, emojis y opciones. Las claves no van en la copia.	Saves your diary, emojis and options. Keys aren't in the copy.
+Guardada en vistas. Toca para calificarla	Saved as watched. Tap to rate it
+Guardada en Visto, pero falló:	Saved in Watched, but it failed:
+Guardada en Visto, pero falló: 	Saved in Watched, but it failed: 
+Guardada, pero falló: 	Saved, but it failed: 
+Guardado: primero verás lo que está en 	Saved: you'll see first what's on 
+Guardando…	Saving…
+Guardar	Save
+Guardar 	Save 
+Guardar una copia ahora	Save a copy now
+Guion	Writing
+Género	Genre
+Géneros	Genres
+Géneros (vacío = todos)	Genres (empty = all)
+Géneros que califica mejor: 	Genres they rate best: 
+Géneros: 	Genres: 
+Habitante del futuro	Citizen of the future
+Hace lo mismo y además da voces más naturales a la narración y crea portadas para tus listas. Se paga por uso en tu cuenta de OpenAI. Si pones las dos, se usa esta.	Does the same, plus more natural voices for the narration and covers for your lists. It's paid by use in your OpenAI account. If you set both, this one is used.
+Hace que las series que guardas aquí también queden en TMDB, y trae la fecha de tus notas para tu año en cine.\n\n1. Toca «Abrir la página» y copia el «Token de acceso de lectura a la API» (el largo, empieza por eyJ).\n2. Pégalo aquí.\n3. Toca «Conectar» y aprueba en TMDB.	Makes the shows you save here appear on TMDB too, and brings the date of your ratings for your year in movies.\n\n1. Tap “Open the page” and copy the “API Read Access Token” (the long one, it starts with eyJ).\n2. Paste it here.\n3. Tap “Connect” and approve on TMDB.
+Hace «¿Qué veo hoy?», buscar con foto, listas inteligentes y traducir reseñas, sin tarjeta. Entra con tu cuenta de Google, toca «Create API key» y pégala aquí.\n\nEn el plan gratis, Google puede usar lo que la app le manda (títulos, notas y las fotos que busques) para mejorar sus productos.	Runs “What do I watch?”, photo search, smart lists and review translation, with no card. Sign in with your Google account, tap “Create API key” and paste it here.\n\nOn the free plan, Google may use what the app sends it (titles, ratings and the photos you search) to improve its products.
+Hay películas que se ven, y otras que se quedan contigo. ¿Cuál vemos esta noche?	Some movies you watch, and others stay with you. Which one do we watch tonight?
+Historia	History
+historial vistas cuando vi	history watched when did i see diary
+Hola, esto es	Hi, this is
+Hora	Time
+Hora de los avisos	Alert time
+Horarios	Showtimes
+Hoy	Today
+hoy	today
+Hoy a las 	Today at 
+Hoy en 	Today at 
+Hoy querías ver esta película	Today you wanted to watch this movie
+Hoy querías ver esta serie	Today you wanted to watch this show
+Hoy sale	Out today
+Hoy sale T	Out today: S
+Hoy se estrena en 	Out today on 
+Hoy, en una hora	Today, in an hour
+IA gratis	Free AI
+IA gratis de Google	Free AI from Google
+IA gratis · Google	Free AI · Google
+IA para elegir qué ver	AI to choose what to watch
+IA pro	Pro AI
+IA pro · OpenAI	Pro AI · OpenAI
+Idioma original	Original language
+Imagen 	Image 
+Importando… 	Importing… 
+Importar a la watchlist	Import to the watchlist
+Importar calificaciones (y vistas)	Import ratings (and watched)
+Importar historial	Import history
+IMÁGENES	IMAGES
+Incluir series entre semana	Include shows on weekdays
+Incluye solo las que reconozcas con seguridad; si la imagen es de un solo título, devuelve uno solo. 	Include only the ones you recognize for sure; if the image is about a single title, return just one. 
+Infantil	Kids
+INFORMACIÓN	DETAILS
+Inglés	English
+Inicio	Home
+Intensas	Intense
+Interpreta abreviaturas (WWII = Segunda Guerra Mundial, MCU = Marvel, etc.). Responde solo la descripción, una frase.	Interpret abbreviations (WWII = World War II, MCU = Marvel, etc.). Reply only with the description, one sentence.
+Invitar a alguien	Invite someone
+Italiano	Italian
+Japonés	Japanese
+Jueves	Thursday
+Julio	July
+Junio	June
+La bienvenida	The welcome
+La clave sirve, pero ya gastó las consultas de hoy	The key works, but it already used today's requests
+La del teléfono	The phone's own
+La IA de Google no respondió. Prueba en un rato	Google's AI didn't answer. Try in a while
+La IA gratis llegó a su límite por ahora. Prueba más tarde	The free AI reached its limit for now. Try later
+la IA no quiso responder eso	the AI wouldn't answer that
+La lista aún está cargando	The list is still loading
+la página de Cine Colombia no trajo películas	the Cine Colombia page brought no movies
+La vida ya es bastante seria.	Life is serious enough already.
+Las claves se guardan solo en este teléfono.	Keys are stored only on this phone.
+Las claves se guardan solo en este teléfono.\nEste producto usa la API de TMDB pero no está avalado ni certificado por TMDB.	Keys are stored only on this phone.\nThis product uses the TMDB API but is not endorsed or certified by TMDB.
+Las notas, si pones esas claves. FilmAffinity llega por RapidAPI.	Ratings, if you add those keys. FilmAffinity comes through RapidAPI.
+Las otras voces vienen con la IA pro de OpenAI	The other voices come with OpenAI's pro AI
+las portadas con IA necesitan la clave de OpenAI	AI covers need the OpenAI key
+Las que calificaste	The ones you rated
+Le das una oportunidad a todo, y casi siempre aciertas.	You give everything a chance, and you're almost always right.
+Le encantaron: 	They loved: 
+Le gusta	Likes
+Le pusiste ★ 	You gave it ★ 
+Letterboxd: Ajustes → Datos → Exportar. Sale un .zip: descomprímelo y usa ratings.csv, watched.csv o watchlist.csv.\n\nIMDb: abre tus calificaciones o tu Watchlist → ⋯ → Exportar.	Letterboxd: Settings → Data → Export. You get a .zip: unzip it and use ratings.csv, watched.csv or watchlist.csv.\n\nIMDb: open your ratings or your Watchlist → ⋯ → Export.
+Leyendo…	Reading…
+Limpiar	Clear
+Limpiar todo	Clear all
+Lista	List
+lista de vistas peliculas guardar	watched list movies save
+Lista eliminada	List deleted
+Lista para usarse	Ready to use
+Listas	Lists
+Listas en el inicio	Lists on home
+Listas para recomendarme	Lists to recommend from
+Listas para recomendarte	Lists to recommend from
+Listas populares	Popular lists
+Listas unidas en «	Lists merged into “
+Listo	Done
+Listo, pueden volver a salir	Done, they can show up again
+Listo: 	Done: 
+Lleva tu clave de TMDB, para que esa persona no tenga que sacar la suya. Entra con su propia cuenta: no ve la tuya, tus listas ni tus notas.\n\nMándala solo a alguien de confianza.	It carries your TMDB key, so that person doesn't have to get one. They sign in with their own account: they can't see yours, your lists or your ratings.\n\nOnly send it to someone you trust.
+Lo básico	The basics
+Lo guardas, lo calificas, lo marcas como visto o pides que te avise. Toca otros y lo haces con varios a la vez.	You save it, rate it, mark it as watched or ask for an alert. Tap others and do it with several at once.
+Lo mejor	The best
+Lo mejor del año	Best of the year
+Lo más visto del mes\n/discover/movie?sort_by=popularity.desc&primary_release_date.gte=	Most watched this month\n/discover/movie?sort_by=popularity.desc&primary_release_date.gte=
+Lo que le pides, títulos de tus listas y las fotos que busques. En el plan gratis, Google puede usarlo para mejorar sus productos.	What you ask it, titles from your lists and the photos you search. On the free plan, Google may use it to improve its products.
+Lo que ya pagas sale primero. Están en Perfil › Mis plataformas.	What you already pay for comes first. They're in Profile › My platforms.
+Lo que ya tengo	What I already have
+Lo tuyo: 	Your thing: 
+Los que menos le gustan: 	The ones they like least: 
+Los que pides al mantener presionado un póster	The ones you ask for by holding a poster
+Luma Cine: un problema	Luma Cine: a problem
+Lunes	Monday
+Marcar como visto	Mark as watched
+Martes	Tuesday
+Marzo	March
+Mayo	May
+Mañana	Tomorrow
+Me pediste recordártela hoy	You asked me to remind you today
+Mejor las largas, de 2 h o más	Prefer long ones, 2 h or more
+Mejor nota	Best rated
+Mente curiosa	Curious mind
+menu iconos navegacion	menu icons navigation
+Mes a mes	Month by month
+Mezcla los que estén en su lista de pendientes, si encajan, con otros nuevos que probablemente le gusten según lo que calificó alto. 	Mix the ones in their watchlist, if they fit, with new ones they'll probably like based on what they rated high. 
+Mi 	My 
+Mi actividad	My activity
+Mi top	My top
+Mi Watchlist	My Watchlist
+Miniaturas	Thumbnails
+Mirando dónde están…	Checking where they are…
+Mirando tu Watchlist…	Looking at your Watchlist…
+Mis géneros	My genres
+Mis listas	My lists
+Mis plataformas	My platforms
+Misterio	Mystery
+mié	Wed
+Miércoles	Wednesday
+Miércoles de cine	Movie Wednesday
+modo claro oscuro tema blanco negro dia noche color fondo	light dark mode theme white black day night color background
+Montaje	Editing
+Mostrar	Display
+Mostrar 	Show 
+Mostrar (vacío = todo)	Show (empty = all)
+Mostrar en el inicio	Show on home
+Mostrar: 	Display: 
+Mover 	Move 
+Mover a otra lista	Move to another list
+Mover a…	Move to…
+Mover hacia arriba	Move up
+Mover o copiar títulos	Move or copy titles
+mover quitar filas	move remove rows
+Mover u ocultar secciones	Move or hide sections
+Movida a 	Moved to 
+Movidos a «	Moved to “
+Moviendo 	Moving 
+Muévela para verla brillar y tira del talón para entrar	Move it to see it shine and pull the stub to enter
+Mándale la app y entra con su cuenta	Send them the app and they use their own account
+Más	More
+MÁS	MORE
+Más antiguas	Oldest
+Más conocidas	Best known
+Más cortas	Shortest
+Más de 	More from 
+Más nuevas	Newest
+Más opciones	More options
+México	Mexico
+Míralo y compártelo	Watch it and share it
+Música	Music
+Nada de tu Watchlist cumple todo eso. Prueba con más tiempo u otra plataforma.	Nothing in your Watchlist meets all that. Try more time or another platform.
+Nada en los próximos 90 días. Agrega series a tus listas o usa «Avisarme el día del estreno» en el menú +.	Nothing in the next 90 days. Add shows to your lists or use “Tell me on release day” in the + menu.
+Nada marcado como visto en 	Nothing marked as watched in 
+Nada pendiente por ahora	Nothing pending for now
+Nada que cumpla	Nothing that fits
+Narrator.java|es-419-serio	en-US-serious
+Narrator.java|muestra_	sample_
+Narrator.java|serie	show
+Naves, robots y paradojas: mientras más raro, mejor.	Ships, robots and paradoxes: the stranger, the better.
+Nervios de acero	Nerves of steel
+Ninguna elegida	None chosen
+Ninguna está	None is
+Ninguna, continuar	None, continue
+Ninguna: solo marcarla	None: just mark it
+Ninguno	None
+NINGUNO de su lista de pendientes: cosas nuevas que probablemente le gusten según lo que calificó alto. 	NONE from their watchlist: new things they'll probably like based on what they rated high. 
+No aceptan esta clave. Revísala	This key isn't accepted. Check it
+No aprobaste el acceso en TMDB	You didn't approve access on TMDB
+No elegiste ningún título	You didn't choose any title
+No encontré a esa persona	I didn't find that person
+No encontré nada así. Prueba con otras palabras o con más tiempo.	I found nothing like that. Try other words or more time.
+No encontré nada con ese nombre	I found nothing with that name
+No encontré nada con ese nombre.	I found nothing with that name.
+No encontré un navegador	I didn't find a browser
+no es una copia de Luma Cine	it's not a Luma Cine backup
+No está incluida en plataformas	Not included on platforms
+No hay listas con ese nombre	There are no lists with that name
+No hay un navegador para abrirla	There's no browser to open it
+No hay una opción con ese nombre	There's no option with that name
+No la he visto	I haven't seen it
+No la reconocí. Escribe el título.	I didn't recognize it. Type the title.
+no metas los que apenas se relacionan. Los más importantes primero. Responde solo JSON {\"ids\":[...]} con los ids tal como aparecen (tipo:número).	leave out those barely related. The most important first. Reply only with JSON {\"ids\":[...]} with the ids exactly as they appear (type:number).
+No pude guardar en esa carpeta	I couldn't save in that folder
+No pude leer el archivo: 	I couldn't read the file: 
+No pude mirar. Revisa tu conexión	I couldn't check. Look at your connection
+No pude traer títulos. Revisa tu internet o salta este paso.	I couldn't get titles. Check your internet or skip this step.
+No pude traerlas. Las eliges después en Perfil.	I couldn't get them. You can choose them later in Profile.
+No se pudieron cargar los episodios.	Couldn't load the episodes.
+No se pudieron pasar 	Couldn't move 
+No se pudieron traer las listas	Couldn't get the lists
+No se pudieron traer tus listas: 	Couldn't get your lists: 
+No se pudo abrir TMDB. Revisa tu internet	Couldn't open TMDB. Check your internet
+No se pudo actualizar: 	Couldn't update: 
+No se pudo cargar. Revisa tu internet.	Couldn't load. Check your internet.
+No se pudo cargar: 	Couldn't load: 
+No se pudo comprobar. Revisa tu internet	Couldn't check. Look at your internet
+No se pudo conectar. Inténtalo otra vez	Couldn't connect. Try again
+No se pudo conectar. ¿La aprobaste en TMDB?	Couldn't connect. Did you approve it on TMDB?
+No se pudo crear la imagen	Couldn't create the image
+No se pudo crear la portada: 	Couldn't create the cover: 
+No se pudo crear: 	Couldn't create: 
+No se pudo eliminar: 	Couldn't delete: 
+No se pudo guardar el audio	Couldn't save the audio
+No se pudo guardar: 	Couldn't save: 
+No se pudo leer la foto: 	Couldn't read the photo: 
+No se pudo leer las plataformas. Revisa tu internet	Couldn't read the platforms. Check your internet
+No se pudo preparar la app	Couldn't get the app ready
+No se pudo reproducir	Couldn't play it
+No se pudo sincronizar: 	Couldn't sync: 
+No se pudo traer la muestra	Couldn't get the sample
+No se pudo: 	Couldn't do it: 
+No tengo invitación	I don't have an invitation
+No tienes nada de ese género en tu Watchlist.	You have nothing of that genre in your Watchlist.
+Nombre (ej: Navidad, Harry Potter)	Name (e.g. Christmas, Harry Potter)
+Nombre cambiado también en TMDB	Name changed on TMDB too
+Nombre de la lista	List name
+Normales	Normal
+Noruego	Norwegian
+nota 	rating 
+Nota de FilmAffinity	FilmAffinity rating
+Nota eliminada; sigue en Visto	Rating deleted; still in Watched
+Nota mínima	Minimum rating
+Notas de IMDb	IMDb ratings
+Notas de IMDb y Rotten	IMDb and Rotten ratings
+Notas de IMDb, Rotten y demás	IMDb, Rotten and other ratings
+Notas, inteligencia artificial y narración	Ratings, artificial intelligence and narration
+Notas: IMDb 	Ratings: IMDb 
+Noticias	News
+notificaciones alertas	notifications alerts
+notificaciones cambiar	notifications change hour
+notificaciones cine colombia	notifications cinema colombia
+notificaciones peliculas	notifications movies
+notificaciones seguir personas	notifications follow people
+notificaciones series capitulos	notifications shows episodes
+Novedades de esta versión	What's new in this version
+Novedades y acerca de	What's new and about
+Novedades · 	What's new · 
+Novela	Novel
+Noviembre	November
+Nueva lista	New list
+Nuevos episodios	New episodes
+Número de votos	Number of votes
+Octubre	October
+OMDb y FilmAffinity	OMDb and FilmAffinity
+Omitir	Skip
+Ordenar mis listas	Sort my lists
+Ordenar o eliminar listas	Sort or delete lists
+Ordenar por	Sort by
+Ordenar u ocultar secciones del inicio	Sort or hide home sections
+Organizar	Organize
+Organizar mis listas	Organize my lists
+Oscuro	Dark
+Otra	Another
+Otra fecha…	Another date…
+Otro trabajo	Other work
+Otros	Others
+Panamá	Panama
+Panorámicos	Wide
+pantalla inicio telefono cuadricula 3x3	home screen phone grid 3x3
+Para cada uno da una razón corta (máximo 18 palabras), concreta, en español latino neutro y sin spoilers. 	For each one give a short reason (18 words at most), specific, in neutral English and without spoilers. 
+Para eso uso la IA. Conecta una IA (hay una gratis) en Perfil → Claves, voz y país.	For that I use AI. Connect one (there's a free one) in Profile → Keys, voice and country.
+Para esta noche	For tonight
+Para llorar	To cry
+Para oírla falta la clave de OpenAI	To hear it you need the OpenAI key
+Para reír	To laugh
+Para sacarle más	To get more out of it
+Para ver en pareja	To watch as a couple
+Para ver su cartelera aquí	To see what's on here
+Para ver también tus años anteriores, conecta «Series en tus listas» ›	To see your past years too, connect “Shows in your lists” ›
+Paso 	Step 
+País	Country
+País de las plataformas	Country for platforms
+Pegar aquí	Paste here
+Pegar invitación	Paste invitation
+Pegar la clave aquí	Paste the key here
+Pelis	Movies
+Película	Movie
+película	movie
+Película de TV	TV Movie
+Película o serie nueva de quienes sigues	New movie or show from the people you follow
+Película, serie o persona…	Movie, show or person…
+películas	movies
+Películas	Movies
+Películas de hasta 1 h 30	Movies up to 1 h 30
+Películas de hasta 2 h	Movies up to 2 h
+Películas de hasta 2 h 20	Movies up to 2 h 20
+Películas de tus listas que llegan a cines o plataformas	Movies in your lists that reach theaters or platforms
+películas y series	movies and shows
+Pendientes por ver	To watch
+pendientes por ver lista despues faltan seguimiento	to watch later missing list tracking
+Pensando…	Thinking…
+Pequeños	Small
+Perfil	Profile
+Perfil › 	Profile › 
+Permitir	Allow
+Persona	Person
+Personalizar	Customize
+Personalizar el inicio	Customize home
+Personas	People
+Perú	Peru
+Pills.java|Historia	Story
+Plataforma	Platform
+Plataformas	Platforms
+playlist crear ordenar eliminar borrar renombrar	playlist create sort delete remove rename
+Polaco	Polish
+Pon el widget	Add the widget
+Poner el widget	Add the widget
+Poner en la pantalla de inicio	Add to the home screen
+Populares esta semana	Popular this week
+Popularidad	Popularity
+Por año	By year
+Por título, persona, tema o con una foto de un póster.	By title, person, topic or with a photo of a poster.
+Porque te gustó 	Because you liked 
+Portada	Cover
+Portugués	Portuguese
+Posproducción	Post-production
+Predeterminado	Default
+Preparando la app…	Getting the app ready…
+Preparando la imagen…	Getting the image ready…
+Preparando tu año…	Getting your year ready…
+Presupuesto	Budget
+Primero conecta tu cuenta de TMDB	Connect your TMDB account first
+Primero te muestro lo que ya está incluido en lo que pagas.	First I show you what's already included in what you pay for.
+Privacidad y créditos	Privacy and credits
+Producción	Production
+PROHIBIDO cualquier spoiler: nada de giros, revelaciones, muertes, quién es el culpable, ni nada que pase después del primer acto. Si dudas, no lo digas. 	NO spoilers of any kind: no twists, reveals, deaths, who did it, or anything that happens after the first act. If in doubt, leave it out. 
+Próximamente	Coming soon
+Próximo: 	Next: 
+Próximos 90 días	Next 90 days
+Próximos estrenos	Coming soon
+Publicación	Post
+Pura adrenalina	Pure adrenaline
+Pósters 	Posters: 
+Pósters, fichas y listas. Las plataformas vienen de JustWatch.	Posters, details and lists. Platforms come from JustWatch.
+Que duren máximo 	They must last at most 
+Que me vuele la cabeza	To blow my mind
+Quiero: 	I want: 
+Quitada de 	Removed from 
+Quitada de esta lista	Removed from this list
+Quitada de Visto	Removed from Watched
+Quitadas de la lista	Removed from the list
+Quitadas de tu Watchlist	Removed from your Watchlist
+Quitar	Remove
+Quitar de esta lista	Remove from this list
+Quitar de la lista	Remove from the list
+Quitar de la Watchlist	Remove from the Watchlist
+Quitar de Visto	Remove from Watched
+Quitar del inicio	Remove from home
+Quitar el aviso de 	Remove the alert for 
+Quitar filtro: 	Remove filter: 
+Quitar la búsqueda	Clear the search
+Quitar los avisos	Remove the alerts
+Quitar nota	Remove rating
+Quitar plataforma	Remove platform
+Quitar plataforma: 	Remove platform: 
+Qué estaba haciendo y qué pasó:\n\n\n—\nLuma Cine 	What I was doing and what happened:\n\n\n—\nLuma Cine 
+Qué pasa con tus datos	What happens with your data
+Qué recomienda	What it recommends
+Qué recomiendan y qué muestran	What they recommend and show
+Qué se queda en tu teléfono	What stays on your phone
+Qué te sugiere	What it suggests
+Qué ver esta noche, de tus listas. Estíralo para verlo completo.	What to watch tonight, from your lists. Stretch it to see it in full.
+Recaudación	Box office
+Recientes	Recent
+Recomendados para ti	Recommended for you
+recomendar sugerencia esta noche ruleta que quieres ver ia trama animo	recommend suggestion tonight roulette what to watch ai plot mood
+Recomiéndame	Recommend me
+Reconociendo la foto…	Recognizing the photo…
+Recordatorios	Reminders
+Recuérdame mañana	Remind me tomorrow
+region colombia plataformas	region platforms
+Relacionadas	Related
+Relevancia	Relevance
+REPARTO	CAST
+República Dominicana	Dominican Republic
+Responde solo JSON {\"items\":[{\"id\":\"tipo:número tal como aparece\",\"why\":\"...\"}]}	Reply only with JSON {\"items\":[{\"id\":\"type:number exactly as it appears\",\"why\":\"...\"}]}
+Responde solo JSON: {\"items\":[{\"title\":\"título original o en inglés\",\"year\":\"AAAA o vacío\",\"type\":\"movie|tv\"}]}. Si no hay ninguna, items vacío.	Reply only with JSON: {\"items\":[{\"title\":\"original or English title\",\"year\":\"YYYY or empty\",\"type\":\"movie|tv\"}]}. If there are none, items empty.
+Responde solo JSON: {\"items\":[{\"title\":\"título original o en inglés\",\"year\":\"AAAA\",\"type\":\"movie|tv\"}]}	Reply only with JSON: {\"items\":[{\"title\":\"original or English title\",\"year\":\"YYYY\",\"type\":\"movie|tv\"}]}
+Responde solo JSON: {\"items\":[{\"title\":\"título tal como está en su lista, o el original\",\"year\":\"AAAA\",\"type\":\"movie|tv\",\"why\":\"...\"}]}	Reply only with JSON: {\"items\":[{\"title\":\"title as it is in their list, or the original one\",\"year\":\"YYYY\",\"type\":\"movie|tv\",\"why\":\"...\"}]}
+Restaurar una copia	Restore a copy
+resumen año wrapped compartir	year summary wrapped share recap
+Revisando…	Checking…
+Risa fácil	Easy laugh
+rowgen_Para esta noche	rowgen_For tonight
+rowsort_Para esta noche	rowsort_For tonight
+rowtypes_Para esta noche	rowtypes_For tonight
+Ruso	Russian
+Sabes cómo termina y la ves igual.	You know how it ends and you watch it anyway.
+Sabes que las películas para niños son las que más hacen llorar.	You know kids' movies are the ones that make you cry the most.
+Sabes quién fue antes que la policía. Casi siempre.	You know who did it before the police. Almost always.
+Saca tu propia clave, es gratis:\n\n1. Crea tu cuenta en TMDB y entra.\n2. Toca «Abrir la página» y pide una clave de API para uso personal.\n3. Copia la «Clave de la API» (la corta) y pégala aquí.	Get your own key, it's free:\n\n1. Create your TMDB account and sign in.\n2. Tap “Open the page” and ask for an API key for personal use.\n3. Copy the “API Key” (the short one) and paste it here.
+Saga completa	Full saga
+Sale el 	Out on 
+salir desconectar cambiar cuenta	log out disconnect change account
+Saltar	Skip
+Se abre TMDB en el navegador: entra con tu cuenta, toca «Aprobar» y vuelves aquí solo.	TMDB opens in the browser: sign in with your account, tap “Approve” and you come back here on your own.
+Se arma con: 	Built with: 
+Se baja con tu navegador. Al terminar, ábrela y toca «Actualizar». Tus datos se quedan.	It downloads with your browser. When it finishes, open it and tap “Update”. Your data stays.
+Se borra de esta app. Las películas y series siguen en tus otras listas.	It's deleted from this app. The movies and shows stay in your other lists.
+Se borra también de tu cuenta de TMDB, y no se puede deshacer. Tus calificaciones no cambian.	It's also deleted from your TMDB account, and that can't be undone. Your ratings don't change.
+Se borran de este teléfono tu diario, tus claves, tus opciones y las voces guardadas, y no se puede deshacer. Si los quieres, guarda antes una copia.\n\nTus listas y notas siguen en tu cuenta de TMDB.	Your diary, keys, options and saved voices are deleted from this phone, and it can't be undone. If you want them, save a copy first.\n\nYour lists and ratings stay in your TMDB account.
+Se guarda en «	Saved in “
+Se quedan en tu teléfono	It stays on your phone
+SearchActivity.java|es-CO	en-US
+Secciones	Sections
+Secciones, tamaño y barra de abajo	Sections, size and bottom bar
+Seguir	Continue
+Seguir sin IA	Continue without AI
+Septiembre	September
+Serie	Show
+Series	Shows
+Series al aire	Shows on air
+Series de tus listas con capítulo ese día	Shows in your lists with an episode that day
+Series en tus listas	Shows in your lists
+ShareCard.java|Historia	Story
+Si no explota algo en diez minutos, miras el celular.	If nothing explodes in ten minutes, you look at your phone.
+Si un título está repetido queda una sola vez.\n\n¿Qué hago con 	A repeated title is kept only once.\n\nWhat do I do with 
+Siguiendo	Following
+Sin clave. Toca para ponerla	No key. Tap to add it
+Sin conectar	Not connected
+Sin conectar. Toca para empezar	Not connected. Tap to start
+Sin conectar: quedan solo en esta app	Not connected: they stay only in this app
+Sin conexión · te muestro lo último guardado	Offline · showing the last saved
+Sin conexión: mostrando lo guardado	Offline: showing what's saved
+Sin detalles: 	No details: 
+Sin episodios publicados todavía.	No episodes released yet.
+Sin listas, sin emojis, sin títulos.	No lists, no emojis, no headings.
+Sin límite	No limit
+Sin límite de duración	No length limit
+Sin plataformas elegidas	No platforms chosen
+sin resultado: 	no result: 
+Sin resultados	No results
+Sin tarjeta. Pides qué ver con tus palabras, reconoce películas en una foto, arma listas y traduce reseñas. La narración usa la voz del teléfono.	No card. Ask for what to watch in your own words, it recognizes movies in a photo, builds lists and translates reviews. The narration uses the phone's voice.
+Sincronizando tu lista…	Syncing your list…
+Sincronizar	Sync
+Sincronizar ahora	Sync now
+Sinopsis corta	Short synopsis
+Sinopsis: 	Synopsis: 
+Solo 	Only 
+SOLO de su lista de pendientes. 	ONLY from their watchlist. 
+Solo dos	Only two
+Solo se marca, sin guardarla en una lista	Only marked, not saved in a list
+Solo una	Only one
+Solo una está	Only one is
+Solo vista	Just watched
+Son 5 pasos y casi todos se pueden saltar.	It's 5 steps and almost all of them can be skipped.
+Su cartelera pública, si eliges un cine.	Their public listings, if you choose a cinema.
+Su propio criterio	Their own judgment
+Sueco	Swedish
+Sueles calificar bien: 	You usually rate well: 
+sugerencia semana fin de semana	suggestion week weekend tonight
+Suspense	Thriller
+Suspenso	Thriller
+sáb	Sat
+Sábado	Saturday
+Sí, quiero borrar «	Yes, I want to delete “
+Sí, volver	Yes, go back
+tal como aparecen) de los títulos que encajan con la búsqueda, ordenados por relevancia, máximo 30. Usa lo que sabes de cada título, no solo la sinopsis.	exactly as they appear) of the titles that match the search, sorted by relevance, 30 at most. Use what you know about each title, not just the synopsis.
+Tamaño de los pósters	Poster size
+Te aviso 	I'll tell you 
+Te aviso cuando 	I'll tell you when 
+Te aviso cuando saque algo	I'll tell you when they release something
+Te aviso de cada capítulo nuevo	I'll tell you about every new episode
+Te aviso de estrenos y capítulos nuevos	I tell you about releases and new episodes
+Te aviso el día del estreno	I'll tell you on release day
+Te aviso esos 	I'll tell you on those 
+Te dan un tema y los títulos que una persona ya tiene en sus listas. Escoge TODOS los que de verdad tratan ese tema, usando lo que sabes de cada uno; 	You get a topic and the titles a person already has in their lists. Pick ALL the ones that are really about that topic, using what you know about each; 
+Te digo qué ver esta noche y en qué plataforma está	I tell you what to watch tonight and where it's streaming
+Te faltan 	Still to choose: 
+Te gusta: 	You like: 
+Te invito a Luma Cine 🎬\n\n1. Instala la app que te mandé.\n2. Copia este mensaje completo.\n3. En la app toca «Pegar invitación».\n\n	I'm inviting you to Luma Cine 🎬\n\n1. Install the app I sent you.\n2. Copy this whole message.\n3. In the app, tap “Paste invitation”.\n\n
+Te llegan a las 	They arrive at 
+Telenovela	Soap
+Tema o persona	Topic or person
+Tema: 	Topic: 
+Temporada 	Season 
+Temporadas	Seasons
+Ten en cuenta sus gustos. 	Take their taste into account. 
+Tendencia de la semana\n/trending/movie/week\nmovie	Trending this week\n/trending/movie/week\nmovie
+Tengo	I have
+Terminada	Ended
+Terminas una y ya estás buscando si todo eso pasó de verdad.	You finish one and you're already checking if it all really happened.
+Terror	Horror
+Tienes la 	You have 
+Tipo: 	Type: 
+TMDB no la aceptó (¿ya estaba?)	TMDB didn't accept it (was it already there?)
+TMDB no la quitó	TMDB didn't remove it
+TMDB no reconoce esa clave. Revísala	TMDB doesn't recognize that key. Check it
+TMDB no reconoce ese token. Revísalo	TMDB doesn't recognize that token. Check it
+TMDB rechazó el permiso; conéctalo otra vez en Ajustes	TMDB rejected the permission; connect it again in Settings
+TMDB ya no acepta el permiso. Conéctalas otra vez	TMDB no longer accepts the permission. Connect them again
+TMDB ya no acepta la conexión. Conéctala otra vez	TMDB no longer accepts the connection. Connect it again
+Tmdb.java|es	en
+Toca el que más te guste	Tap the one you like best
+Toca la que quieras	Tap the one you want
+Toca los que quieras	Tap the ones you want
+Toca para conectar tu lista	Tap to connect your list
+Toca para seguir. Déjalo hundido para parar.	Tap to continue. Hold to pause.
+Toca un ícono para moverlo a la izquierda	Tap an icon to move it left
+Toca una voz para oírla	Tap a voice to hear it
+Todas	All
+Todas las secciones quedan visibles y como venían. Tus listas no cambian.	Every section becomes visible, in its original place. Your lists don't change.
+Todas tus listas	All your lists
+Todavía no hay suficiente para tu resumen	There isn't enough yet for your recap
+Todo	All
+Todo al día	All up to date
+Todo de 	Everything by 
+Todo en lo que ha participado (	Everything they've been in (
+Todo lo anterior, con voces más naturales para la narración y portadas de listas hechas con IA. Pagas por uso en tu cuenta.	Everything above, with more natural voices for the narration and list covers made with AI. You pay by use in your account.
+Todos	All
+Token de lectura de TMDB	TMDB read token
+Top estrenos	Top releases
+Trae las notas de IMDb, Rotten Tomatoes y Metascore. La clave es gratis: pídela en OMDb y te llega al correo.	Brings the IMDb, Rotten Tomatoes and Metascore ratings. The key is free: ask for it at OMDb and it comes to your email.
+Trae tu historial	Bring your history
+traer csv	bring csv
+Traer tu historial	Bring your history
+Tranquila	Calm
+Trayendo tus listas…	Getting your lists…
+Trucos y la bienvenida	Tips and the welcome
+Tráiler	Trailer
+Tráilers y música.	Trailers and music.
+Tu	Your
+Tu 	Your 
+tu carpeta	your folder
+Tu cine	Your movies
+Tu Cine Colombia (opcional)	Your Cine Colombia (optional)
+Tu cuenta	Your account
+tu cuenta de OpenAI debe verificarse para generar imágenes	your OpenAI account must be verified to generate images
+tu cuenta de OpenAI no tiene un modelo de imágenes disponible	your OpenAI account has no image model available
+Tu diario, tus emojis, tus claves y tus opciones. No hay un servidor de Luma Cine, ni anuncios, ni medición de uso.	Your diary, emojis, keys and options. There's no Luma Cine server, no ads and no usage tracking.
+tu década	your decade
+tu día de cine	your movie day
+Tu día de cine	Your movie day
+Tu entrada está lista	Your ticket is ready
+Tu forma de ver cine	Your way of watching movies
+tu género	your genre
+Tu lista está vacía	Your list is empty
+Tu mes más cinéfilo	Your top movie month
+Tu nota	Your rating
+tu nota promedio	your average rating
+Tu película del año	Your movie of the year
+Tu promedio: 	Your average: 
+Tu serie del año	Your show of the year
+tu Watchlist	your Watchlist
+Turco	Turkish
+Tus datos	Your data
+Tus directores	Your directors
+Tus favoritas de siempre	Your all-time favorites
+Tus géneros	Your genres
+Tus listas elegidas	Your chosen lists
+Tus listas y notas se guardan en TMDB, una base de datos de cine gratuita. Si cambias de celular, todo sigue ahí.	Your lists and ratings are saved on TMDB, a free movie database. If you change phones, everything's still there.
+Tus listas y notas siguen guardadas en TMDB. En este teléfono quedan tu diario, tus claves y tus opciones.	Your lists and ratings stay saved on TMDB. Your diary, keys and options stay on this phone.
+Tus listas, favoritos y notas.	Your lists, favorites and ratings.
+tutorial guia onboarding inicio generos favoritos	tutorial guide onboarding start genres favorites
+título	title
+Título original	Original title
+título visto	title watched
+Título: 	Title: 
+títulos	titles
+Títulos nuevos	New titles
+títulos vistos	titles watched
+Un mapa, un grupo raro y una misión imposible: ahí estás tú.	A map, an odd group and an impossible mission: that's where you are.
+Un momento	One moment
+Un toque: la vi. Dos toques: me encantó, y queda con un 9 en tu cuenta.	One tap: seen it. Two taps: loved it, and it gets a 9 in your account.
+Una nota no llegó a TMDB; quedó como vista	One rating didn't reach TMDB; it was kept as watched
+Una recomendación nueva cada día en tu pantalla de inicio.	A new recommendation every day on your home screen.
+Unidas, pero 	Merged, but 
+Uniendo… puede tardar si son muchos títulos	Merging… it can take a while with many titles
+Unir en «	Merge into “
+Unir listas	Merge lists
+unos 	about 
+Unos 	About 
+Usar esta clave	Use this key
+Va con el último error que hubo	Includes the last error there was
+Valoración	Rating
+Ve en	Watches on
+Ver horarios	See showtimes
+Ver la bienvenida otra vez	See the welcome again
+Ver la cartelera y los horarios ›	See what's on and showtimes ›
+Ver las 	See all 
+Ver todo (	See all (
+Ver todo ›	See all ›
+Ver: 	See: 
+Versión 	Version 
+Viajero de mundos	World traveler
+Viene por RapidAPI, que da unas pocas consultas gratis; por eso no se gasta una en comprobarla: aquí ves cómo le fue la última vez.	It comes through RapidAPI, which gives a few free requests; that's why none is spent on checking it: here you see how it went last time.
+Viernes	Friday
+Vista	Watched
+Vista 	Watched 
+Vista: cambiar la nota	Watched: change the rating
+Vistas	Watched
+vistas calificadas notas puntuacion mis calificaciones mis peliculas ya la vi	watched seen rated ratings scores my movies
+Viste 	You watched 
+Visto	Watched
+Volver	Back
+Volver a sugerir la que descartaste	Suggest again the one you discarded
+Volver a sugerir las 	Suggest again the 
+Volver al fondo original	Back to the original background
+Volver al orden original	Back to the original order
+Voz	Voice
+Voz de la narración	Narration voice
+Voz femenina, español latino neutro sin acento regional, tono serio, sobrio y elegante, dicción clara, sin dramatizar ni exagerar, ritmo ágil.	Female voice, neutral American English, serious, sober and elegant tone, clear diction, no dramatizing or exaggerating, lively pace.
+Voz y país	Voice and country
+Widget principal	Main widget
+Y ninguna perdida.	And not one wasted.
+Ya casi	Almost there
+Ya estaba en 	It was already in 
+Ya está en 	Now on 
+Ya la vi	Watched it
+Ya la vi, calificar	Watched it, rate
+Ya la vi, sin calificar	Watched it, no rating
+Ya llevas	So far you have
+Ya no sale en el inicio	It no longer shows on home
+Ya no te aviso de 	I'll no longer tell you about 
+Ya salió	Now out
+Ya se estrenó (	Already released (
+Ya se está creando una portada	A cover is already being created
+Ya tienes la última versión	You already have the latest version
+Ya vista	Already watched
+YearActivity.java|hora	hour
+YearActivity.java|horas	hours
+YearActivity.java|promedio	average
+YearActivity.java|serie	show
+YearActivity.java|series	shows
+YearActivity.java|veces	times
+YouTube e iTunes	YouTube and iTunes
+¡Hoy es el estreno!	It's out today!
+«	“
+»	”
+» con sus 	” with its 
+» en películas y series	” in movies and shows
+» queda solo en esta app: conecta las series en Perfil → Cuenta para que salga en TMDB.	” stays only in this app: connect shows in Profile → Account so it appears on TMDB.
+» ya está en la lista.	” is already in the list.
+». Elige otra carpeta	”. Choose another folder
+»?	”?
+¿Borrar todo?	Delete everything?
+¿Cerrar sesión?	Sign out?
+¿Con qué la armo?	What do I build it with?
+¿Cuál cine?	Which cinema?
+¿Cuál plataforma?	Which platform?
+¿Cuáles quieres unir?	Which ones do you want to merge?
+¿Cuáles tienes?	Which ones do you have?
+¿Cuáles ya viste?	Which ones have you seen?
+¿Cuándo te aviso de las 	When do I tell you about the 
+¿Cuándo te aviso?	When do I tell you?
+¿Cómo la quieres?	How do you want it?
+¿Cómo saco el archivo?	How do I get the file?
+¿Cómo te hizo sentir?	How did it make you feel?
+¿De qué lista?	From which list?
+¿De qué listas te sugiero?	Which lists do I suggest from?
+¿Dónde la escuchas?	Where do you listen?
+¿Dónde ves?	Where do you watch?
+¿Eliminar «	Delete “
+¿En cuál quedan todos?	Which one keeps everything?
+¿En qué ciudad?	Which city?
+¿En qué lista guardo las películas vistas?	Which list do I save watched movies in?
+¿En qué país estás?	Which country are you in?
+¿No tienes cuenta?	No account?
+¿Por qué verla?	Why watch it?
+¿Por qué verla? (voz)	Why watch it? (voice)
+¿Qué días?	Which days?
+¿Qué películas o series aparecen en esta imagen? Puede ser un póster, una pantalla, una cartelera, una lista o un chat: usa también el texto que la acompañe (nombre, año, reparto, plataforma). 	Which movies or shows appear in this image? It may be a poster, a screen, a listing, a list or a chat: also use the text that comes with it (name, year, cast, platform). 
+¿Qué quieres ver aquí?	What do you want to see here?
+¿Qué recomienda el widget?	What does the widget recommend?
+¿Qué te gusta?	What do you like?
+¿Qué veo hoy?	What do I watch?
+¿Qué veo hoy? (IA)	What do I watch? (AI)
+¿Qué veo hoy? ›	What do I watch? ›
+¿Te mandaron una invitación?	Did you get an invitation?
+¿Vienes de Letterboxd o IMDb? Importa tu historial ›	Coming from Letterboxd or IMDb? Import your history ›
+¿Volver al orden original?	Back to the original order?
+Ánimo	Mood
+Éxitos de taquilla 	Box office hits 
+Última confirmación	Last confirmation
+• Bienvenida nueva, con tu entrada de cine para compartir. Mírala en Perfil › Cómo se usa\n	• New welcome, with your movie ticket to share. See it in Profile › How to use it\n
+• Cerrar sesión y borrar todo	• Sign out and delete everything
+• Cine Colombia en 14 ciudades, y estrenos y plataformas de cada país\n	• Cine Colombia in 14 cities, and releases and platforms for each country\n
+• IA gratis con tu cuenta de Google, en Perfil › Claves, voz y país\n	• Free AI with your Google account, in Profile › Keys, voice and country\n
+• Invita a alguien: le mandas la app y entra con su propia cuenta\n	• Invite someone: send them the app and they sign in with their own account\n
+• Los pósters se inclinan hacia tu dedo, y una esfera gira mientras busco qué ver\n	• Posters tilt toward your finger, and a sphere spins while I look for what to watch\n
+• Te aviso cuando salga una versión nueva, con el botón para bajarla\n	• I tell you when a new version is out, with the button to download it\n
+… y 	… and 
+▶ Tráiler	▶ Trailer
+✓ Conectada	✓ Connected
+✓ Conectada · faltan las series	✓ Connected · shows missing
+✓ Copia automática cada semana	✓ Automatic backup every week
+✓ En «	✓ In “
+✓ Todo conectado	✓ All connected
+✓ Ya tiene clave	✓ Already has a key
+✕ Esta invitación ya no sirve. Pide que te manden una nueva.	✕ This invitation no longer works. Ask for a new one.
+✕ Hay que volver a conectar	✕ You need to connect again
+✕ Hay una clave por revisar	✕ There's a key to check
+✕ La copia automática falló	✕ The automatic backup failed
+✕ No aceptan esa clave. Si la acabas de crear, espera un minuto.	✕ That key isn't accepted. If you just created it, wait a minute.
+✕ No aprobaste el acceso en TMDB. Inténtalo otra vez.	✕ You didn't approve access on TMDB. Try again.
+✕ No encontré la invitación en lo que copiaste. Copia el mensaje completo.	✕ I didn't find the invitation in what you copied. Copy the whole message.
+✕ No pude guardar en «	✕ I couldn't save in “
+✕ No se pudo abrir TMDB. Revisa tu internet.	✕ Couldn't open TMDB. Check your internet.
+✕ No se pudo comprobar. Revisa tu internet.	✕ Couldn't check. Look at your internet.
+✕ No se pudo conectar. Inténtalo otra vez.	✕ Couldn't connect. Try again.
+✕ Sin conectar	✕ Not connected
+✕ TMDB no reconoce esa clave. Revísala.	✕ TMDB doesn't recognize that key. Check it.
+✕ TMDB no reconoce la clave. Cámbiala abajo.	✕ TMDB doesn't recognize the key. Change it below.
+✨  ¿Qué veo hoy? Cuéntale a la IA	✨  What do I watch? Tell the AI
+✨ Crear portada con IA	✨ Create cover with AI
+✨ Inteligente (conecta una IA en Perfil → Claves, voz y país)	✨ Smart (connect an AI in Profile → Keys, voice and country)
+✨ Inteligente: que la IA la llene	✨ Smart: let the AI fill it
+❤️ La amé	❤️ Loved it
+🇪🇸 España	🇪🇸 Spain
+🇲🇽 México	🇲🇽 Mexico
+🇺🇸 Estados Unidos	🇺🇸 United States
+😂 Divertida	😂 Funny
+😌 Reconfortante	😌 Comforting
+😐 Indiferente	😐 Indifferent
+😢 Triste	😢 Sad
+😱 Tensa	😱 Tense
+🤔 Me dejó pensando	🤔 Made me think
+🥱 Aburrida	🥱 Boring

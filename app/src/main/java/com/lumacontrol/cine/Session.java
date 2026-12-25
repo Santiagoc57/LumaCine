@@ -44,5 +44,15 @@ final class Session {
         try { if (V4.on(c)) V4.call("DELETE", "/auth/access_token", new JSONObject().put("access_token", Store.s(c, "v4access")), Store.s(c, "tmdb4")); } catch (Exception ignored) { }
     }
 
+    /** Another language: titles, synopses and lists come again from TMDB in that one. */
+    static void relang(Context c) {
+        for (String f : new String[]{"rated.json", "recommended2.json", "watched.json"}) new File(c.getFilesDir(), f).delete();
+        for (String s : new String[]{"sec_", "popb_", "popc_"}) drop(c.getCacheDir(), s);
+        java.util.List<JSONObject> l = Store.list(c);
+        for (JSONObject o : l) { o.remove("details"); o.remove("why"); }
+        Store.saveList(c, l);
+        Store.p(c).edit().putString("synced", "0").putString("home_built", "").putString("w_current_json", "").putString("w_shown_json", "").commit();
+    }
+
     static void drop(File dir, String start) { File[] l = dir.listFiles((d, n) -> n.startsWith(start)); if (l != null) for (File f : l) f.delete(); }
 }

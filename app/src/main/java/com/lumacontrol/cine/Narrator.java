@@ -88,9 +88,9 @@ final class Narrator {
             + "Sin listas, sin emojis, sin títulos.";
 
     static String text(Context c, JSONObject it) throws Exception {
-        if (!it.optString("why").isEmpty() && it.optInt("whyV") == 4) return it.optString("why");
+        if (!it.optString("why").isEmpty() && it.optInt("whyV") == (L.en ? 5 : 4)) return it.optString("why");
         String t = chat(c, TALK, facts(it), false);
-        it.put("why", t).put("whyV", 4);
+        it.put("why", t).put("whyV", L.en ? 5 : 4);
         Store.saveItem(c, it);
         return t;
     }
@@ -185,7 +185,7 @@ final class Narrator {
 
     /** Puts a Spanish version ("es") on English reviews, in one call. Returns true if it changed anything. */
     static boolean translate(Context c, JSONArray reviews) {
-        if (!on(c) || reviews.length() == 0) return false;
+        if (L.en || !on(c) || reviews.length() == 0) return false;
         JSONArray in = new JSONArray();
         for (int i = 0; i < Math.min(8, reviews.length()); i++) {
             JSONObject r = reviews.optJSONObject(i);

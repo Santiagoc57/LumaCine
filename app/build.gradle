@@ -27,3 +27,6 @@ android {
 dependencies {
     testImplementation 'junit:junit:4.13.2'; testImplementation 'org.json:json:20240303'
 }
+
+// English: see i18n.gradle and i18n/en.tsv
+apply from: rootProject.file('i18n.gradle')

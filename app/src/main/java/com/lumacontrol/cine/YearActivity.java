@@ -45,7 +45,7 @@ public class YearActivity extends Wrapped {
         for (int x : y.months) if (x > 0) full++;
         if (full > 1) l.add(columns("Tu mes más cinéfilo", MONTH[k], "Viste " + y.months[k] + (y.months[k] == 1 ? " título." : " títulos."), y.months, INITIAL));
         for (int x : y.week) wd += x;
-        if (wd >= ENOUGH) { int d = peak(y.week); l.add(columns("Tu día de cine", DAYS[d], y.week[d] + " de " + wd + " cayeron ese día.", y.week, new String[]{"L", "M", "M", "J", "V", "S", "D"})); }
+        if (wd >= ENOUGH) { int d = peak(y.week); l.add(columns("Tu día de cine", DAYS[d], y.week[d] + " de " + wd + " cayeron ese día.", y.week, L.en ? new String[]{"M", "T", "W", "T", "F", "S", "S"} : new String[]{"L", "M", "M", "J", "V", "S", "D"})); }
         List<JSONObject> best = liked(y);
         boolean always = best.size() < 3;
         if (!best.isEmpty()) {

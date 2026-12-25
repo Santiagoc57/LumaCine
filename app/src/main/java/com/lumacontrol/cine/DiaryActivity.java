@@ -136,7 +136,7 @@ public class DiaryActivity extends Base {
         col.addView(Ui.text(this, meta, 12, Ui.DIM));
         String seen = LibraryActivity.dayLabel(e.optString("date"));
         boolean near = seen.equals("Hoy");
-        col.addView(Ui.text(this, "Vista " + (near ? "hoy" : "el " + seen.substring(0, 1).toLowerCase() + seen.substring(1)), 12, Ui.SOFT));
+        col.addView(Ui.text(this, "Vista " + (near ? "hoy" : "el " + (L.en ? seen : seen.substring(0, 1).toLowerCase() + seen.substring(1))), 12, Ui.SOFT));
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         TextView mood = Ui.text(this, e.optString("mood").split(" ")[0], 22, Ui.FG);
         r.addView(mood);
@@ -296,7 +296,7 @@ public class DiaryActivity extends Base {
             int di = 0;
             for (Map.Entry<Integer, Integer> e : s.decades.entrySet()) { dv[di] = e.getValue(); dl[di++] = e.getKey() < 2000 ? "’" + String.format(Locale.ROOT, "%02d", e.getKey() % 100) : String.valueOf(e.getKey()); }
             if (dv.length > 0) panel("De qué década son").addView(new Columns(this, dv, dl, Ui.LIVE), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
-        } else panel("Mes a mes").addView(new Columns(this, s.months, new String[]{"E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"}, Ui.LIVE), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
+        } else panel("Mes a mes").addView(new Columns(this, s.months, L.en ? new String[]{"J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"} : new String[]{"E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"}, Ui.LIVE), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));
         best(s);
         bars("Tus géneros", top(s.genres, 6), s.all);
         if (s.scored > 0) panel("Cómo calificas").addView(new Columns(this, s.scores, new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}, RateSheet.star()), new LinearLayout.LayoutParams(-1, Ui.dp(this, 130)));

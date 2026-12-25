@@ -6,6 +6,8 @@ import java.io.StringWriter;
 
 /** Keeps the last crash (time, screen, stack) in files/crash.txt so it can be sent from Opciones. */
 public class App extends Application {
+    @Override protected void attachBaseContext(android.content.Context c) { super.attachBaseContext(c); L.init(this); }
+
     @Override public void onCreate() {
         super.onCreate();
         Ui.loadSaved(this);

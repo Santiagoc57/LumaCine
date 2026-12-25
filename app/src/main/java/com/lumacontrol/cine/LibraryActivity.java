@@ -16,10 +16,8 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.time.LocalDate;
-import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -152,6 +150,8 @@ public class LibraryActivity extends Base {
         l.add(new Opt(R.drawable.ic_home, p, "Personalizar el inicio", "Secciones, tamaño y barra de abajo", "filas orden ocultar", true, to(H, null, null)));
         l.add(new Opt(R.drawable.ic_image, p, "Apariencia", WidgetSettingsActivity.name(Ui.THEMES, Store.s(this, "theme", "dark")), "modo claro oscuro tema blanco negro dia noche color fondo", true,
                 () -> Ui.choose(this, "Apariencia", Ui.THEMES, Store.s(this, "theme", "dark"), x -> { Store.put(this, "theme", x); Ui.tell(this); recreate(); })));
+        l.add(new Opt(R.drawable.ic_compass, p, "Idioma · Language", L.name(this), "ingles english español spanish language idioma", true,
+                () -> Ui.choose(this, "Escoge el idioma", L.NAMES, L.get(this), x -> { if (!x.equals(L.get(this))) { Session.relang(this); L.set(this, x); } })));
         l.add(new Opt(R.drawable.ic_home, p, "Tamaño de los pósters", "", "diseño grandes pequeños tarjetas", false, to(H, null, "Diseño de las filas")));
         l.add(new Opt(R.drawable.ic_home, p, "Barra de abajo", "", "menu iconos navegacion", false, to(H, null, "Barra de abajo")));
         l.add(new Opt(R.drawable.ic_home, p, "Ordenar u ocultar secciones del inicio", "", "mover quitar filas", false, to(H, null, "Secciones")));
@@ -331,10 +331,8 @@ public class LibraryActivity extends Base {
             LocalDate d = LocalDate.parse(iso), t = LocalDate.now();
             if (d.equals(t)) return "Hoy";
             if (d.equals(t.plusDays(1))) return "Mañana";
-            Locale es = new Locale("es", "CO");
-            String s = d.getDayOfWeek().getDisplayName(TextStyle.FULL, es) + " " + d.getDayOfMonth() + " de " + d.getMonth().getDisplayName(TextStyle.FULL, es);
-            if (d.getYear() != t.getYear()) s += " de " + d.getYear();
-            return s.substring(0, 1).toUpperCase(es) + s.substring(1);
+            String s = L.day(d, true, d.getYear() != t.getYear());
+            return s.substring(0, 1).toUpperCase(L.loc()) + s.substring(1);
         } catch (Exception e) { return iso; }
     }
 }

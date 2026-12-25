@@ -21,6 +21,7 @@ abstract class Base extends Activity {
         Configuration o = new Configuration();
         o.fontScale = 0;  // 0 = leave the size of the letter chosen in the phone
         o.uiMode = light ? Configuration.UI_MODE_NIGHT_NO : Configuration.UI_MODE_NIGHT_YES;
+        L.put(o);
         applyOverrideConfiguration(o);
     }
 
