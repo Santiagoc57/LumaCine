@@ -19,7 +19,7 @@
         <activity android:name=".MainActivity" android:theme="@style/DetailTheme" android:exported="true" android:launchMode="singleTop">
             
         </activity>
-        <activity android:name=".SettingsActivity" android:exported="true" android:launchMode="singleTask" android:label="Ajustes"
+        <activity android:name=".SettingsActivity" android:exported="true" android:launchMode="singleTask" android:label="@string/l_settings"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -31,7 +31,7 @@
         </activity>
         <activity android:name=".SearchActivity" android:exported="false" android:theme="@style/SearchTheme" android:excludeFromRecents="true"
             android:taskAffinity="" android:windowSoftInputMode="stateAlwaysVisible|adjustResize"/>
-        <receiver android:name=".CineGridWidget" android:exported="true" android:label="Cuadrícula 3×3">
+        <receiver android:name=".CineGridWidget" android:exported="true" android:label="@string/l_grid">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_grid_info"/>
         </receiver>

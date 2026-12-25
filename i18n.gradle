@@ -55,6 +55,9 @@ final class L {
     @android.annotation.SuppressLint("ApplySharedPref")
     static void set(Activity a, String v) {
         a.getSharedPreferences("lang", 0).edit().putString("lang", v).commit();
+        if (android.os.Build.VERSION.SDK_INT >= 33) try { // the names Android shows (its dialogs, the calendar) follow too
+            a.getSystemService(android.app.LocaleManager.class).setApplicationLocales(v.isEmpty() ? android.os.LocaleList.getEmptyLocaleList() : new android.os.LocaleList(v.equals("en") ? Locale.US : new Locale("es", "CO")));
+        } catch (Exception ignored) { }
         Intent i = a.getPackageManager().getLaunchIntentForPackage(a.getPackageName());
         if (i != null) a.startActivity(Intent.makeRestartActivityTask(i.getComponent()));
         Runtime.getRuntime().exit(0);
