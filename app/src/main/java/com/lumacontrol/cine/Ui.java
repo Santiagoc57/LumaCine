@@ -647,7 +647,7 @@ final class Ui {
         x.setOnClickListener(v -> { if (shown[0] != null) shown[0].dismiss(); });
         head.addView(x, new LinearLayout.LayoutParams(dp(a, 36), dp(a, 36)));
         return new android.app.AlertDialog.Builder(a, alert()) {
-            @Override public android.app.AlertDialog show() { shown[0] = super.show(); panel(a, shown[0]); return shown[0]; }
+            @Override public android.app.AlertDialog show() { shown[0] = super.show(); panel(a, shown[0]); TextView m = shown[0].findViewById(android.R.id.message); if (m != null) m.setTextSize(sp(16)); return shown[0]; }
         }.setCustomTitle(head);
     }
 
