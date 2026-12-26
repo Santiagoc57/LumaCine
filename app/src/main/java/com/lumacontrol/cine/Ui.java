@@ -54,9 +54,9 @@ final class Ui {
         LIVE = l ? 0xFF15803D : 0xFF22C55E;
         INK = l ? 0xFFFFFFFF : 0xFF052E16;
         LINE = l ? 0xFFE4E4E7 : 0xFF27272A;
-        HOLE = l ? 0xFFD6D6DC : 0xFF222226;
-        BAND = l ? 0xFFE8E8EC : 0xFF151518;
-        LIFT = l ? 0xFFFFFFFF : 0xFF1F1F23;
+        HOLE = l ? 0xFFD6D6DC : 0xFF1E1E21;
+        BAND = l ? 0xFFE8E8EC : 0xFF101012;
+        LIFT = l ? 0xFFFFFFFF : 0xFF1A1A1D;
         BOX = l ? 0xFFE8E8EC : 0xFF2A2A2F;
         TINT = l ? 0xFFDCFCE7 : 0xFF14532D;
         EDGE = l ? 0x1F000000 : 0x24FFFFFF;
