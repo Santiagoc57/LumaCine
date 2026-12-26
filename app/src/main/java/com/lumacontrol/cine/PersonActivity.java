@@ -37,7 +37,7 @@ public class PersonActivity extends Base {
         sv = new ScrollView(this);
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, Ui.dp(this, 60), 0, Ui.dp(this, 24));
+        box.setPadding(0, Ui.dp(this, 60), 0, Ui.dp(this, 20));
         Bands.on(box, 0);
         sv.addView(box);
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));

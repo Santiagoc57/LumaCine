@@ -1,1 +1,2 @@
-• Franjas más oscuras en modo oscuro
+• Franjas más oscuras en modo oscuro y todas de la misma altura
+• El inicio termina justo en la última sección

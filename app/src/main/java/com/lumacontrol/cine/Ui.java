@@ -481,13 +481,13 @@ final class Ui {
     static android.widget.FrameLayout withNav(Activity a, View content, String current) {
         android.widget.FrameLayout root = new android.widget.FrameLayout(a);
         root.setBackgroundColor(BG);
-        content.setPadding(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(), content.getPaddingBottom() + dp(a, 92));
+        content.setPadding(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(), content.getPaddingBottom() + dp(a, 80));
         if (content instanceof android.view.ViewGroup) ((android.view.ViewGroup) content).setClipToPadding(false);
         root.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -1));
         // soft fade so posters don't end abruptly behind the bar
         View fade = new View(a);
         fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG & 0xFFFFFF, BG & 0xFFFFFF | 0xE6000000}));
-        root.addView(fade, new android.widget.FrameLayout.LayoutParams(-1, dp(a, 112), Gravity.BOTTOM));
+        root.addView(fade, new android.widget.FrameLayout.LayoutParams(-1, dp(a, 80), Gravity.BOTTOM));
         LinearLayout bar = new LinearLayout(a);
         bar.setBackground(round(PANEL, dp(a, 28)));
         bar.setPadding(dp(a, 6), dp(a, 5), dp(a, 6), dp(a, 5));

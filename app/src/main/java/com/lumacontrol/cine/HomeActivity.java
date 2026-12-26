@@ -38,7 +38,8 @@ public class HomeActivity extends Base {
         sv.setBackgroundColor(Ui.BG);
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, 0, 0, Ui.dp(this, 40));
+        // the same room that every section leaves under it, so the last grey is as tall as the others
+        box.setPadding(0, 0, 0, Ui.dp(this, 20));
         Bands.on(box, 1);
         sv.addView(box);
         root = Ui.withNav(this, sv, "home");
