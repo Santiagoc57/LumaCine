@@ -286,7 +286,7 @@ public class ParseTest {
         StringBuilder b = new StringBuilder();
         for (String[] w : People.kinds(l, "Acting")) b.append(w[0]);
         assertEquals("known for first, then the most, the rest last", "aepx", b.toString());
-        assertEquals("Novato, California, Estados Unidos", People.place("Novato, California, USA")); assertEquals("Montaje", People.dept("Editing"));
+        assertEquals("Novato, California, Estados Unidos", People.place("Novato, California, USA")); assertEquals("Montaje", People.dept("Editing")); assertEquals("Westminster, Londres, Inglaterra, Reino Unido", People.place("Westminster, London, England, UK"));
     }
     @Test public void paces() {
         assertNull(Pace.of("")); assertArrayEquals(new long[]{300, 300, 1}, Pace.of("300")); assertArrayEquals(new long[]{20, 900, 4}, Pace.of("900,10,20,30"));

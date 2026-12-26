@@ -90,9 +90,27 @@ final class People {
     /** «Novato, California, USA» → «Novato, California, Estados Unidos». */
     static String place(String p) {
         if (L.en || p.isEmpty()) return p;
-        int k = p.lastIndexOf(',');
-        String in = p.substring(k + 1).trim(), out = in.matches("(?i)(the )?(usa|us|u\\.s\\.a?\\.?|united states( of america)?)") ? "Estados Unidos" : in.matches("(?i)uk|u\\.k\\.") ? "Reino Unido" : in.equals("England") ? "Inglaterra" : in.equals("Scotland") ? "Escocia" : in.equals("Wales") ? "Gales" : MainActivity.countries(new JSONArray().put(in));
-        return k < 0 ? out : p.substring(0, k + 1) + " " + out;
+        String[] a = p.split(",");
+        for (int i = 0; i < a.length; i++) a[i] = spot(a[i].trim(), i == a.length - 1);
+        return String.join(", ", a);
+    }
+
+    /** The well-known names; the last one is the country. */
+    private static String spot(String in, boolean country) {
+        if (country && in.matches("(?i)(the )?(usa|us|u[.]s[.](a[.])?|united states( of america)?)")) return "Estados Unidos";
+        if (country && in.matches("(?i)uk|u[.]k[.]")) return "Reino Unido";
+        switch (in) {
+            case "England": return "Inglaterra";
+            case "Scotland": return "Escocia";
+            case "Wales": return "Gales";
+            case "London": return "Londres";
+            case "New York City": case "New York": return "Nueva York";
+            case "Rome": return "Roma";
+            case "Milan": return "Milán";
+            case "Tokyo": return "Tokio";
+            case "Moscow": return "Moscú";
+            default: return country ? MainActivity.countries(new JSONArray().put(in)) : in;
+        }
     }
 
     /** The kinds of work of a person's page: a letter that doesn't depend on the language, and its name. */
@@ -118,7 +136,7 @@ final class People {
         for (int i = 0; i < d.length; i += 2) if (d[i].equals(dept)) main = d[i + 1];
         List<String[]> l = new ArrayList<>();
         java.util.Map<String, Integer> n = new java.util.HashMap<>();
-        for (String[] w : WORK) { int k = 0; for (JSONObject x : all) if (x.optString("jobs").contains(w[0])) k++; if (k > 0) { n.put(w[0], w[0].equals(main) ? 100000 : w[0].equals("x") ? 0 : k); l.add(w); } }
+        for (String[] w : WORK) { int k = 0; for (JSONObject x : all) if (x.optString("jobs").contains(w[0])) k++; if (k > 0) { n.put(w[0], w[0].equals(main) ? 100000 : w[0].equals("x") ? 0 : w[0].equals("s") ? 1 : k + 1); l.add(w); } }
         l.sort((a, b) -> n.get(b[0]) - n.get(a[0]));
         return l;
     }
