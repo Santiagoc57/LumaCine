@@ -27,6 +27,7 @@ final class Suggest {
         if (loaded) return;
         loaded = true;
         add(Store.list(c));
+        famous(c);
         java.io.File[] fs = c.getCacheDir().listFiles((d, n) -> n.startsWith("sec_") && n.endsWith(".json"));
         if (fs == null) return;
         java.util.Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
@@ -44,6 +45,38 @@ final class Suggest {
                 add(l);
             } catch (Exception ignored) { }
         }
+    }
+
+    /** The best known films and series of all time (some 700), so any of them comes out even mistyped. Asked once a month. */
+    private static void famous(Context c) {
+        java.io.File f = new java.io.File(c.getCacheDir(), L.en ? "known_en.json" : "known_es.json");
+        try { if (f.exists()) add(items(new JSONArray(Store.read(f)))); } catch (Exception ignored) { }
+        if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30 * 86400_000L || !App.online(c)) return;
+        new Thread(() -> {
+            JSONArray all = new JSONArray();
+            for (int i = 0; i < 35; i++) {
+                String t = i < 25 ? "movie" : "tv";
+                try {
+                    JSONArray a = Tmdb.get(c, "/discover/" + t + "?sort_by=vote_count.desc&page=" + (i < 25 ? i + 1 : i - 24)).getJSONArray("results");
+                    for (int k = 0; k < a.length(); k++) all.put(Tmdb.item(t, a.getJSONObject(k)).put("orig", Tmdb.s(a.getJSONObject(k), t.equals("movie") ? "original_title" : "original_name")));
+                } catch (Exception e) { return; }
+            }
+            add(items(all));
+            try { Store.write(f, all.toString()); } catch (Exception ignored) { }
+        }, "known").start();
+    }
+
+    private static List<JSONObject> items(JSONArray a) { List<JSONObject> l = new ArrayList<>(); for (int i = 0; i < a.length(); i++) l.add(a.optJSONObject(i)); return l; }
+
+    /** «nolan»: a surname much better known than any title with that word. */
+    static boolean surname(List<JSONObject> l, String q) {
+        double p = 0, t = 0;
+        for (JSONObject x : l) {
+            String n = plain(x.optString("title"));
+            if ("person".equals(x.optString("type"))) { if ((" " + n + " ").contains(" " + q + " ")) p = Math.max(p, x.optDouble("pop", 0)); }
+            else if (tier(n, q) > 1) t = Math.max(t, x.optDouble("pop", 0));
+        }
+        return q.length() > 3 && p >= 3 && p > 2 * t;
     }
 
     /** Without accents, signs or the article in front: «The Batman» → «batman». */

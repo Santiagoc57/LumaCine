@@ -634,6 +634,7 @@ public class ListActivity extends Base {
                 if ("person".equals(x.optString("type"))) { if (t == 6 || t == 5 && qn.length() >= 4) person = true; }
                 else { anyTitle = true; if (t == 6 || Suggest.plain(x.optString("title")).startsWith(qn + " ")) title = true; }
             }
+            if (Suggest.surname(world, qn)) { person = true; title = false; }
             // your own titles found by something else (who directed them, a subject), and what's known here when TMDB doesn't understand a slip
             java.util.Set<String> had = new java.util.HashSet<>();
             for (JSONObject x : out) had.add(Store.key(x));

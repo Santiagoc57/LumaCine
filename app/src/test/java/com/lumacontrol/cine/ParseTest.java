@@ -292,4 +292,10 @@ public class ParseTest {
         assertNull(Pace.of("")); assertArrayEquals(new long[]{300, 300, 1}, Pace.of("300")); assertArrayEquals(new long[]{20, 900, 4}, Pace.of("900,10,20,30"));
         assertEquals("3,4", Pace.last("1,2,3,4", 2)); assertEquals("240 ms", Pace.say(240)); assertEquals("1.3 s", Pace.say(1260));
     }
+    @Test public void aFamousSurname() throws Exception {
+        java.util.List<org.json.JSONObject> l = new java.util.ArrayList<>();
+        l.add(new org.json.JSONObject("{type:movie,title:'Nolan the Samurai',pop:1}")); l.add(new org.json.JSONObject("{type:person,title:'Christopher Nolan',pop:12}"));
+        assertTrue(Suggest.surname(l, "nolan")); l.add(new org.json.JSONObject("{type:movie,title:'Nolan',pop:9}")); assertFalse(Suggest.surname(l, "nolan"));
+        assertFalse("the start of a word isn't a surname", Suggest.surname(l, "nola"));
+    }
 }

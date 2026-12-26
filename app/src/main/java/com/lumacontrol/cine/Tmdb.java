@@ -967,7 +967,7 @@ final class Tmdb {
             JSONArray a = fs.get(n).get();
             for (int i = 0; a != null && i < a.length(); i++) {
                 JSONObject x = a.getJSONObject(i);
-                if (n == 4) { if (!s(x, "profile_path").isEmpty()) people.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path")).put("year", "Persona")); continue; }
+                if (n == 4) { if (!s(x, "profile_path").isEmpty()) people.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path")).put("year", "Persona").put("pop", x.optDouble("popularity", 0))); continue; }
                 if (s(x, "poster_path").isEmpty()) continue;
                 JSONObject o = item(kinds[n], x).put("orig", s(x, n % 2 == 0 ? "original_title" : "original_name"));
                 if (keys.add(Store.key(o))) titles.add(o);
