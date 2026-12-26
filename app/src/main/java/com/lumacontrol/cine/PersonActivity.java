@@ -38,6 +38,7 @@ public class PersonActivity extends Base {
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, Ui.dp(this, 60), 0, Ui.dp(this, 24));
+        Bands.on(box, 0);
         sv.addView(box);
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);

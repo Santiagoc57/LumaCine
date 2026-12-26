@@ -104,6 +104,7 @@ public class MainActivity extends Base {
             public void afterTextChanged(Editable s) { status.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE); }
         });
         plus = new Fx.Plus(findViewById(R.id.fab), scroll);
+        Bands.on((android.view.ViewGroup) scroll.getChildAt(0), 0);
         View bar = findViewById(R.id.top_bar), tabs = findViewById(R.id.tabs_box);
         bar.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
         bar.setClickable(false);
@@ -818,7 +819,7 @@ public class MainActivity extends Base {
                 col.setOrientation(LinearLayout.VERTICAL);
                 ImageView iv = new ImageView(this);
                 iv.setContentDescription(x.optString("name"));
-                iv.setBackground(Ui.round(Ui.CARD, dp(12)));
+                iv.setBackground(Ui.round(Ui.HOLE, dp(12)));
                 iv.setClipToOutline(true);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 col.addView(iv, new LinearLayout.LayoutParams(dp(52), dp(52)));
@@ -955,7 +956,7 @@ public class MainActivity extends Base {
                 if (!shown.add(x.optString("country") + x.optString("kind"))) continue;
                 LinearLayout c = new LinearLayout(this);
                 c.setOrientation(LinearLayout.VERTICAL);
-                c.setBackground(Ui.round(Ui.CARD, dp(12)));
+                c.setBackground(Ui.round(Ui.PANEL, dp(12)));
                 c.setPadding(dp(14), dp(10), dp(14), dp(10));
                 c.addView(Ui.text(this, FLAGS.getOrDefault(x.optString("country"), SettingsActivity.countryName(x.optString("country"))), 12, Ui.DIM));
                 c.addView(Ui.bold(this, niceDate(x.optString("date")), 15));
@@ -1261,7 +1262,7 @@ public class MainActivity extends Base {
         box.addView(by);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.round(Ui.CARD, dp(16)));
+        card.setBackground(Ui.round(Ui.PANEL, dp(16)));
         card.setPadding(dp(16), dp(6), dp(8), dp(6));
         box.addView(card, new LinearLayout.LayoutParams(-1, -2));
         int show = all ? t.length() : Math.min(4, t.length());

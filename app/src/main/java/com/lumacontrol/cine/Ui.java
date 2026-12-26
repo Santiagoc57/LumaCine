@@ -25,8 +25,8 @@ import java.util.function.Consumer;
 final class Ui {
     /** What goes over a photo or inside its dark chips: the same in light and dark. */
     static final int WHITE = 0xFFF4F4F5, HAZE = 0xFFD4D4D8, GREEN = 0xFF22C55E, YELLOW = 0xFFFACC15, PICKED = 0xFF166534;
-    /** The palette in use. LINE: hairlines · HOLE: where a picture will be · BOX: neutral fill · TINT: soft green fill · EDGE: thin borders · WELL: inside of outlined boxes · INK: on top of LIVE. */
-    static int BG, FG, SOFT, DIM, GREY, GHOST, CARD, PANEL, LIVE, INK, LINE, HOLE, BOX, TINT, EDGE, WELL, GOLD, BAD, GOOD;
+    /** The palette in use. LINE: hairlines · HOLE: where a picture will be · BOX: neutral fill · TINT: soft green fill · BAND: behind one section in two · EDGE: thin borders · WELL: inside of outlined boxes · INK: on top of LIVE. */
+    static int BG, FG, SOFT, DIM, GREY, GHOST, CARD, PANEL, LIVE, INK, LINE, HOLE, BOX, TINT, EDGE, WELL, GOLD, BAD, GOOD, BAND;
     static boolean light;
     /** Goes up every time the palette changes: the screens drawn before know they're old. */
     static int painted = -1;
@@ -54,7 +54,8 @@ final class Ui {
         LIVE = l ? 0xFF15803D : 0xFF22C55E;
         INK = l ? 0xFFFFFFFF : 0xFF052E16;
         LINE = l ? 0xFFE4E4E7 : 0xFF27272A;
-        HOLE = l ? 0xFFE4E4E7 : 0xFF141417;
+        HOLE = l ? 0xFFDCDCE1 : 0xFF1E1E22;
+        BAND = l ? 0xFFEBEBEF : 0xFF141417;
         BOX = l ? 0xFFE8E8EC : 0xFF2A2A2F;
         TINT = l ? 0xFFDCFCE7 : 0xFF14532D;
         EDGE = l ? 0x1F000000 : 0x24FFFFFF;
@@ -598,9 +599,10 @@ final class Ui {
 
     /** Where a block begins: the line (child 0) and, below, its name and «Ver todo» (child 1). The same everywhere. */
     static LinearLayout section(Context c, String name, String all, Runnable go, int side) {
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout box = new Bands.Head(c);
+        // the change of grey separates; this only keeps the distance
         View line = rule(c, side);
+        line.setBackground(null);
         ((LinearLayout.LayoutParams) line.getLayoutParams()).topMargin = dp(c, 20);
         box.addView(line);
         LinearLayout row = new LinearLayout(c);

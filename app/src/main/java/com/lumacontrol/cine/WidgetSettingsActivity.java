@@ -176,7 +176,7 @@ public class WidgetSettingsActivity extends Base {
             + "• La barra de arriba queda fija con el título y las pestañas, y el + rebota\n"
             + "• Actores y directores con el mismo diseño: una fila por oficio, avisos en el + y biografía en español\n"
             + "• La campana solo sale si pediste aviso\n"
-            + "• Letras más grandes, líneas finas entre secciones y «Con detalles» renovada, con corazón y ojo";
+            + "• Letras más grandes, fondo gris alternado entre secciones y «Con detalles» renovada, con corazón y ojo";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();

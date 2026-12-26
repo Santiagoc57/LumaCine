@@ -298,4 +298,5 @@ public class ParseTest {
         assertTrue(Suggest.surname(l, "nolan")); l.add(new org.json.JSONObject("{type:movie,title:'Nolan',votes:900}")); assertFalse(Suggest.surname(l, "nolan"));
         assertFalse("the start of a word isn't a surname", Suggest.surname(l, "nola"));
     }
+    @Test public void greyInTurns() { assertFalse(Bands.grey(0, 1)); assertTrue(Bands.grey(1, 1)); assertFalse(Bands.grey(2, 1)); assertTrue(Bands.grey(0, 0)); }
 }

@@ -39,6 +39,7 @@ public class HomeActivity extends Base {
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, 0, 0, Ui.dp(this, 40));
+        Bands.on(box, 1);
         sv.addView(box);
         root = Ui.withNav(this, sv, "home");
         setContentView(root);
@@ -214,7 +215,7 @@ public class HomeActivity extends Base {
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             View p = new View(this);
-            p.setBackground(Ui.round(text ? Ui.HOLE : Ui.CARD, Ui.dp(this, text ? 8 : 12)));
+            p.setBackground(Ui.round(Ui.HOLE, Ui.dp(this, text ? 8 : 12)));
             col.addView(p, new LinearLayout.LayoutParams(w, text ? w * 3 / 2 : hh));
             if (text) {
                 // as tall as a title of two lines and the year, measured by the same letters
@@ -431,7 +432,7 @@ public class HomeActivity extends Base {
                     FrameLayout card = new FrameLayout(this);
                     ImageView bd = new ImageView(this);
                     bd.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    bd.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 12)));
+                    bd.setBackground(Ui.round(Ui.HOLE, Ui.dp(this, 12)));
                     bd.setClipToOutline(true);
                     card.addView(bd, new FrameLayout.LayoutParams(w, hh));
                     ImageView fade = new ImageView(this);
@@ -497,7 +498,7 @@ public class HomeActivity extends Base {
         int w = getResources().getDisplayMetrics().widthPixels * 80 / 100;
         for (JSONObject it : picks) {
             LinearLayout card = new LinearLayout(this);
-            card.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 14)));
+            card.setBackground(Ui.round(Ui.PANEL, Ui.dp(this, 14)));
             card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
             ImageView p = new ImageView(this);
             p.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -693,7 +694,7 @@ public class HomeActivity extends Base {
         int w = Ui.dp(this, 240), hh = Ui.dp(this, 135);
         for (JSONObject it : items) {
             android.widget.FrameLayout f = new android.widget.FrameLayout(this);
-            f.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 12)));
+            f.setBackground(Ui.round(Ui.HOLE, Ui.dp(this, 12)));
             f.setClipToOutline(true);
             ImageView img = new ImageView(this);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
