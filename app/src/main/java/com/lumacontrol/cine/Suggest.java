@@ -68,15 +68,17 @@ final class Suggest {
 
     private static List<JSONObject> items(JSONArray a) { List<JSONObject> l = new ArrayList<>(); for (int i = 0; i < a.length(); i++) l.add(a.optJSONObject(i)); return l; }
 
-    /** «nolan»: a surname much better known than any title with that word. */
+    /** «nolan»: someone whose work is much more seen than any title with that word. */
     static boolean surname(List<JSONObject> l, String q) {
         double p = 0, t = 0;
         for (JSONObject x : l) {
             String n = plain(x.optString("title"));
-            if ("person".equals(x.optString("type"))) { if ((" " + n + " ").contains(" " + q + " ")) p = Math.max(p, x.optDouble("pop", 0)); }
-            else if (tier(n, q) > 1) t = Math.max(t, x.optDouble("pop", 0));
+            double v = x.optDouble("votes", 0);
+            if ("person".equals(x.optString("type"))) { if ((" " + n + " ").contains(" " + q + " ")) p = Math.max(p, v); }
+            else if (n.equals(q) && v >= 500) return false;
+            else if (tier(n, q) > 1) t = Math.max(t, v);
         }
-        return q.length() > 3 && p >= 3 && p > 2 * t;
+        return q.length() > 3 && p >= 2000 && p > 5 * t;
     }
 
     /** Without accents, signs or the article in front: «The Batman» → «batman». */

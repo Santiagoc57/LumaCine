@@ -65,15 +65,20 @@ final class Fx {
     // ---------- the «+» ----------
     /** Always there: it arrives with a bounce, sinks under the finger, turns into a ✕ and hangs back a little when the page moves. */
     static final class Plus {
-        private final View f; private final float far; private final Spring size, lag, turn; private int y; private boolean open;
+        private final View f; private final float far; private final Spring size, lag, turn; private final android.widget.ScrollView sv; private int y; private boolean open, gone;
         Plus(View f, android.widget.ScrollView sv) {
-            this.f = f; far = 12 * dp(f); size = new Spring(moves() ? 0 : 1, .002f, this::draw); lag = new Spring(0, .3f, this::draw); turn = new Spring(0, .2f, this::draw);
-            draw(); f.postDelayed(() -> size.to(1), 260);
-            f.setOnTouchListener((v, e) -> { int a = e.getActionMasked(); if (a == MotionEvent.ACTION_DOWN) size.to(.82f); else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) size.to(1); return false; });
-            sv.getViewTreeObserver().addOnScrollChangedListener(() -> { int d = sv.getScrollY() - y; y += d; if (d != 0 && !open) lag.push(-d * .2f, far); });
+            this.f = f; this.sv = sv; far = 12 * dp(f); size = new Spring(moves() ? 0 : 1, .002f, this::draw); lag = new Spring(0, .3f, this::draw); turn = new Spring(0, .2f, this::draw);
+            draw(); f.postDelayed(() -> size.to(gone ? 0 : 1), 260);
+            f.setOnTouchListener((v, e) -> { int a = e.getActionMasked(); if (gone) return true; if (a == MotionEvent.ACTION_DOWN) size.to(.82f); else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) size.to(1); return false; });
+            sv.getViewTreeObserver().addOnScrollChangedListener(() -> { int d = sv.getScrollY() - y; y += d; if (d != 0 && !open) lag.push(-d * .2f, far); end(); });
+        }
+        /** At the very bottom it leaves, so the page needs no hole for it; it comes back as soon as you go up. Where nothing scrolls, it stays. */
+        private void end() {
+            boolean g = !open && sv.getScrollY() > 0 && sv.getChildAt(0) != null && sv.getScrollY() + sv.getHeight() >= sv.getChildAt(0).getHeight() + sv.getPaddingTop() + sv.getPaddingBottom() - 4 * dp(f);
+            if (g != gone) { gone = g; f.setClickable(!g); size.to(g ? 0 : 1); }
         }
         void open(boolean o) { open = o; turn.to(o ? 45 : 0); }
-        private void draw() { float k = Math.abs(lag.pos) / far; f.setTranslationY(lag.pos); f.setScaleX(size.pos * (1 - .08f * k)); f.setScaleY(size.pos * (1 + .08f * k)); f.setRotation(turn.pos); }
+        private void draw() { float k = Math.abs(lag.pos) / far; f.setTranslationY(lag.pos); float z = Math.max(0, size.pos); f.setScaleX(z * (1 - .08f * k)); f.setScaleY(z * (1 + .08f * k)); f.setRotation(turn.pos); }
     }
 
     /** The options of the «+» come out one after another from the button, and leave together. */

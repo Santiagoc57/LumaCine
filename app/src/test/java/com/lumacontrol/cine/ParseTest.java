@@ -294,8 +294,8 @@ public class ParseTest {
     }
     @Test public void aFamousSurname() throws Exception {
         java.util.List<org.json.JSONObject> l = new java.util.ArrayList<>();
-        l.add(new org.json.JSONObject("{type:movie,title:'Nolan the Samurai',pop:1}")); l.add(new org.json.JSONObject("{type:person,title:'Christopher Nolan',pop:12}"));
-        assertTrue(Suggest.surname(l, "nolan")); l.add(new org.json.JSONObject("{type:movie,title:'Nolan',pop:9}")); assertFalse(Suggest.surname(l, "nolan"));
+        l.add(new org.json.JSONObject("{type:movie,title:'Nolan the Samurai',votes:3}")); l.add(new org.json.JSONObject("{type:person,title:'Christopher Nolan',votes:39000}"));
+        assertTrue(Suggest.surname(l, "nolan")); l.add(new org.json.JSONObject("{type:movie,title:'Nolan',votes:900}")); assertFalse(Suggest.surname(l, "nolan"));
         assertFalse("the start of a word isn't a surname", Suggest.surname(l, "nola"));
     }
 }

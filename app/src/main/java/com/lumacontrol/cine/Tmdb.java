@@ -967,9 +967,9 @@ final class Tmdb {
             JSONArray a = fs.get(n).get();
             for (int i = 0; a != null && i < a.length(); i++) {
                 JSONObject x = a.getJSONObject(i);
-                if (n == 4) { if (!s(x, "profile_path").isEmpty()) people.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path")).put("year", "Persona").put("pop", x.optDouble("popularity", 0))); continue; }
+                if (n == 4) { if (!s(x, "profile_path").isEmpty()) people.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path")).put("year", "Persona").put("votes", seen(x))); continue; }
                 if (s(x, "poster_path").isEmpty()) continue;
-                JSONObject o = item(kinds[n], x).put("orig", s(x, n % 2 == 0 ? "original_title" : "original_name"));
+                JSONObject o = item(kinds[n], x).put("orig", s(x, n % 2 == 0 ? "original_title" : "original_name")).put("votes", x.optDouble("vote_count", 0));
                 if (keys.add(Store.key(o))) titles.add(o);
             }
         } catch (Exception e) { whole = false; }
@@ -978,6 +978,14 @@ final class Tmdb {
         out.addAll(people);
         if (whole) Suggest.ASKED.put(k, new ArrayList<>(out));
         return out;
+    }
+
+    /** How many voted the best known thing someone did. */
+    private static double seen(JSONObject person) {
+        double m = 0;
+        JSONArray a = person.optJSONArray("known_for");
+        for (int i = 0; a != null && i < a.length(); i++) m = Math.max(m, a.optJSONObject(i).optDouble("vote_count", 0));
+        return m;
     }
 
     static JSONObject person(Context c, int id) throws Exception {

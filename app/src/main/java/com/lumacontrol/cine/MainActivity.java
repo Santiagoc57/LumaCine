@@ -154,7 +154,7 @@ public class MainActivity extends Base {
 
     /** Every tab fills the screen under the bar, so changing it doesn't make the page jump. */
     void tabRoom() {
-        int room = scroll.getHeight() - dp(60) - findViewById(R.id.tabs_box).getHeight() - dp(96);
+        int room = scroll.getHeight() - dp(60) - findViewById(R.id.tabs_box).getHeight() - dp(24);
         for (int id : new int[]{R.id.info_box, R.id.cast, R.id.reviews, R.id.cine_box}) { View v = findViewById(id); if (v.getMinimumHeight() != room) v.setMinimumHeight(room); }
     }
 
