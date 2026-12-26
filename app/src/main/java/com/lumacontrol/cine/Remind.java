@@ -256,5 +256,5 @@ final class Remind {
             a.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
     }
 
-    static void toast(Activity a, String t) { Notice.show(a, null, t); }
+    static void toast(Activity a, String t) { Notice.show(a, null, t); if (a instanceof MainActivity) ((MainActivity) a).bell(); }
 }

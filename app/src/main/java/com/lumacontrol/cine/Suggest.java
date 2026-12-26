@@ -1,0 +1,120 @@
+package com.lumacontrol.cine;
+
+import android.content.Context;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** What the search shows while TMDB answers: the titles this phone already knows, best match first. */
+final class Suggest {
+    /** A title with its names ready to be compared. */
+    static final class Known { final JSONObject it; final String name, orig; Known(JSONObject x) { it = x; name = plain(x.optString("title")); orig = plain(x.optString("orig")); } }
+
+    static final Map<String, Known> ALL = new ConcurrentHashMap<>();
+    /** The last answers, whole: going back a letter costs nothing. */
+    static final Map<String, List<JSONObject>> ASKED = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<String, List<JSONObject>>(32, .75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, List<JSONObject>> e) { return size() > 60; }
+    });
+    private static boolean loaded;
+
+    static void add(List<JSONObject> l) { for (JSONObject x : l) if (!x.optString("poster").isEmpty()) ALL.putIfAbsent(x.optString("type") + x.optInt("id"), new Known(x)); }
+
+    /** Your lists and every list and row kept on the phone. Takes a moment: not from the main thread. */
+    static synchronized void load(Context c) {
+        if (loaded) return;
+        loaded = true;
+        add(Store.list(c));
+        java.io.File[] fs = c.getCacheDir().listFiles((d, n) -> n.startsWith("sec_") && n.endsWith(".json"));
+        if (fs == null) return;
+        java.util.Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        for (java.io.File f : fs) {
+            if (ALL.size() > 6000) return;
+            try {
+                JSONArray a = new JSONObject(Store.read(f)).optJSONArray("results");
+                List<JSONObject> l = new ArrayList<>();
+                for (int i = 0; a != null && i < a.length(); i++) {
+                    JSONObject x = a.getJSONObject(i);
+                    String t = Tmdb.s(x, "media_type");
+                    if (t.isEmpty()) t = x.has("title") ? "movie" : x.has("first_air_date") ? "tv" : "";
+                    if (t.equals("movie") || t.equals("tv")) l.add(Tmdb.item(t, x).put("orig", Tmdb.s(x, t.equals("movie") ? "original_title" : "original_name")));
+                }
+                add(l);
+            } catch (Exception ignored) { }
+        }
+    }
+
+    /** Without accents, signs or the article in front: «The Batman» → «batman». */
+    static String plain(String s) {
+        String t = Pick.norm(s).replaceAll("[^\\p{L}\\p{N}]+", " ").trim(), u = t.replaceFirst("^(the|a|an|el|la|los|las|un|una) (?=.)", "");
+        return u;
+    }
+
+    /** How well a name answers what's typed: 6 the same, 5 begins so, 4 a word of it does, 3 all the words are there, 1 with a slip of the finger, 0 no. */
+    static int tier(String name, String q) {
+        if (name.isEmpty() || q.isEmpty()) return 0;
+        if (name.equals(q)) return 6;
+        if (name.startsWith(q)) return 5;
+        if ((" " + name).contains(" " + q)) return 4;
+        if (q.length() > 3 && name.replace(" ", "").startsWith(q.replace(" ", ""))) return 4;
+        String[] in = name.split(" ");
+        int worst = 3;
+        for (String w : q.split(" ")) {
+            int best = 0;
+            for (String x : in) if (x.startsWith(w)) { best = 3; break; } else if (slip(w, x)) best = 1;
+            worst = Math.min(worst, best);
+            if (worst == 0) return 0;
+        }
+        return worst;
+    }
+
+    /** One wrong, missing, extra or swapped letter (two in long words) in what's typed so far of that word. */
+    static boolean slip(String w, String x) {
+        if (w.length() < 4 || x.length() < w.length() - 1 || w.charAt(0) != x.charAt(0)) return false;
+        int max = w.length() >= 8 ? 2 : 1;
+        for (int n = Math.max(1, w.length() - 1); n <= Math.min(x.length(), w.length() + 1); n++) if (apart(w, x.substring(0, n)) <= max) return true;
+        return false;
+    }
+
+    private static int apart(String a, String b) {
+        int[][] d = new int[a.length() + 1][b.length() + 1];
+        for (int i = 0; i <= a.length(); i++) for (int j = 0; j <= b.length(); j++) {
+            if (i == 0 || j == 0) { d[i][j] = i + j; continue; }
+            d[i][j] = Math.min(Math.min(d[i - 1][j], d[i][j - 1]) + 1, d[i - 1][j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+            if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1)) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        }
+        return d[a.length()][b.length()];
+    }
+
+    /** The match counts most; between two that match alike (or nearly), the best known. */
+    static double score(int tier, double pop) { return tier + 1.6 * Math.log10(1 + Math.max(0, pop)); }
+
+    private static double score(Known k, String q, int[] tier) { tier[0] = Math.max(tier(k.name, q), tier(k.orig, q)); return score(tier[0], k.it.optDouble("pop", 5)); }
+
+    /** At once, from memory. */
+    static List<JSONObject> now(String typed, int max) {
+        String q = plain(typed);
+        List<Object[]> l = new ArrayList<>();
+        int[] t = {0};
+        for (Known k : ALL.values()) { double s = score(k, q, t); if (t[0] > 0) l.add(new Object[]{s, k.it}); }
+        return best(l, max);
+    }
+
+    /** TMDB's answer in our order: it finds more names, but puts anything famous first. */
+    static List<JSONObject> sort(List<JSONObject> in, String typed) {
+        String q = plain(typed);
+        List<Object[]> l = new ArrayList<>();
+        int[] t = {0};
+        for (JSONObject x : in) l.add(new Object[]{score(new Known(x), q, t), x});
+        return best(l, in.size());
+    }
+
+    private static List<JSONObject> best(List<Object[]> l, int max) {
+        l.sort((a, b) -> Double.compare((Double) b[0], (Double) a[0]));
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(max, l.size()); i++) out.add((JSONObject) l.get(i)[1]);
+        return out;
+    }
+}

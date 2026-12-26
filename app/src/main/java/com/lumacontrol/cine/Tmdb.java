@@ -85,6 +85,7 @@ final class Tmdb {
         JSONArray g = x.optJSONArray("genre_ids");
         o.put("genres", g == null ? new JSONArray() : g);
         o.put("tmdbVote", x.optDouble("vote_average", 0));
+        if (x.has("popularity")) o.put("pop", x.optDouble("popularity", 0));
         return o;
     }
 
@@ -933,14 +934,12 @@ final class Tmdb {
                 JSONObject x = a.getJSONObject(i);
                 if (!"person".equals(x.optString("media_type", "person"))) continue;
                 out.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path"))
-                        .put("year", s(x, "known_for_department").replace("Acting", "Actuación").replace("Directing", "Dirección")));
+                        .put("year", People.dept(s(x, "known_for_department"))));
             }
         } catch (Exception ignored) { }
         return out;
     }
 
-    /** Everything on TMDB: films, series and people. */
-    /** Worldwide search: movies and series (2 pages each, most popular first) plus people. */
     /** What people are watching this week, films and series taking turns. */
     static List<JSONObject> popular(Context c) {
         List<JSONObject> m = section(c, "popular_m", "/trending/movie/week", "movie"), t = section(c, "popular_t", "/trending/tv/week", "tv"), out = new ArrayList<>();
@@ -948,37 +947,52 @@ final class Tmdb {
         return out;
     }
 
+    static final java.util.concurrent.ExecutorService SEARCH = Ui.pool(8);
+
+    /** Worldwide: films and series (2 pages of each) and, after them, people. All asked at the same time, so it takes what the slowest one does. */
     static List<JSONObject> searchAll(Context c, String q) {
-        List<JSONObject> titles = new ArrayList<>(), people = new ArrayList<>();
-        for (String t : new String[]{"movie", "tv"}) for (int pg = 1; pg <= 2; pg++) {
-            try {
-                JSONObject r = new JSONObject(Net.get(url(c, "/search/" + t + "?include_adult=false&page=" + pg + "&query=" + Net.enc(q))));
-                JSONArray a = r.optJSONArray("results");
-                if (a != null) for (int i = 0; i < a.length(); i++) {
-                    JSONObject x = a.getJSONObject(i);
-                    if (!s(x, "poster_path").isEmpty()) titles.add(item(t, x).put("pop", x.optDouble("popularity")));
-                }
-                if (pg >= r.optInt("total_pages", 1)) break;
-            } catch (Exception ignored) { }
+        String k = q.trim().toLowerCase(java.util.Locale.ROOT);
+        List<JSONObject> had = Suggest.ASKED.get(k);
+        if (had != null) return new ArrayList<>(had);
+        List<java.util.concurrent.Future<JSONArray>> fs = new ArrayList<>();
+        String[] kinds = {"movie", "tv", "movie", "tv", "person"};
+        for (int i = 0; i < kinds.length; i++) {
+            String path = "/search/" + kinds[i] + "?include_adult=false&page=" + (i == 2 || i == 3 ? 2 : 1) + "&query=" + Net.enc(q);
+            fs.add(SEARCH.submit(() -> new JSONObject(Net.get(url(c, path))).optJSONArray("results")));
         }
-        titles.sort((x, y) -> Double.compare(y.optDouble("pop"), x.optDouble("pop")));
-        try {
-            JSONArray a = new JSONObject(Net.get(url(c, "/search/person?include_adult=false&query=" + Net.enc(q)))).optJSONArray("results");
-            if (a != null) for (int i = 0; i < a.length(); i++) {
+        List<JSONObject> titles = new ArrayList<>(), people = new ArrayList<>();
+        Set<String> keys = new HashSet<>();
+        boolean whole = true;
+        for (int n = 0; n < kinds.length; n++) try {
+            JSONArray a = fs.get(n).get();
+            for (int i = 0; a != null && i < a.length(); i++) {
                 JSONObject x = a.getJSONObject(i);
-                if (s(x, "profile_path").isEmpty()) continue;
-                people.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path")).put("year", "Persona"));
+                if (n == 4) { if (!s(x, "profile_path").isEmpty()) people.add(new JSONObject().put("type", "person").put("id", x.optInt("id")).put("title", s(x, "name")).put("poster", s(x, "profile_path")).put("year", "Persona")); continue; }
+                if (s(x, "poster_path").isEmpty()) continue;
+                JSONObject o = item(kinds[n], x).put("orig", s(x, n % 2 == 0 ? "original_title" : "original_name"));
+                if (keys.add(Store.key(o))) titles.add(o);
             }
-        } catch (Exception ignored) { }
-        titles.addAll(people);
-        return titles;
+        } catch (Exception e) { whole = false; }
+        List<JSONObject> out = Suggest.sort(titles, q);
+        Suggest.add(out);
+        out.addAll(people);
+        if (whole) Suggest.ASKED.put(k, new ArrayList<>(out));
+        return out;
     }
 
     static JSONObject person(Context c, int id) throws Exception {
-        JSONObject p = get(c, "/person/" + id + "?append_to_response=combined_credits");
+        JSONObject p = get(c, "/person/" + id + "?append_to_response=combined_credits,translations");
         if (s(p, "biography").isEmpty()) {
-            try { p.put("biography", s(new JSONObject(Net.get(API + "/person/" + id + "?api_key=" + Store.s(c, "tmdb") + "&language=en-US")), "biography")); } catch (Exception ignored) { }
+            JSONObject t = p.optJSONObject("translations");
+            JSONArray a = t == null ? null : t.optJSONArray("translations");
+            // any Spanish (Mexico, Argentina…) before English
+            for (String lang : new String[]{L.en ? "en" : "es", "en"}) for (int i = 0; a != null && i < a.length() && s(p, "biography").isEmpty(); i++) {
+                JSONObject x = a.getJSONObject(i);
+                String b = lang.equals(x.optString("iso_639_1")) && x.optJSONObject("data") != null ? s(x.getJSONObject("data"), "biography") : "";
+                if (!b.isEmpty()) p.put("biography", b).put("foreign", !L.en && lang.equals("en"));
+            }
         }
+        p.remove("translations");
         return p;
     }
 

@@ -259,4 +259,33 @@ public class ParseTest {
         assertEquals(0.5, Taste.fade(20), 0);
         assertEquals(0, Taste.fade(300), 0);
     }
+
+    private static int fits(String title, String typed) { return Suggest.tier(Suggest.plain(title), Suggest.plain(typed)); }
+
+    @Test public void suggestsWhileYouType() {
+        assertEquals(6, fits("Dune", "dune")); assertEquals("the article doesn't count", 6, fits("The Batman", "batman"));
+        assertEquals(5, fits("Spider-Man: No Way Home", "spider m")); assertEquals("with or without the hyphen", 4, fits("Spider-Man: No Way Home", "spiderman"));
+        assertEquals(4, fits("El señor de los anillos", "anil")); assertEquals("in any order", 3, fits("Harry Potter y la piedra filosofal", "piedra harry"));
+        assertEquals("a swapped letter", 1, fits("Interstellar", "intersetllar")); assertEquals("a missing one", 1, fits("Oppenheimer", "openheimer"));
+        assertEquals(0, fits("Dune", "matrix")); assertEquals("", Suggest.plain("¿?"));
+    }
+    @Test public void theKnownOneBeatsTheExactOne() {
+        assertTrue(Suggest.score(5, 100) > Suggest.score(6, 1)); assertTrue(Suggest.score(6, 60) > Suggest.score(5, 100)); assertTrue("fame alone isn't enough", Suggest.score(5, 1) > Suggest.score(0, 900));
+    }
+    @Test public void oldCardStylesBecomePosters() {
+        assertEquals(0, ListActivity.styleAt(1)); assertEquals(0, ListActivity.styleAt(2)); assertEquals("Con detalles", ListActivity.STYLES[ListActivity.styleAt(3)]); assertEquals("Escenas", ListActivity.STYLES[ListActivity.styleAt(4)]);
+    }
+    @Test public void theSpringPassesAndStops() {
+        Fx.Spring s = new Fx.Spring(0, .002f, () -> { }); s.goal = 1; float top = 0; int n = 0;
+        while (!s.step(.016f) && n++ < 400) top = Math.max(top, s.pos);
+        assertTrue("goes past it", top > 1.05f && top < 1.6f); assertEquals(1, s.pos, 0); assertTrue("under a second and a half", n < 95);
+    }
+    @Test public void aPersonsWorkInRows() throws Exception {
+        java.util.List<org.json.JSONObject> l = People.credits(new org.json.JSONObject("{cast:[{id:1,media_type:movie,title:A,character:Bob,vote_count:5}],crew:["
+                + "{id:1,media_type:movie,title:A,job:Producer},{id:2,media_type:movie,title:B,job:Editor},{id:3,media_type:movie,title:C,job:Editor},{id:4,media_type:movie,title:D,job:Grip}]}"));
+        StringBuilder b = new StringBuilder();
+        for (String[] w : People.kinds(l, "Acting")) b.append(w[0]);
+        assertEquals("known for first, then the most, the rest last", "aepx", b.toString());
+        assertEquals("Novato, California, Estados Unidos", People.place("Novato, California, USA")); assertEquals("Montaje", People.dept("Editing"));
+    }
 }

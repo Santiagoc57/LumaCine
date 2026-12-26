@@ -250,7 +250,6 @@ Cancelar	Cancel
 Cartelera	Now playing
 Cartelera y horarios	Now playing and showtimes
 Carteles	Posters
-Carteles grandes	Large posters
 Categorías	Categories
 Cerrando…	Signing out…
 Cerrar	Close
@@ -303,7 +302,6 @@ Conectando…	Connecting…
 Conectar	Connect
 conectar sesion usuario	connect session user account
 conectar token v4	connect token v4
-Conocido por	Known for
 Conservar	Keep
 Contar un problema	Report a problem
 Continuar	Continue
@@ -327,7 +325,6 @@ corta larga minutos	short long minutes
 Cortas	Short
 Cosas nuevas	New things
 Creación	Creation
-Creada por 	Created by 
 Creando la portada… tarda cerca de un minuto	Creating the cover… it takes about a minute
 Creando…	Creating…
 Crear	Create
@@ -376,7 +373,6 @@ Diciembre	December
 Dirección	Directing
 Dirección/creación: 	Directed/created by: 
 Directores que le gustan: 	Directors they like: 
-Dirigida por 	Directed by 
 Dirigió	Directed
 Diseño de las filas	Row design
 diseño grandes pequeños tarjetas	design large small cards
@@ -647,7 +643,6 @@ Mi 	My
 Mi actividad	My activity
 Mi top	My top
 Mi Watchlist	My Watchlist
-Miniaturas	Thumbnails
 Mirando dónde están…	Checking where they are…
 Mirando tu Watchlist…	Looking at your Watchlist…
 Mis géneros	My genres
@@ -954,7 +949,6 @@ Series en tus listas	Shows in your lists
 ShareCard.java|Historia	Story
 Si no explota algo en diez minutos, miras el celular.	If nothing explodes in ten minutes, you look at your phone.
 Si un título está repetido queda una sola vez.\n\n¿Qué hago con 	A repeated title is kept only once.\n\nWhat do I do with 
-Siguiendo	Following
 Sin clave. Toca para ponerla	No key. Tap to add it
 Sin conectar	Not connected
 Sin conectar. Toca para empezar	Not connected. Tap to start
@@ -1044,7 +1038,6 @@ Todavía no hay suficiente para tu resumen	There isn't enough yet for your recap
 Todo	All
 Todo al día	All up to date
 Todo de 	Everything by 
-Todo en lo que ha participado (	Everything they've been in (
 Todo lo anterior, con voces más naturales para la narración y portadas de listas hechas con IA. Pagas por uso en tu cuenta.	Everything above, with more natural voices for the narration and list covers made with AI. You pay by use in your account.
 Todos	All
 Token de lectura de TMDB	TMDB read token
@@ -1118,7 +1111,6 @@ Ver la bienvenida otra vez	See the welcome again
 Ver la cartelera y los horarios ›	See what's on and showtimes ›
 Ver las 	See all 
 Ver todo (	See all (
-Ver todo ›	See all ›
 Ver: 	See: 
 Versión 	Version 
 Viajero de mundos	World traveler
@@ -1204,7 +1196,6 @@ YouTube e iTunes	YouTube and iTunes
 ¿Qué te gusta?	What do you like?
 ¿Qué veo hoy?	What do I watch?
 ¿Qué veo hoy? (IA)	What do I watch? (AI)
-¿Qué veo hoy? ›	What do I watch? ›
 ¿Te mandaron una invitación?	Did you get an invitation?
 ¿Vienes de Letterboxd o IMDb? Importa tu historial ›	Coming from Letterboxd or IMDb? Import your history ›
 ¿Volver al orden original?	Back to the original order?
@@ -1255,3 +1246,17 @@ Ajustes	Settings
 • Desliza la imagen de arriba para ver más escenas de cada título\n	• Swipe the picture at the top to see more scenes from each title\n
 • Buscador: una X borra lo escrito y la búsqueda por foto va aparte\n	• Search: an X clears what you typed, and photo search has its own button\n
 • «¿Qué veo hoy?» con IA está en Recomendados para ti	• “What do I watch?” with AI is in Recommended for you
+Música y sonido	Music and sound
+Arte	Art
+Vestuario y maquillaje	Costume and make-up
+Efectos visuales	Visual effects
+Iluminación	Lighting
+Equipo técnico	Crew
+Creó	Created
+Escribió	Wrote
+Produjo	Produced
+Otros trabajos	Other work
+Ver todo	See all
+Con aviso de sus estrenos	You'll be told about their releases
+Quitar el aviso de sus estrenos	Stop telling me about their releases
+Con aviso: cambiarlo o quitarlo	Reminder on: change or remove it

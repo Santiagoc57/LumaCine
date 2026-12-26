@@ -33,9 +33,9 @@ public class MainActivity extends Base {
     ScrollView scroll;
     ImageView backdrop;
     Slides slides;
-    TextView title, label, meta, people, overview;
+    TextView title, meta, overview;
     LinearLayout providers;
-    TextView status, gridLabel, moreHead;
+    TextView status, gridLabel;
     LinearLayout facts;
     ImageView bNarrate;
     LinearLayout cast, more;
@@ -57,14 +57,11 @@ public class MainActivity extends Base {
         scroll = findViewById(R.id.scroll);
         backdrop = findViewById(R.id.backdrop);
         title = findViewById(R.id.title);
-        label = findViewById(R.id.label);
         meta = findViewById(R.id.meta);
-        people = findViewById(R.id.people);
         providers = findViewById(R.id.providers);
         overview = findViewById(R.id.overview);
         cast = findViewById(R.id.cast);
         more = findViewById(R.id.more);
-        moreHead = findViewById(R.id.more_head);
         facts = findViewById(R.id.facts);
         status = findViewById(R.id.status);
         gridLabel = findViewById(R.id.grid_label);
@@ -73,13 +70,10 @@ public class MainActivity extends Base {
         grid = findViewById(R.id.grid);
         search = findViewById(R.id.search);
         bNarrate = findViewById(R.id.b_narrate);
-        findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        findViewById(R.id.top_search).setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search")));
         findViewById(R.id.fab).setOnClickListener(v -> toggleFab());
         findViewById(R.id.fab_shade).setOnClickListener(v -> toggleFab());
-        findViewById(R.id.top_share).setOnClickListener(v -> { if (cur != null) ShareCard.share(this, cur); });
-        findViewById(R.id.m_remind).setOnClickListener(v -> { toggleFab(); if (cur != null) Remind.ask(this, java.util.Collections.singletonList(cur)); });
         findViewById(R.id.top_bell).setOnClickListener(v -> { if (cur != null) Remind.ask(this, java.util.Collections.singletonList(cur)); });
+        findViewById(R.id.m_remind).setOnClickListener(v -> { toggleFab(); if (cur != null) Remind.ask(this, java.util.Collections.singletonList(cur)); });
         findViewById(R.id.m_pin).setOnClickListener(v -> {
             toggleFab();
             if (cur == null) return;
@@ -95,7 +89,6 @@ public class MainActivity extends Base {
         findViewById(R.id.m_watch).setOnClickListener(v -> { toggleFab(); toggleWatch(); });
         findViewById(R.id.m_fav).setOnClickListener(v -> { toggleFab(); toggleFav(); });
         findViewById(R.id.m_seen).setOnClickListener(v -> { toggleFab(); askSeen(); });
-        findViewById(R.id.top_home).setOnClickListener(v -> startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
         findViewById(R.id.tab_info).setOnClickListener(v -> tab(true));
         findViewById(R.id.tab_cast).setOnClickListener(v -> tab(false));
         findViewById(R.id.b_trailer).setOnClickListener(v -> trailer());
@@ -110,21 +103,17 @@ public class MainActivity extends Base {
             public void onTextChanged(CharSequence s, int a, int c, int d) { }
             public void afterTextChanged(Editable s) { status.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE); }
         });
-        // «+» steps aside going down, so it never covers the last row, and returns going up
-        View fab = findViewById(R.id.fab);
-        int[] lastY = {0};
-        boolean[] away = {false};
-        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
-            if (Math.abs(y - lastY[0]) < dp(12) && y > dp(24)) return;
-            boolean go = y > lastY[0] && y > dp(24);
-            lastY[0] = y;
-            if (go == away[0] || findViewById(R.id.fab_menu).getVisibility() == View.VISIBLE) return;
-            away[0] = go;
-            fab.animate().translationY(go ? dp(96) : 0).setDuration(180).start();
-        });
+        plus = new Fx.Plus(findViewById(R.id.fab), scroll);
+        View bar = findViewById(R.id.top_bar), tabs = findViewById(R.id.tabs_box);
+        bar.setOnClickListener(v -> scroll.smoothScrollTo(0, 0));
+        bar.setClickable(false);
+        // over what goes under it, with no shadow
+        tabs.setOutlineProvider(null);
+        tabs.setTranslationZ(dp(1));
+        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> headBar());
+        scroll.getChildAt(0).addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> { headBar(); scroll.post(this::tabRoom); });
         around = Ui.ctx;
         Ui.ctx = null;
-        findViewById(R.id.top_share).setVisibility(View.GONE);
         search.setText(Store.s(this, "query"));
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
@@ -133,6 +122,43 @@ public class MainActivity extends Base {
         });
         search.setOnEditorActionListener((v, id, e) -> { if (id == EditorInfo.IME_ACTION_SEARCH) aiSearch(search.getText().toString()); return true; });
     }
+
+    Fx.Plus plus;
+
+    /** How far down the page something is. */
+    private int at(View v) {
+        android.graphics.Rect r = new android.graphics.Rect();
+        scroll.offsetDescendantRectToMyCoords(v, r);
+        return r.top;
+    }
+
+    /** The bar on top turns solid, and takes the name, as the picture goes by; the tabs stop under it. */
+    void headBar() {
+        View bar = findViewById(R.id.top_bar), tabs = findViewById(R.id.tabs_box), name = findViewById(R.id.top_title);
+        int y = scroll.getScrollY(), top = at(title), tall = dp(60);
+        float solid = Fx.part(y, top - tall, top - dp(20)), named = Fx.part(y, top + title.getHeight() - tall - dp(12), top + title.getHeight() - tall + dp(12));
+        bar.setBackgroundColor(Ui.BG & 0xFFFFFF | Math.round(255 * solid) << 24);
+        bar.setClickable(solid == 1);
+        name.setAlpha(named);
+        name.setTranslationY(dp(10) * (1 - named));
+        for (int id : new int[]{R.id.top_back, R.id.top_bell, R.id.b_trailer, R.id.b_narrate}) {
+            ImageView b = findViewById(id);
+            b.setImageTintList(android.content.res.ColorStateList.valueOf((Integer) new android.animation.ArgbEvaluator().evaluate(solid, Ui.WHITE, Ui.FG)));
+            b.getBackground().mutate().setAlpha(Math.round(255 * (1 - solid)));
+        }
+        tabs.setTranslationY(Math.max(0, y + tall - at(tabs)));
+    }
+
+    /** In the corner only while this title has a notice. */
+    void bell() { findViewById(R.id.top_bell).setVisibility(cur != null && Remind.any(this, cur) ? View.VISIBLE : View.GONE); }
+
+    /** Every tab fills the screen under the bar, so changing it doesn't make the page jump. */
+    void tabRoom() {
+        int room = scroll.getHeight() - dp(60) - findViewById(R.id.tabs_box).getHeight() - dp(96);
+        for (int id : new int[]{R.id.info_box, R.id.cast, R.id.reviews, R.id.cine_box}) { View v = findViewById(id); if (v.getMinimumHeight() != room) v.setMinimumHeight(room); }
+    }
+
+    @Override public void onBackPressed() { if (fabOpen) toggleFab(); else super.onBackPressed(); }
 
     Hero hero;
     android.widget.FrameLayout page;
@@ -196,7 +222,7 @@ public class MainActivity extends Base {
         else if (key != null || cur == null) select(Pick.tonight(this));
         else show();
         renderGrid();
-        if (i.getBooleanExtra("focusSearch", false)) { i.removeExtra("focusSearch"); h.postDelayed(() -> findViewById(R.id.top_search).performClick(), 300); }
+        if (i.getBooleanExtra("focusSearch", false)) { i.removeExtra("focusSearch"); h.postDelayed(() -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search")), 300); }
         if (narrate) narrate();
         if (seenAsk) askSeen();
         if (Tmdb.stale(this) || Store.list(this).isEmpty()) sync();
@@ -230,8 +256,6 @@ public class MainActivity extends Base {
         for (int id : new int[]{R.id.saga, R.id.music}) ((LinearLayout) findViewById(id)).removeAllViews();
         stopClip();
         more.removeAllViews();
-        moreHead.setVisibility(View.GONE);
-        findViewById(R.id.more_all).setVisibility(View.GONE);
         if (it != null && Store.find(this, Store.key(it)) != null) Store.put(this, "current", Store.key(it));
         backdrop.setImageDrawable(null);
         slides.clear();
@@ -287,12 +311,10 @@ public class MainActivity extends Base {
             return;
         }
         title.setText(cur.optString("title"));
-        label.setText(Pick.label(cur));
+        ((TextView) findViewById(R.id.top_title)).setText(cur.optString("title"));
+        bell();
         meta.setText(Pick.meta(cur) + "   ⓘ");
         meta.setOnClickListener(v -> infoSheet());
-        JSONObject dd = cur.optJSONObject("details");
-        String dir = dd == null ? "" : dd.optString("director");
-        people.setText(dir.isEmpty() ? "" : (Pick.tv(cur) ? "Creada por " : "Dirigida por ") + dir);
         providers.removeAllViews();
         overview.setText(cur.optString("overview"));
         overview.setMaxLines(4);
@@ -464,10 +486,7 @@ public class MainActivity extends Base {
                         for (int i = 0; parts != null && i < parts.length(); i++) if (!parts.getJSONObject(i).optString("poster_path").isEmpty()) l.add(Tmdb.item("movie", parts.getJSONObject(i)));
                         l.sort((a, b) -> a.optString("year").compareTo(b.optString("year")));
                         h.post(() -> { if (item == cur) {
-                            HorizontalScrollView hs = Ui.posterRow(this, imgs, h, l, 104, it -> select(it));
-                            // the same left edge as everything else in this page
-                            ((LinearLayout) hs.getChildAt(0)).setPadding(0, 0, 0, 0);
-                            row.addView(hs);
+                            row.addView(posters(l));
                         } });
                     } catch (Exception ignored) { }
                 });
@@ -677,6 +696,8 @@ public class MainActivity extends Base {
 
     void tab(int which) {
         tabNow = which;
+        int pin = at(findViewById(R.id.tabs_box)) - dp(60);
+        if (scroll.getScrollY() > pin) scroll.scrollTo(0, Math.max(0, pin));
         if (which == 3) drawCine(null);
         int[] ids = {R.id.tab_info, R.id.tab_cast, R.id.tab_rev, R.id.tab_cine};
         View[] boxes = {findViewById(R.id.info_box), cast, findViewById(R.id.reviews), findViewById(R.id.cine_box)};
@@ -882,18 +903,11 @@ public class MainActivity extends Base {
             to.addView(head("Relacionadas"));
             java.util.List<JSONObject> l = new java.util.ArrayList<>();
             for (int i = 0; i < recs.length(); i++) l.add(recs.optJSONObject(i));
-            HorizontalScrollView row = Ui.posterRow(this, imgs, h, l, 104, it -> { stopVoice(); JSONObject mine = Store.find(this, Store.key(it)); select(mine != null ? mine : it); scroll.smoothScrollTo(0, 0); });
-            row.setPadding(0, 0, 0, 0);
-            ((LinearLayout) row.getChildAt(0)).setPadding(0, 0, 0, 0);
-            to.addView(row);
+            to.addView(posters(l));
         }
     }
 
-    TextView head(String t) {
-        TextView v = Ui.bold(this, t, 17);
-        v.setPadding(0, dp(22), 0, dp(10));
-        return v;
-    }
+    LinearLayout head(String t) { return Ui.section(this, t, null, null, 0); }
 
     static final java.util.Map<String, String> LANGS = new java.util.HashMap<>();
     static { String[] l = {"en", "Inglés", "es", "Español", "fr", "Francés", "it", "Italiano", "de", "Alemán", "ja", "Japonés", "ko", "Coreano", "pt", "Portugués", "zh", "Chino", "ru", "Ruso", "sv", "Sueco", "da", "Danés", "no", "Noruego", "hi", "Hindi", "pl", "Polaco", "tr", "Turco"}; for (int i = 0; i < l.length; i += 2) LANGS.put(l[i], l[i + 1]); }
@@ -925,7 +939,9 @@ public class MainActivity extends Base {
         infoRow(box, "Estado", d.optString("status").replace("Released", "Estrenada").replace("Ended", "Terminada").replace("Returning Series", "En emisión").replace("Canceled", "Cancelada").replace("In Production", "En producción").replace("Post Production", "Posproducción"));
         org.json.JSONArray rel = d.optJSONArray("releases");
         if (rel != null && rel.length() > 0) {
-            box.addView(head("Estrenos"));
+            LinearLayout hd = head("Estrenos");
+            hd.getChildAt(0).setVisibility(View.GONE);  // the line of the last fact is already there
+            box.addView(hd);
             HorizontalScrollView hs = new HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
             LinearLayout row = new LinearLayout(this);
@@ -949,7 +965,9 @@ public class MainActivity extends Base {
         }
         org.json.JSONArray crew = Pick.crew(d.optJSONArray("crew"));
         if (crew != null && crew.length() > 0) {
-            box.addView(head("Equipo"));
+            LinearLayout hd = head("Equipo");
+            if (rel == null || rel.length() == 0) hd.getChildAt(0).setVisibility(View.GONE);
+            box.addView(hd);
             crew(box, crew, (getResources().getDisplayMetrics().widthPixels - dp(64)) / 2);
         }
         android.app.Dialog dlg = new android.app.Dialog(this, Ui.light ? android.R.style.Theme_DeviceDefault_Light_Dialog_NoActionBar : android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
@@ -979,50 +997,19 @@ public class MainActivity extends Base {
         more.removeAllViews();
         JSONObject d = item.optJSONObject("details");
         String who = d == null ? "" : d.optString("director").split(",")[0];
-        moreHead.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        moreHead.setLetterSpacing(0);
-        moreHead.setAllCaps(false);
-        moreHead.setTextSize(18);
-        moreHead.setTextColor(Ui.FG);
-        moreHead.setText(a.length() == 0 || who.isEmpty() ? "" : "Más de " + who);
-        moreHead.setVisibility(a.length() == 0 ? View.GONE : View.VISIBLE);
-        TextView all = findViewById(R.id.more_all);
-        int pid = d == null ? 0 : d.optInt("directorId");
-        all.setTextColor(Ui.LIVE);
-        all.setVisibility(a.length() == 0 || who.isEmpty() || pid == 0 ? View.GONE : View.VISIBLE);
-        all.setOnClickListener(v -> startActivity(ListActivity.person(this, pid, who, 0)));
-        int w = dp(104);
-        for (int i = 0; i < a.length(); i++) {
-            JSONObject it = a.optJSONObject(i);
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            ImageView iv = new ImageView(this);
-            iv.setBackgroundResource(R.drawable.poster_bg);
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            iv.setClipToOutline(true);
-            col.addView(iv, new LinearLayout.LayoutParams(w, w * 3 / 2));
-            TextView t = new TextView(this);
-            t.setText(it.optString("title"));
-            t.setTextColor(Ui.FG);
-            t.setTextSize(12);
-            t.setMaxLines(1);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            TextView y = new TextView(this);
-            y.setText(it.optString("year"));
-            y.setTextColor(Ui.DIM);
-            y.setTextSize(11);
-            col.addView(t, new LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT));
-            col.addView(y);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = dp(10);
-            more.addView(col, lp);
-            col.setOnClickListener(v -> {
-                JSONObject mine = Store.find(this, Store.key(it));
-                stopVoice();
-                select(mine != null ? mine : it);
-            });
-            imgs.submit(() -> { Bitmap bm = Img.get(this, it.optString("poster"), "w342", w); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
-        }
+        if (a.length() == 0 || who.isEmpty()) return;
+        int pid = d.optInt("directorId");
+        more.addView(Ui.section(this, "Más de " + who, pid == 0 ? null : "Ver todo", () -> startActivity(ListActivity.person(this, pid, who, 0)), 0));
+        java.util.List<JSONObject> l = new java.util.ArrayList<>();
+        for (int i = 0; i < a.length(); i++) l.add(a.optJSONObject(i));
+        more.addView(posters(l));
+    }
+
+    /** A row of posters from the same left edge as the rest of the page; a tap changes the title here. */
+    HorizontalScrollView posters(java.util.List<JSONObject> l) {
+        HorizontalScrollView row = Ui.posterRow(this, imgs, h, l, 104, it -> { stopVoice(); JSONObject mine = Store.find(this, Store.key(it)); select(mine != null ? mine : it); });
+        ((LinearLayout) row.getChildAt(0)).setPadding(0, 0, 0, 0);
+        return row;
     }
 
     /** Plays the YouTube trailer in a small window inside the app; "Abrir en YouTube" if it can't be embedded. */
@@ -1052,12 +1039,15 @@ public class MainActivity extends Base {
         dlg.show();
     }
 
+    boolean fabOpen;
+
     void toggleFab() {
-        View m = findViewById(R.id.fab_menu), sh = findViewById(R.id.fab_shade);
-        boolean open = m.getVisibility() != View.VISIBLE;
-        m.setVisibility(open ? View.VISIBLE : View.GONE);
-        sh.setVisibility(open ? View.VISIBLE : View.GONE);
-        findViewById(R.id.fab).animate().rotation(open ? 45 : 0).setDuration(150).start();
+        LinearLayout m = findViewById(R.id.fab_menu);
+        View sh = findViewById(R.id.fab_shade);
+        boolean open = fabOpen = !fabOpen;
+        plus.open(open);
+        Fx.fan(m, open);
+        Fx.fade(sh, open);
         if (open) {
             boolean wl = state != null && state.optBoolean("watchlist");
             ((TextView) ((LinearLayout) findViewById(R.id.m_watch)).getChildAt(0)).setText(wl ? "En tu Watchlist" : "Añadir a la Watchlist");
@@ -1260,8 +1250,8 @@ public class MainActivity extends Base {
         LinearLayout box = findViewById(R.id.music);
         box.removeAllViews();
         if (t == null) return;
-        TextView hd = head("Banda sonora");
-        hd.setPadding(0, dp(22), 0, 0);
+        LinearLayout hd = head("Banda sonora");
+        hd.getChildAt(1).setPadding(0, dp(18), 0, 0);
         box.addView(hd);
         TextView by = Ui.text(this, m.optString("artist"), 13, Ui.DIM);
         by.setPadding(0, dp(2), 0, dp(10));

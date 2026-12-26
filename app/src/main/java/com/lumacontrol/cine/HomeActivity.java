@@ -28,6 +28,8 @@ public class HomeActivity extends Base {
     final ExecutorService work = Ui.pool(5), imgs = Ui.pool(5);
     LinearLayout box;
     long built;
+    /** Where the rows begin, after the search. */
+    int first;
     FrameLayout root;
 
     @Override protected void onCreate(Bundle b) {
@@ -160,6 +162,7 @@ public class HomeActivity extends Base {
             off.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0);
             box.addView(off);
         }
+        first = box.getChildCount();
         for (String id : order(this)) if (!hidden(this, id)) add(id);
     }
 
@@ -548,31 +551,23 @@ public class HomeActivity extends Base {
     }
 
     void header(LinearLayout sec, String name, Intent more) {
-        LinearLayout hd = new LinearLayout(this);
-        hd.setGravity(Gravity.CENTER_VERTICAL);
-        hd.setPadding(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), Ui.dp(this, 10));
-        TextView t = Ui.mono(this, name);
-        t.setTextColor(Ui.SOFT);
+        LinearLayout top = Ui.section(this, name, more == null ? null : "Para esta noche".equals(name) ? "¿Qué veo hoy?" : "Ver todo", () -> startActivity(more), Ui.dp(this, 16)), hd = (LinearLayout) top.getChildAt(1);
+        // nothing above the first one to keep apart
+        if (box.indexOfChild(sec) == first) top.getChildAt(0).setVisibility(View.GONE);
+        View t = hd.getChildAt(0);
         // tap the name: sort and filter this row
         t.setOnClickListener(v -> editRow(name));
-        hd.addView(t);
         if ("Recomendados para ti".equals(name)) {
             ImageView ai = icon(R.drawable.ic_sparkle, "¿Qué veo hoy? (IA)", v -> startActivity(new Intent(this, TodayActivity.class)));
             ai.setColorFilter(Ui.LIVE);
             // easy to hit without making the row taller
             LinearLayout.LayoutParams al = (LinearLayout.LayoutParams) ai.getLayoutParams();
             al.topMargin = al.bottomMargin = -Ui.dp(this, 12);
-            hd.addView(ai);
+            hd.addView(ai, 1);
         }
         // keep it pressed to sort or filter this row
         hd.setOnLongClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); editRow(name); return true; });
-        hd.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        if (more != null) {
-            TextView all = Ui.text(this, "Para esta noche".equals(name) ? "¿Qué veo hoy? ›" : "Ver todo ›", 13, Ui.LIVE);
-            hd.addView(all);
-            all.setOnClickListener(v -> startActivity(more));
-        }
-        sec.addView(hd);
+        sec.addView(top);
     }
 
     ImageView icon(int res, View.OnClickListener l) {

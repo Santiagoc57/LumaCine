@@ -270,6 +270,9 @@ final class Ui {
     /** Titles in your TMDB watchlist: they get the red eye everywhere, like the ones in your lists. */
     static final java.util.Set<String> WATCH = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
+    /** Your TMDB favourites. */
+    static final java.util.Set<String> FAVS = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
     /** What you've already seen (marked here, rated, or in your «vistas» lists): a small check on the poster. */
     static final java.util.Set<String> SEEN = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
@@ -287,6 +290,7 @@ final class Ui {
             JSONObject m = new JSONObject(Store.s(c, "cache_mine", "{}"));
             for (java.util.Iterator<String> k = m.keys(); k.hasNext(); ) { String x = k.next(); MINE.put(x, m.optDouble(x)); }
             for (String x : Store.s(c, "cache_watch").split(",")) if (!x.isEmpty()) WATCH.add(x);
+            for (String x : Store.s(c, "cache_favs").split(",")) if (!x.isEmpty()) FAVS.add(x);
             for (String p : new String[]{"cache_seen", "seen"}) for (String x : Store.s(c, p).split(",")) if (!x.isEmpty()) SEEN.add(x);
         } catch (Exception ignored) { }
     }
@@ -327,6 +331,12 @@ final class Ui {
             for (JSONObject x : Tmdb.account(c, "watchlist")) now.add(Store.key(x));
             // what was taken out in Cinematics leaves here too (nothing came: no connection, keep what we knew)
             if (!now.isEmpty()) { WATCH.retainAll(now); WATCH.addAll(now); }
+        } catch (Exception ignored) { }
+        try {
+            java.util.Set<String> now = new java.util.HashSet<>();
+            for (JSONObject x : Tmdb.account(c, "favorite")) now.add(Store.key(x));
+            if (!now.isEmpty()) { FAVS.retainAll(now); FAVS.addAll(now); }
+            Store.put(c, "cache_favs", android.text.TextUtils.join(",", FAVS));
         } catch (Exception ignored) { }
         // the «vistas» lists are long: read again twice a day at most
         try {
@@ -428,13 +438,14 @@ final class Ui {
         fr.addView(iv, ilp);
         decorate(a, fr, it);
         col.addView(fr);
-        TextView t = text(a, it.optString("title"), 12, FG);
-        t.setMaxLines(1);
+        TextView t = text(a, it.optString("title"), w < dp(a, 90) ? 13 : 15, FG);
+        t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setPadding(0, dp(a, 6), 0, 0);
+        t.setPadding(0, dp(a, 8), 0, 0);
         if (person) t.setGravity(Gravity.CENTER);
         col.addView(t, new LinearLayout.LayoutParams(w, -2));
-        TextView y = text(a, it.optString("year"), 11, DIM);
+        TextView y = text(a, it.optString("year"), 13, DIM);
+        y.setPadding(0, dp(a, 3), 0, 0);
         if (person) y.setGravity(Gravity.CENTER);
         col.addView(y, new LinearLayout.LayoutParams(w, -2));
         col.setOnClickListener(v -> { if (sel != null && sel.active()) sel.toggle(col, it); else { lastTap = fr; click.accept(it); } });
@@ -575,6 +586,41 @@ final class Ui {
         a.overridePendingTransition(R.anim.tab_in, R.anim.tab_hold);
     }
 
+    /** A very faint line between two blocks. */
+    static View rule(Context c, int side) {
+        View v = new View(c);
+        v.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(c, 0.7f)));
+        lp.setMargins(side, 0, side, 0);
+        v.setLayoutParams(lp);
+        return v;
+    }
+
+    /** Where a block begins: the line (child 0) and, below, its name and «Ver todo» (child 1). The same everywhere. */
+    static LinearLayout section(Context c, String name, String all, Runnable go, int side) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        View line = rule(c, side);
+        ((LinearLayout.LayoutParams) line.getLayoutParams()).topMargin = dp(c, 20);
+        box.addView(line);
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(side, dp(c, 18), side, dp(c, 14));
+        TextView t = text(c, name, 18, DIM);
+        t.setMaxLines(1);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        if (all != null) {
+            TextView a = bold(c, all, 16);
+            a.setTextColor(LIVE);
+            a.setPadding(dp(c, 12), 0, 0, 0);
+            a.setOnClickListener(v -> go.run());
+            row.addView(a);
+        }
+        box.addView(row);
+        return box;
+    }
+
     static View space(Context c, int dpH) { View v = new View(c); v.setMinimumHeight(dp(c, dpH)); return v; }
 
     /** Dialog with a green title and a small ✕ next to it to close. */
@@ -624,6 +670,7 @@ final class Ui {
         f.setElevation(dp(a, 6));
         f.setContentDescription(desc);
         f.setOnClickListener(v -> go.run());
+        new Fx.Plus(f, (android.widget.ScrollView) root.getChildAt(0));
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(a, 56), dp(a, 56), Gravity.BOTTOM | Gravity.RIGHT);
         lp.setMargins(0, 0, dp(a, 20), dp(a, 100));
         root.addView(f, lp);

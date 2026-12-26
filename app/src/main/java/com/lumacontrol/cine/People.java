@@ -67,6 +67,62 @@ final class People {
         }
     }
 
+    /** What they are known for, as TMDB calls it. */
+    static String dept(String d) {
+        switch (d) {
+            case "Acting": return "Actuación";
+            case "Directing": return "Dirección";
+            case "Writing": return "Guion";
+            case "Production": return "Producción";
+            case "Editing": return "Montaje";
+            case "Camera": return "Fotografía";
+            case "Sound": return "Música y sonido";
+            case "Art": return "Arte";
+            case "Costume & Make-Up": return "Vestuario y maquillaje";
+            case "Visual Effects": return "Efectos visuales";
+            case "Lighting": return "Iluminación";
+            case "Creator": return "Creación";
+            case "Crew": return "Equipo técnico";
+            default: return d;
+        }
+    }
+
+    /** «Novato, California, USA» → «Novato, California, Estados Unidos». */
+    static String place(String p) {
+        if (L.en || p.isEmpty()) return p;
+        int k = p.lastIndexOf(',');
+        String in = p.substring(k + 1).trim(), out = in.matches("(?i)(the )?(usa|us|u\\.s\\.a?\\.?|united states( of america)?)") ? "Estados Unidos" : in.matches("(?i)uk|u\\.k\\.") ? "Reino Unido" : in.equals("England") ? "Inglaterra" : in.equals("Scotland") ? "Escocia" : in.equals("Wales") ? "Gales" : MainActivity.countries(new JSONArray().put(in));
+        return k < 0 ? out : p.substring(0, k + 1) + " " + out;
+    }
+
+    /** The kinds of work of a person's page: a letter that doesn't depend on the language, and its name. */
+    static final String[][] WORK = {{"a", "Actuó en"}, {"d", "Dirigió"}, {"c", "Creó"}, {"w", "Escribió"}, {"p", "Produjo"}, {"e", "Montaje"}, {"f", "Fotografía"}, {"m", "Música"}, {"s", "Aparece en persona"}, {"x", "Otros trabajos"}};
+
+    static String work(String job) {
+        switch (job) {
+            case "Director": return "d";
+            case "Creator": return "c";
+            case "Producer": case "Executive Producer": case "Co-Producer": case "Associate Producer": case "Co-Executive Producer": return "p";
+            case "Writer": case "Screenplay": case "Story": case "Teleplay": case "Author": case "Novel": return "w";
+            case "Original Music Composer": case "Music": case "Songs": case "Theme Song Performance": return "m";
+            case "Editor": return "e";
+            case "Director of Photography": return "f";
+            default: return "x";
+        }
+    }
+
+    /** The kinds they have, with what they're known for first and then the ones with most titles. */
+    static List<String[]> kinds(List<JSONObject> all, String dept) {
+        String[] d = {"Acting", "a", "Directing", "d", "Writing", "w", "Production", "p", "Editing", "e", "Camera", "f", "Sound", "m", "Creator", "c"};
+        String main = "";
+        for (int i = 0; i < d.length; i += 2) if (d[i].equals(dept)) main = d[i + 1];
+        List<String[]> l = new ArrayList<>();
+        java.util.Map<String, Integer> n = new java.util.HashMap<>();
+        for (String[] w : WORK) { int k = 0; for (JSONObject x : all) if (x.optString("jobs").contains(w[0])) k++; if (k > 0) { n.put(w[0], w[0].equals(main) ? 100000 : w[0].equals("x") ? 0 : k); l.add(w); } }
+        l.sort((a, b) -> n.get(b[0]) - n.get(a[0]));
+        return l;
+    }
+
     /**
      * Everything they took part in, once each, best known first. «did» says how: a acted, d directed, o anything else
      * (produced, wrote, appears as themselves); «role» says it in words. Talk shows, the news and old footage are left out.
@@ -90,6 +146,8 @@ final class People {
                 out.putIfAbsent(k, it);
                 it = out.get(k);
                 if (!it.optString("did").contains(did)) it.put("did", it.optString("did") + did);
+                String as = cast ? self ? "s" : "a" : work(job);
+                if (!it.optString("jobs").contains(as)) it.put("jobs", it.optString("jobs") + as);
                 String name = who.replaceAll("(?i)\\s*\\((uncredited|voice|sin acreditar|voz)\\)", "").trim();
                 String say = !cast ? job(job) : self ? "Aparece en persona" : name.isEmpty() ? "Actuación" : "Como " + name;
                 // directing first, then the character, then the rest

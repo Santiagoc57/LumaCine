@@ -72,7 +72,7 @@ final class Finder {
             public void afterTextChanged(Editable e) {
                 String t = e.toString().trim();
                 int my = ++turn[0];
-                h.postDelayed(() -> { if (my == turn[0] && !work.isShutdown()) look.accept(t.length() < 2 ? "" : t); }, 350);
+                h.postDelayed(() -> { if (my == turn[0] && !work.isShutdown()) look.accept(t.length() < 2 ? "" : t); }, 180);
             }
         });
         if (d.getWindow() != null) d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);

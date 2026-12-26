@@ -39,4 +39,57 @@ final class Fx {
         else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) x.animate().rotationY(0).rotationX(0).scaleX(1).scaleY(1).setInterpolator(new android.view.animation.OvershootInterpolator(3)).setDuration(420).start();
         return false;
     }); }
+
+    /** 0 before a, 1 after b, in proportion between them. */
+    static float part(float v, float a, float b) { return Math.max(0, Math.min(1, (v - a) / (b - a))); }
+
+    // ---------- a spring ----------
+    /** Pulls a number towards where it should be, going a little past it before it stops. */
+    static final class Spring implements android.view.Choreographer.FrameCallback {
+        /** Stiffness and brake: with these it swings about twice. */
+        static final float K = 420, C = 17;
+        float pos, vel, goal; private final float still; private final Runnable draw; private boolean on; private long last;
+        Spring(float at, float still, Runnable draw) { pos = goal = at; this.still = still; this.draw = draw; }
+        void to(float g) { goal = g; go(); }
+        /** Pushed out of place, but never further than «max». */
+        void push(float d, float max) { pos = Math.max(goal - max, Math.min(goal + max, pos + d)); go(); }
+        private void go() { if (!moves()) { pos = goal; vel = 0; draw.run(); return; } if (on) return; on = true; last = 0; android.view.Choreographer.getInstance().postFrameCallback(this); }
+        /** True once it has stopped. */
+        boolean step(float sec) { for (int i = 0; i < 4; i++) { float t = sec / 4; vel += ((goal - pos) * K - vel * C) * t; pos += vel * t; } if (Math.abs(goal - pos) > still || Math.abs(vel) > still * 20) return false; pos = goal; vel = 0; return true; }
+        @Override public void doFrame(long now) {
+            boolean end = step(last == 0 ? .016f : Math.min(.032f, (now - last) / 1e9f)); last = now; draw.run();
+            if (end) on = false; else android.view.Choreographer.getInstance().postFrameCallback(this);
+        }
+    }
+
+    // ---------- the «+» ----------
+    /** Always there: it arrives with a bounce, sinks under the finger, turns into a ✕ and hangs back a little when the page moves. */
+    static final class Plus {
+        private final View f; private final float far; private final Spring size, lag, turn; private int y; private boolean open;
+        Plus(View f, android.widget.ScrollView sv) {
+            this.f = f; far = 12 * dp(f); size = new Spring(moves() ? 0 : 1, .002f, this::draw); lag = new Spring(0, .3f, this::draw); turn = new Spring(0, .2f, this::draw);
+            draw(); f.postDelayed(() -> size.to(1), 260);
+            f.setOnTouchListener((v, e) -> { int a = e.getActionMasked(); if (a == MotionEvent.ACTION_DOWN) size.to(.82f); else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) size.to(1); return false; });
+            sv.getViewTreeObserver().addOnScrollChangedListener(() -> { int d = sv.getScrollY() - y; y += d; if (d != 0 && !open) lag.push(-d * .2f, far); });
+        }
+        void open(boolean o) { open = o; turn.to(o ? 45 : 0); }
+        private void draw() { float k = Math.abs(lag.pos) / far; f.setTranslationY(lag.pos); f.setScaleX(size.pos * (1 - .08f * k)); f.setScaleY(size.pos * (1 + .08f * k)); f.setRotation(turn.pos); }
+    }
+
+    /** The options of the «+» come out one after another from the button, and leave together. */
+    static void fan(android.view.ViewGroup m, boolean open) {
+        int n = m.getChildCount();
+        if (open) m.setVisibility(View.VISIBLE);
+        for (int i = 0; i < n; i++) {
+            View v = m.getChildAt(i); v.animate().cancel(); v.setPivotX(v.getWidth()); v.setPivotY(v.getHeight());
+            if (open) { v.setAlpha(0); v.setScaleX(.7f); v.setScaleY(.7f); v.setTranslationY(26 * dp(v)); v.animate().alpha(1).scaleX(1).scaleY(1).translationY(0).setStartDelay((n - 1 - i) * 28L).setDuration(340).setInterpolator(new android.view.animation.OvershootInterpolator(1.9f)).withEndAction(null).start(); }
+            else v.animate().alpha(0).scaleX(.85f).scaleY(.85f).setStartDelay(0).setDuration(110).setInterpolator(null).withEndAction(i == 0 ? () -> m.setVisibility(View.GONE) : null).start();
+        }
+    }
+
+    static void fade(View v, boolean in) {
+        v.animate().cancel();
+        if (in) { if (v.getVisibility() != View.VISIBLE) v.setAlpha(0); v.setVisibility(View.VISIBLE); v.animate().alpha(1).setDuration(160).withEndAction(null).start(); }
+        else v.animate().alpha(0).setDuration(130).withEndAction(() -> v.setVisibility(View.GONE)).start();
+    }
 }

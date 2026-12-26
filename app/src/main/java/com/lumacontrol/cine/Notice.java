@@ -92,6 +92,8 @@ final class Notice {
     static void mark(Activity a, JSONObject it, boolean fav, boolean on, Runnable after) {
         String k = Store.key(it);
         boolean was = Ui.WATCH.contains(k);
+        boolean liked = Ui.FAVS.contains(k);
+        if (fav) { if (on) Ui.FAVS.add(k); else Ui.FAVS.remove(k); }
         // the eye shows at once; if it can't be saved, it goes back
         if (!fav) { if (on) Ui.WATCH.add(k); else Ui.WATCH.remove(k); Ui.touched(); }
         new Thread(() -> {
@@ -104,7 +106,7 @@ final class Notice {
                     if (on) show(a, it, "Agregada a " + where, "Deshacer", (Runnable) () -> mark(a, it, fav, false, after), "Añadir a una lista", (Runnable) () -> Lists.add(a, it));
                     else show(a, it, "Quitada de " + where, "Deshacer", (Runnable) () -> mark(a, it, fav, true, after));
                 });
-            } catch (Exception e) { if (!fav) { if (was) Ui.WATCH.add(k); else Ui.WATCH.remove(k); Ui.touched(); } a.runOnUiThread(() -> { after.run(); show(a, it, "No se pudo guardar: " + e.getMessage()); }); }
+            } catch (Exception e) { if (fav) { if (liked) Ui.FAVS.add(k); else Ui.FAVS.remove(k); } if (!fav) { if (was) Ui.WATCH.add(k); else Ui.WATCH.remove(k); Ui.touched(); } a.runOnUiThread(() -> { after.run(); show(a, it, "No se pudo guardar: " + e.getMessage()); }); }
         }).start();
     }
 }

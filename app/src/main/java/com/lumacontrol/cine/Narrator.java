@@ -183,6 +183,18 @@ final class Narrator {
         return out;
     }
 
+    /** A biography that only exists in English, in Spanish; done once and kept. The same text if there's no AI. */
+    static String bio(Context c, int id, String text) {
+        File f = new File(c.getFilesDir(), "bio_" + id + ".txt");
+        if (f.exists()) try { String t = Store.read(f); if (!t.isEmpty()) return t; } catch (Exception ignored) { }
+        if (L.en || !on(c)) return text;
+        try {
+            String t = chat(c, "Traduce esta biografía al español latino neutro y natural. No agregues ni quites datos; los títulos de películas y premios, con su nombre en español si lo tienen. Responde solo con la traducción.", text.substring(0, Math.min(4000, text.length())), false);
+            Store.write(f, t);
+            return t;
+        } catch (Exception e) { return text; }
+    }
+
     /** Puts a Spanish version ("es") on English reviews, in one call. Returns true if it changed anything. */
     static boolean translate(Context c, JSONArray reviews) {
         if (L.en || !on(c) || reviews.length() == 0) return false;
