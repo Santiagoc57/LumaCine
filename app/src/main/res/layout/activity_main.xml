@@ -7,12 +7,12 @@
             <ImageView android:layout_width="match_parent" android:layout_height="110dp" android:scaleType="fitXY" android:src="@drawable/fade_top"/>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:orientation="vertical">
                 <LinearLayout android:id="@+id/dots" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginBottom="8dp" android:orientation="horizontal"/>
-                <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingLeft="16dp" android:paddingRight="16dp" android:textColor="@color/fg" android:textSize="28sp"
+                <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingLeft="16dp" android:paddingRight="16dp" android:textColor="@color/fg" android:textSize="23.8sp"
                 android:fontFamily="sans-serif-medium" android:lineSpacingMultiplier="0.95"/>
             </LinearLayout>
         </FrameLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:clipToPadding="false" android:paddingLeft="16dp" android:paddingRight="16dp">
-            <TextView android:id="@+id/meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/soft" android:textSize="14sp"/>
+            <TextView android:id="@+id/meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/soft" android:textSize="12sp"/>
             <LinearLayout android:id="@+id/ratings" android:gravity="center" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
                 android:layout_marginTop="14dp" android:paddingTop="12dp" android:paddingBottom="12dp"/>
             <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
@@ -34,14 +34,14 @@
             </LinearLayout>
             <LinearLayout android:id="@+id/info_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                 <TextView android:id="@+id/overview" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp"
-                    android:textColor="@color/soft" android:textSize="14sp" android:lineSpacingMultiplier="1.2"/>
+                    android:textColor="@color/soft" android:textSize="12sp" android:lineSpacingMultiplier="1.2"/>
                 <LinearLayout android:id="@+id/facts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp"/>
                 <LinearLayout android:id="@+id/saga" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <LinearLayout android:id="@+id/recs" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <LinearLayout android:id="@+id/more" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <LinearLayout android:id="@+id/music" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
             </LinearLayout>
-            <LinearLayout android:id="@+id/cast" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
+            <LinearLayout android:id="@+id/cast" android:layout_marginLeft="-16dp" android:layout_marginRight="-16dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
             <LinearLayout android:id="@+id/reviews" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
             <LinearLayout android:id="@+id/cine_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
             <TextView android:id="@+id/explore_head" android:visibility="gone" style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="Explorar tu lista"/>
@@ -50,7 +50,7 @@
             </HorizontalScrollView>
             <EditText android:id="@+id/search" android:visibility="gone" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="10dp"
                 android:background="@drawable/search_bg" android:paddingLeft="16dp" android:paddingRight="16dp" android:hint="Buscar: segunda guerra mundial, Nolan…"
-                android:textColorHint="@color/dim" android:textColor="@color/fg" android:textSize="14sp" android:singleLine="true" android:imeOptions="actionSearch"/>
+                android:textColorHint="@color/dim" android:textColor="@color/fg" android:textSize="12sp" android:singleLine="true" android:imeOptions="actionSearch"/>
             <TextView android:id="@+id/grid_label" android:visibility="gone" style="@style/Mono" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp"/>
             <GridLayout android:id="@+id/grid" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:columnCount="3" android:layout_marginTop="6dp"/>
             <TextView android:id="@+id/status" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textColor="@color/dim" android:textSize="12sp"/>
@@ -61,7 +61,7 @@
 <LinearLayout android:id="@+id/top_bar" android:layout_width="match_parent" android:layout_height="60dp" android:gravity="center_vertical" android:paddingLeft="16dp" android:paddingRight="16dp">
     <ImageView android:id="@+id/top_back" android:contentDescription="Volver" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:background="@drawable/glass" android:tint="#F5F5F4" android:src="@drawable/ic_back"/>
     <TextView android:id="@+id/top_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginLeft="14dp" android:layout_marginRight="12dp" android:alpha="0"
-        android:textColor="@color/fg" android:textSize="19sp" android:fontFamily="sans-serif-medium" android:singleLine="true" android:ellipsize="end"/>
+        android:textColor="@color/fg" android:textSize="16.1sp" android:fontFamily="sans-serif-medium" android:singleLine="true" android:ellipsize="end"/>
     <ImageView android:id="@+id/top_bell" android:visibility="gone" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:layout_marginRight="8dp" android:background="@drawable/glass" android:tint="#F5F5F4" android:src="@drawable/ic_bell" android:contentDescription="Con aviso: cambiarlo o quitarlo"/>
     <ImageView android:id="@+id/b_trailer" android:layout_width="36dp" android:layout_height="36dp" android:padding="10dp" android:background="@drawable/glass" android:tint="#F5F5F4" android:src="@drawable/ic_play" android:contentDescription="Tráiler"/>
     <ImageView android:id="@+id/b_narrate" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:layout_marginLeft="8dp" android:background="@drawable/glass" android:tint="#F5F5F4" android:src="@drawable/ic_sparkle" android:contentDescription="¿Por qué verla? (voz)"/>
@@ -70,37 +70,37 @@
 <LinearLayout android:id="@+id/fab_menu" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|right"
     android:layout_marginBottom="88dp" android:layout_marginRight="20dp" android:orientation="vertical" android:gravity="right" android:visibility="gone">
         <LinearLayout android:id="@+id/m_remind" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Avisarme…" android:textColor="@color/fg" android:textSize="14sp"
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Avisarme…" android:textColor="@color/fg" android:textSize="12sp"
                 android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
             <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_bell" android:layout_marginRight="6dp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/m_pin" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fijar en el widget" android:textColor="@color/fg" android:textSize="14sp"
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fijar en el widget" android:textColor="@color/fg" android:textSize="12sp"
                 android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
             <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_widget" android:layout_marginRight="6dp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/m_share" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Compartir como imagen" android:textColor="@color/fg" android:textSize="14sp"
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Compartir como imagen" android:textColor="@color/fg" android:textSize="12sp"
                 android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
             <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_share" android:layout_marginRight="6dp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/m_list" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Añadir a una lista" android:textColor="@color/fg" android:textSize="14sp"
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Añadir a una lista" android:textColor="@color/fg" android:textSize="12sp"
                 android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
             <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_list" android:layout_marginRight="6dp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/m_fav" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Favoritos" android:textColor="@color/fg" android:textSize="14sp"
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Favoritos" android:textColor="@color/fg" android:textSize="12sp"
                 android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
             <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_heart" android:layout_marginRight="6dp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/m_watch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Watchlist" android:textColor="@color/fg" android:textSize="14sp"
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Watchlist" android:textColor="@color/fg" android:textSize="12sp"
                 android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
             <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_eye" android:layout_marginRight="6dp"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/m_seen" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ya la vi" android:textColor="@color/fg" android:textSize="14sp"
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ya la vi" android:textColor="@color/fg" android:textSize="12sp"
                 android:background="@drawable/label_bg" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginRight="12dp"/>
             <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:background="@drawable/mini_fab" android:src="@drawable/ic_check" android:layout_marginRight="6dp"/>
         </LinearLayout>

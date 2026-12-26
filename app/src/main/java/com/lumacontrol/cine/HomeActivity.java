@@ -498,7 +498,7 @@ public class HomeActivity extends Base {
         int w = getResources().getDisplayMetrics().widthPixels * 80 / 100;
         for (JSONObject it : picks) {
             LinearLayout card = new LinearLayout(this);
-            card.setBackground(Ui.round(Ui.PANEL, Ui.dp(this, 14)));
+            card.setBackground(Ui.round(Ui.LIFT, Ui.dp(this, 14)));
             card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
             ImageView p = new ImageView(this);
             p.setScaleType(ImageView.ScaleType.CENTER_CROP);

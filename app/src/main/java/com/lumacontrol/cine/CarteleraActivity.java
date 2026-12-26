@@ -66,7 +66,7 @@ public class CarteleraActivity extends Base {
         Switch s = new Switch(this);
         s.setText("Avísame los miércoles a las 9 y a las 12 si hay una muy buena");
         s.setTextColor(Ui.SOFT);
-        s.setTextSize(14);
+        s.setTextSize(Ui.sp(14));
         s.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
         s.setChecked(CineWidget.opt(this, "n_" + Cartelera.CH, true));
         s.setOnCheckedChangeListener((x, on) -> { Store.put(this, "n_" + Cartelera.CH, on ? "1" : "0"); Cartelera.arm(this); if (on) Remind.permission(this); });

@@ -1,6 +1,2 @@
-• El buscador sugiere desde las primeras letras y entiende errores de dedo
-• El inicio ya no salta: cada fila tiene su lugar mientras carga
-• La barra de arriba queda fija con el título y las pestañas, y el + rebota
-• Actores y directores con el mismo diseño: una fila por oficio, avisos en el + y biografía en español
-• La campana solo sale si pediste aviso
-• Letras más grandes, fondo gris alternado entre secciones y «Con detalles» renovada, con corazón y ojo
+• Letra un poco más pequeña en toda la app
+• Las franjas grises se notan más y ahora también separan a los actores

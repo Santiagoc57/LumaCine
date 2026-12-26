@@ -25,8 +25,8 @@ import java.util.function.Consumer;
 final class Ui {
     /** What goes over a photo or inside its dark chips: the same in light and dark. */
     static final int WHITE = 0xFFF4F4F5, HAZE = 0xFFD4D4D8, GREEN = 0xFF22C55E, YELLOW = 0xFFFACC15, PICKED = 0xFF166534;
-    /** The palette in use. LINE: hairlines · HOLE: where a picture will be · BOX: neutral fill · TINT: soft green fill · BAND: behind one section in two · EDGE: thin borders · WELL: inside of outlined boxes · INK: on top of LIVE. */
-    static int BG, FG, SOFT, DIM, GREY, GHOST, CARD, PANEL, LIVE, INK, LINE, HOLE, BOX, TINT, EDGE, WELL, GOLD, BAD, GOOD, BAND;
+    /** The palette in use. LINE: hairlines · HOLE: where a picture will be · BOX: neutral fill · TINT: soft green fill · BAND: behind one section in two · LIFT: a card over that band · EDGE: thin borders · WELL: inside of outlined boxes · INK: on top of LIVE. */
+    static int BG, FG, SOFT, DIM, GREY, GHOST, CARD, PANEL, LIVE, INK, LINE, HOLE, BOX, TINT, EDGE, WELL, GOLD, BAD, GOOD, BAND, LIFT;
     static boolean light;
     /** Goes up every time the palette changes: the screens drawn before know they're old. */
     static int painted = -1;
@@ -54,8 +54,9 @@ final class Ui {
         LIVE = l ? 0xFF15803D : 0xFF22C55E;
         INK = l ? 0xFFFFFFFF : 0xFF052E16;
         LINE = l ? 0xFFE4E4E7 : 0xFF27272A;
-        HOLE = l ? 0xFFDCDCE1 : 0xFF1E1E22;
-        BAND = l ? 0xFFEBEBEF : 0xFF141417;
+        HOLE = l ? 0xFFD6D6DC : 0xFF2A2A30;
+        BAND = l ? 0xFFE6E6EB : 0xFF1D1D22;
+        LIFT = l ? 0xFFFFFFFF : 0xFF2A2A30;
         BOX = l ? 0xFFE8E8EC : 0xFF2A2A2F;
         TINT = l ? 0xFFDCFCE7 : 0xFF14532D;
         EDGE = l ? 0x1F000000 : 0x24FFFFFF;
@@ -86,10 +87,13 @@ final class Ui {
 
     static int dp(Context c, float v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()); }
 
+    /** Every letter of the app goes through here: 15 % smaller than what's written, never under 12 (what was already small stays). */
+    static float sp(float s) { return s <= 12 ? s : Math.max(12, s * .85f); }
+
     static TextView text(Context c, String s, float sp, int color) {
         TextView t = new TextView(c);
         t.setText(s);
-        t.setTextSize(sp);
+        t.setTextSize(sp(sp));
         t.setTextColor(color);
         return t;
     }
@@ -729,7 +733,7 @@ final class Ui {
     static void toggle(Activity a, LinearLayout to, String name, String pref, boolean def) {
         android.widget.Switch s = new android.widget.Switch(a);
         s.setText(name);
-        s.setTextSize(15);
+        s.setTextSize(sp(15));
         s.setTextColor(FG);
         s.setMinHeight(dp(a, 52));
         s.setChecked(CineWidget.opt(a, pref, def));

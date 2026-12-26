@@ -35,7 +35,7 @@ public class SettingsActivity extends Base {
     TextView text(String s, int size, int color) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextSize(size);
+        t.setTextSize(Ui.sp(size));
         t.setTextColor(color);
         return t;
     }
@@ -43,7 +43,7 @@ public class SettingsActivity extends Base {
     TextView pill(String s, boolean on) {
         TextView t = new TextView(this, null, 0, on ? R.style.PillOn : R.style.Pill);
         t.setText(s);
-        t.setTextSize(14);
+        t.setTextSize(Ui.sp(14));
         t.setPadding(dp(16), dp(11), dp(16), dp(11));
         return t;
     }
@@ -55,7 +55,7 @@ public class SettingsActivity extends Base {
             to.addView(text(FIELDS[i][1], 12, Ui.DIM));
             EditText e = new EditText(this);
             e.setSingleLine(true);
-            e.setTextSize(15);
+            e.setTextSize(Ui.sp(15));
             e.setTextColor(Ui.FG);
             e.setHintTextColor(Ui.GREY);
             e.setHint(FIELDS[i][2].isEmpty() ? "Pegar aquí" : FIELDS[i][2]);

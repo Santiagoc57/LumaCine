@@ -358,7 +358,8 @@ public class MainActivity extends Base {
             JSONObject p = a.optJSONObject(i);
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(10), 0, dp(10));
+            row.setPadding(dp(16), dp(12), dp(16), dp(12));
+            if (i % 2 == 1) row.setBackgroundColor(Ui.BAND);
             ImageView iv = new ImageView(this);
             iv.setBackgroundResource(R.drawable.circle_bg);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -956,7 +957,7 @@ public class MainActivity extends Base {
                 if (!shown.add(x.optString("country") + x.optString("kind"))) continue;
                 LinearLayout c = new LinearLayout(this);
                 c.setOrientation(LinearLayout.VERTICAL);
-                c.setBackground(Ui.round(Ui.PANEL, dp(12)));
+                c.setBackground(Ui.round(Ui.BOX, dp(12)));
                 c.setPadding(dp(14), dp(10), dp(14), dp(10));
                 c.addView(Ui.text(this, FLAGS.getOrDefault(x.optString("country"), SettingsActivity.countryName(x.optString("country"))), 12, Ui.DIM));
                 c.addView(Ui.bold(this, niceDate(x.optString("date")), 15));
@@ -1262,7 +1263,7 @@ public class MainActivity extends Base {
         box.addView(by);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.round(Ui.PANEL, dp(16)));
+        card.setBackground(Ui.round(Ui.LIFT, dp(16)));
         card.setPadding(dp(16), dp(6), dp(8), dp(6));
         box.addView(card, new LinearLayout.LayoutParams(-1, -2));
         int show = all ? t.length() : Math.min(4, t.length());

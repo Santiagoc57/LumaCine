@@ -79,7 +79,7 @@ public class LibraryActivity extends Base {
 
         find = new EditText(this);
         find.setSingleLine(true);
-        find.setTextSize(15);
+        find.setTextSize(Ui.sp(15));
         find.setTextColor(Ui.FG);
         find.setHintTextColor(Ui.DIM);
         find.setHint("Buscar en tu perfil y ajustes");

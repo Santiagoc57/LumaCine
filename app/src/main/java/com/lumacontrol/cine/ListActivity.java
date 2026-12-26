@@ -110,7 +110,7 @@ public class ListActivity extends Base {
             q.setHint("Película, serie o persona…");
             q.setHintTextColor(Ui.DIM);
             q.setTextColor(Ui.FG);
-            q.setTextSize(16);
+            q.setTextSize(Ui.sp(16));
             q.setSingleLine(true);
             q.setBackground(Ui.outline(this, 22));
             q.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 46), 0);

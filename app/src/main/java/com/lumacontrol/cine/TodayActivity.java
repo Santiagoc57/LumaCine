@@ -57,7 +57,7 @@ public class TodayActivity extends Base {
         q.setHint("Cuéntame qué quieres ver. Ej: un robo muy bien planeado con giros al final");
         q.setTextColor(Ui.FG);
         q.setHintTextColor(Ui.DIM);
-        q.setTextSize(15);
+        q.setTextSize(Ui.sp(15));
         q.setMinLines(2);
         q.setMaxLines(4);
         q.setGravity(Gravity.TOP);

@@ -49,7 +49,7 @@ public class SearchActivity extends Base {
         input.setHint("Busca en tu lista: segunda guerra mundial…");
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        input.setTextSize(16);
+        input.setTextSize(Ui.sp(16));
         bar.addView(input, new LinearLayout.LayoutParams(0, dp(52), 1));
         ImageView mic = new ImageView(this);
         mic.setImageResource(R.drawable.ic_mic);
