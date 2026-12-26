@@ -90,6 +90,8 @@ public class WidgetSettingsActivity extends Base {
             Ui.dialog(this, "Copia automática").setItems(new String[]{"Cambiar de carpeta", "Apagar"}, (d, w) -> { if (w == 0) folder(); else { Store.put(this, "auto_dir", ""); Store.put(this, "auto_err", ""); recreate(); } }).show();
         });
         if (bad) auto.setTextColor(Ui.BAD);
+        TextView cloud = Ui.option(this, card, "Copia semanal en Google Drive", Cloud.state(this), this::cloud);
+        if (Cloud.bad(this)) cloud.setTextColor(Ui.BAD);
         Ui.option(this, card, "Guardar una copia ahora", "", () -> startActivityForResult(
                 new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
                         .putExtra(Intent.EXTRA_TITLE, "luma-cine-" + java.time.LocalDate.now() + ".json"), 21));
@@ -99,6 +101,16 @@ public class WidgetSettingsActivity extends Base {
         Ui.option(this, Ui.card(this, box, "Traer tu historial"), "Importar historial", "Desde Letterboxd o IMDb", () -> startActivity(new Intent(this, ImportActivity.class)));
         Ui.option(this, Ui.card(this, box, "Empezar de cero"), "Borrar todo de este teléfono", "Diario, claves y opciones", () -> Session.wipe(this)).setTextColor(Ui.BAD);
     }
+
+    void cloud() {
+        if (!Cloud.on(this)) { Ui.dialog(this, "Copia en Google Drive").setMessage("Se abre el selector de archivos: toca ☰ arriba, elige Drive y luego «Guardar».\n\nCada semana reemplazo ese mismo archivo.").setPositiveButton("Elegir", (d, w) -> Cloud.pick(this, 24)).setNegativeButton("Cancelar", null).show(); return; }
+        Ui.dialog(this, "Copia en Google Drive").setItems(new String[]{"Guardar ahora", "Elegir otro archivo", "Apagar"}, (d, w) -> {
+            if (w == 0) new Thread(() -> cloud(Cloud.save(this, true) ? null : "No pude guardar en Drive")).start();
+            else if (w == 1) Cloud.pick(this, 24);
+            else { Cloud.off(this); recreate(); }
+        }).show();
+    }
+    private void cloud(String bad) { runOnUiThread(() -> { if (isDestroyed()) return; android.widget.Toast.makeText(this, bad == null ? "Copia guardada en Drive" : bad, android.widget.Toast.LENGTH_LONG).show(); recreate(); }); }
 
     void folder() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), 23); }
 
@@ -185,6 +197,7 @@ public class WidgetSettingsActivity extends Base {
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (res != RESULT_OK || data == null || data.getData() == null) return;
+        if (req == 24) { new Thread(() -> cloud(Cloud.chosen(this, data.getData()))).start(); return; }
         try {
             if (req == 21) {
                 try (java.io.OutputStream o = getContentResolver().openOutputStream(data.getData())) { o.write(Backup.make(this)); }

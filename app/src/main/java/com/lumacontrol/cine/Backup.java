@@ -21,6 +21,19 @@ final class Backup {
         return out.toString().getBytes("UTF-8");
     }
 
+    // for the copy in Drive (see Cloud)
+    static final long DAY = 86400_000L;
+    static final String TYPE = "application/json", FILE = "Luma-Cine-", EXT = ".json";
+    static boolean free() { return true; }
+    /** Saved, read again and compared: a copy that can't be opened is not a copy. */
+    static void write(Context c, Uri u) throws Exception {
+        byte[] b = make(c);
+        try (OutputStream o = c.getContentResolver().openOutputStream(u, "wt")) { o.write(b); }
+        java.io.ByteArrayOutputStream r = new java.io.ByteArrayOutputStream();
+        try (java.io.InputStream in = c.getContentResolver().openInputStream(u)) { byte[] k = new byte[65536]; for (int n; (n = in.read(k)) > 0; ) r.write(k, 0, n); }
+        if (!Arrays.equals(b, r.toByteArray())) throw new java.io.IOException();
+    }
+
     static boolean due(long last, long now) { return now - last >= WEEK || last > now; }
 
     static long last(Context c) { try { return Long.parseLong(Store.s(c, "auto_last", "0")); } catch (NumberFormatException e) { return 0; } }
