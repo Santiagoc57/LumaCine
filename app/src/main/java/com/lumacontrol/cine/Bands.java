@@ -13,7 +13,11 @@ import android.widget.LinearLayout;
 /** One section yes and one no over a grey that goes from edge to edge. It's painted behind the whole page, looking at where the headings are, so it stays right when a section comes, goes or moves. */
 final class Bands extends Drawable {
     /** The heading of a section (see Ui.section): where a band begins. */
-    static final class Head extends LinearLayout { Head(Context c) { super(c); setOrientation(VERTICAL); } }
+    static final class Head extends LinearLayout {
+        /** Its cards already keep it apart: no grey, and it doesn't count for the turns. */
+        boolean plain;
+        Head(Context c) { super(c); setOrientation(VERTICAL); }
+    }
 
     private final ViewGroup page;
     private final int first;
@@ -48,7 +52,7 @@ final class Bands extends Drawable {
                 View line = ((Head) v).getChildAt(0);
                 if (line.getVisibility() != View.GONE) at += line.getTop();
                 if (from >= 0) c.drawRect(0, from, page.getWidth(), at, paint);
-                from = grey(n++, first) ? at : -1;
+                from = !((Head) v).plain && grey(n++, first) ? at : -1;
             } else if (v instanceof LinearLayout && ((LinearLayout) v).getOrientation() == LinearLayout.VERTICAL) look((ViewGroup) v, at, c);
         }
     }

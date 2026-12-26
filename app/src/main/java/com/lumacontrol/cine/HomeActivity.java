@@ -95,11 +95,11 @@ public class HomeActivity extends Base {
             {"top", "Top estrenos"}, {"ask", "¿Qué veo hoy? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
             {"pending", "Watchlist"}, {"foryou", "Recomendados para ti"},
             {"newplat", "Estrenos en plataformas"}, {"rated", "Visto"},
-            {"bestmv", "Lo mejor"}};
+            {"bestmv", "Mejor calificadas"}};
 
     static final String[] NEW = {"newplat", "newtv"}, BEST = {"bestmv", "docs", "besttv"}, SOON = {"top", "soon"};
 
-    /** Once: the old separate rows (series, documentaries) now live inside «Estrenos» and «Lo mejor»; they stay visible if any of them was, where the first one stood. */
+    /** Once: the old separate rows (series, documentaries) now live inside «Estrenos» and «Mejor calificadas»; they stay visible if any of them was, where the first one stood. */
     static String[] merged(String order, String hidden, String[]... groups) {
         List<String> o = new ArrayList<>(java.util.Arrays.asList(order.split(","))), hid = new ArrayList<>(java.util.Arrays.asList(hidden.split(",")));
         for (String[] g : groups) {
@@ -311,7 +311,7 @@ public class HomeActivity extends Base {
                 break;
             }
             case "rated": row("Visto", null, () -> Tmdb.watched(this, true), ListActivity.of(this, "Visto", "rated", "", "")); break;
-            case "bestmv": multi("Lo mejor", false, new String[][]{{"Películas", "/movie/top_rated", "movie"}, {"Series", "/tv/top_rated", "tv"},
+            case "bestmv": multi("Mejor calificadas", false, new String[][]{{"Películas", "/movie/top_rated", "movie"}, {"Series", "/tv/top_rated", "tv"},
                     {"Documentales", "/discover/movie?with_genres=99&sort_by=vote_average.desc&vote_count.gte=400", "movie"}}); break;
         }
     }
@@ -364,7 +364,7 @@ public class HomeActivity extends Base {
         return design.equals("wide") ? wideRow(l) : Ui.posterRow(this, imgs, h, l, design.equals("big") ? 140 : design.equals("small") ? 92 : 112, it -> Ui.go(this, it));
     }
 
-    /** The search pill and, apart from it, the search by photo. */
+    /** The search pill and, apart from it, the search by photo and «¿Qué veo hoy?». */
     void topBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -372,7 +372,7 @@ public class HomeActivity extends Base {
         bar.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 6), 0);
         Intent find = new Intent(this, ListActivity.class).putExtra("src", "search");
         bar.setOnClickListener(v -> startActivity(find));
-        TextView search = Ui.text(this, "Busca películas, series o actores", 14, Ui.DIM);
+        TextView search = Ui.text(this, "Películas, series o actores", 14, Ui.DIM);
         search.setMaxLines(1);
         search.setEllipsize(android.text.TextUtils.TruncateAt.END);
         search.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0);
@@ -381,13 +381,17 @@ public class HomeActivity extends Base {
         bar.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout top = new LinearLayout(this);
         top.addView(bar, new LinearLayout.LayoutParams(0, -1, 1));
-        ImageView ph = icon(R.drawable.ic_image, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true)));
-        ph.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 24)));
-        int pp = Ui.dp(this, 14);
-        ph.setPadding(pp, pp, pp, pp);
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(this, 48), -1);
-        pl.leftMargin = Ui.dp(this, 10);
-        top.addView(ph, pl);
+        ImageView ph = icon(R.drawable.ic_photo, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true)));
+        ImageView ai = icon(R.drawable.ic_sparkle, "¿Qué veo hoy? (IA)", v -> startActivity(new Intent(this, TodayActivity.class)));
+        ai.setColorFilter(Ui.LIVE);
+        int pp = Ui.dp(this, 13);
+        for (ImageView i : new ImageView[]{ph, ai}) {
+            i.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 24)));
+            i.setPadding(pp, pp, pp, pp);
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(this, 48), -1);
+            pl.leftMargin = Ui.dp(this, 8);
+            top.addView(i, pl);
+        }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
         lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), 0);
         box.addView(top, lp);
@@ -489,7 +493,7 @@ public class HomeActivity extends Base {
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
         box.addView(sec);
-        header(sec, "Para esta noche", new Intent(this, TodayActivity.class));
+        header(sec, "Para esta noche", null);
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this);
@@ -498,7 +502,7 @@ public class HomeActivity extends Base {
         int w = getResources().getDisplayMetrics().widthPixels * 80 / 100;
         for (JSONObject it : picks) {
             LinearLayout card = new LinearLayout(this);
-            card.setBackground(Ui.round(Ui.LIFT, Ui.dp(this, 14)));
+            card.setBackground(Ui.round(Ui.light ? Ui.CARD : Ui.BAND, Ui.dp(this, 14)));
             card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
             ImageView p = new ImageView(this);
             p.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -642,20 +646,13 @@ public class HomeActivity extends Base {
     }
 
     void header(LinearLayout sec, String name, Intent more) {
-        LinearLayout top = Ui.section(this, name, more == null ? null : "Para esta noche".equals(name) ? "¿Qué veo hoy?" : "Ver todo", () -> startActivity(more), Ui.dp(this, 16)), hd = (LinearLayout) top.getChildAt(1);
+        LinearLayout top = Ui.section(this, name, more == null ? null : "Ver todo", () -> startActivity(more), Ui.dp(this, 16)), hd = (LinearLayout) top.getChildAt(1);
         // nothing above the first one to keep apart
         if (box.indexOfChild(sec) == first) top.getChildAt(0).setVisibility(View.GONE);
+        ((Bands.Head) top).plain = "Para esta noche".equals(name);
         View t = hd.getChildAt(0);
         // tap the name: sort and filter this row
         t.setOnClickListener(v -> editRow(name));
-        if ("Recomendados para ti".equals(name)) {
-            ImageView ai = icon(R.drawable.ic_sparkle, "¿Qué veo hoy? (IA)", v -> startActivity(new Intent(this, TodayActivity.class)));
-            ai.setColorFilter(Ui.LIVE);
-            // easy to hit without making the row taller
-            LinearLayout.LayoutParams al = (LinearLayout.LayoutParams) ai.getLayoutParams();
-            al.topMargin = al.bottomMargin = -Ui.dp(this, 12);
-            hd.addView(ai, 1);
-        }
         // keep it pressed to sort or filter this row
         hd.setOnLongClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); editRow(name); return true; });
         sec.addView(top);

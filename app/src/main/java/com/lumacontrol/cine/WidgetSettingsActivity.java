@@ -183,12 +183,10 @@ public class WidgetSettingsActivity extends Base {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• El buscador sugiere desde las primeras letras y entiende errores de dedo\n"
-            + "• El inicio ya no salta: cada fila tiene su lugar mientras carga\n"
-            + "• La barra de arriba queda fija con el título y las pestañas, y el + rebota\n"
-            + "• Actores y directores con el mismo diseño: una fila por oficio, avisos en el + y biografía en español\n"
-            + "• La campana solo sale si pediste aviso\n"
-            + "• Franjas grises entre secciones y actores, y «Con detalles» renovada, con corazón y ojo";
+    static final String NEWS = "• Al lado del buscador: la cámara, para buscar con una foto, y ✨ «¿Qué veo hoy?»\n"
+            + "• «Lo mejor» ahora se llama «Mejor calificadas»\n"
+            + "• Copia semanal en tu Google Drive, en Perfil › Tus datos\n"
+            + "• Letra más pequeña y franjas grises entre secciones y actores";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();

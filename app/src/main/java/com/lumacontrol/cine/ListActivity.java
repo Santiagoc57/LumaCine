@@ -125,7 +125,7 @@ public class ListActivity extends Base {
             wipe.setVisibility(View.GONE);
             qf.addView(wipe, new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44), Gravity.END));
             bar.addView(qf, new LinearLayout.LayoutParams(0, Ui.dp(this, 44), 1));
-            ImageView ph = icon(R.drawable.ic_image, false, v -> photo());
+            ImageView ph = icon(R.drawable.ic_photo, false, v -> photo());
             ph.setContentDescription("Buscar con una foto");
             ph.setColorFilter(Ui.SOFT);
             ph.setBackground(Ui.outline(this, 22));
