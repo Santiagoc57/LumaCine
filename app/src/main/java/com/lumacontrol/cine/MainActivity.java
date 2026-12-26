@@ -799,7 +799,10 @@ public class MainActivity extends Base {
             facts.addView(t);
         }
         org.json.JSONArray prov = d.optJSONArray("providers");
-        if (prov != null && prov.length() > 0) {
+        boolean any = false;
+        // «channels» are left out below: with nothing else, no empty heading
+        for (int i = 0; prov != null && i < prov.length(); i++) if (!prov.optJSONObject(i).optString("name").toLowerCase().contains("channel")) any = true;
+        if (any) {
             facts.addView(head("Dónde ver"));
             HorizontalScrollView hs = new HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
