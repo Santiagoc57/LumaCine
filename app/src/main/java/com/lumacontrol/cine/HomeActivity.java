@@ -373,13 +373,14 @@ public class HomeActivity extends Base {
         bar.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 6), 0);
         Intent find = new Intent(this, ListActivity.class).putExtra("src", "search");
         bar.setOnClickListener(v -> startActivity(find));
-        TextView search = Ui.text(this, "Películas, series o actores", 14, Ui.DIM);
+        TextView search = Ui.text(this, "Películas, series o actores", 17, Ui.DIM);
+        search.setGravity(Gravity.CENTER_VERTICAL);
         search.setMaxLines(1);
         search.setEllipsize(android.text.TextUtils.TruncateAt.END);
         search.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0);
         search.setCompoundDrawablePadding(Ui.dp(this, 10));
         search.setOnClickListener(v -> startActivity(find));
-        bar.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
+        bar.addView(search, new LinearLayout.LayoutParams(0, -1, 1));
         LinearLayout top = new LinearLayout(this);
         top.addView(bar, new LinearLayout.LayoutParams(0, -1, 1));
         ImageView ph = icon(R.drawable.ic_photo, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true)));
