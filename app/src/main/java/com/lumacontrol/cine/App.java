@@ -8,8 +8,13 @@ import java.io.StringWriter;
 public class App extends Application {
     @Override protected void attachBaseContext(android.content.Context c) { super.attachBaseContext(c); L.init(this); }
 
+    /** The app has just started and no screen was shown yet. */
+    static boolean fresh = true;
+    static long began;
+
     @Override public void onCreate() {
         super.onCreate();
+        began = android.os.SystemClock.elapsedRealtime();
         Ui.loadSaved(this);
         Ui.tell(this);
         // the first versions only had this cinema: whoever was already using them keeps it

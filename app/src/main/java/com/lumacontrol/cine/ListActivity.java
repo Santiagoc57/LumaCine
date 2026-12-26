@@ -587,7 +587,9 @@ public class ListActivity extends Base {
     /** With every letter, before asking anyone: what this phone already knows by that name. True if there's something. */
     private boolean suggest(String q) {
         if (q.length() < 2 || kind == LISTS || kind == PEOPLE) return false;
+        long t0 = android.os.SystemClock.elapsedRealtime();
         List<JSONObject> l = Suggest.now(q, 18);
+        Pace.put(this, "hint", android.os.SystemClock.elapsedRealtime() - t0);
         if (l.isEmpty()) return false;
         idling = false;
         studio = "";
@@ -619,7 +621,10 @@ public class ListActivity extends Base {
         finds.submit(() -> {
             if (my != gen) return;
             boolean known = Studio.known(q);
+            boolean asked = !Suggest.ASKED.containsKey(q.toLowerCase(java.util.Locale.ROOT));
+            long t0 = android.os.SystemClock.elapsedRealtime();
             List<JSONObject> world = Tmdb.searchAll(this, q), out = new ArrayList<>(world);
+            if (asked && !world.isEmpty()) Pace.put(this, "find", android.os.SystemClock.elapsedRealtime() - t0);
             if (my != gen) return;
             // smart: if what you typed is a person's name (and not a title), show people
             String qn = Suggest.plain(q);

@@ -1,5 +1,6 @@
-• El buscador sugiere desde las primeras letras, entiende errores de dedo y pone primero lo que más se parece
-• La barra de arriba queda fija con el título y las pestañas, y el + ya no desaparece: ahora rebota
-• Actores y directores con el mismo diseño: una fila por oficio, avisos en el + y la biografía en español
+• El buscador sugiere desde las primeras letras y entiende errores de dedo
+• El inicio ya no salta: cada fila tiene su lugar mientras carga
+• La barra de arriba queda fija con el título y las pestañas, y el + rebota
+• Actores y directores con el mismo diseño: una fila por oficio, avisos en el + y biografía en español
 • La campana solo sale si pediste aviso
 • Letras más grandes, líneas finas entre secciones y «Con detalles» renovada, con corazón y ojo

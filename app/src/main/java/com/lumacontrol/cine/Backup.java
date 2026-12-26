@@ -13,7 +13,7 @@ final class Backup {
     static final int KEEP = 4;
     /** What stays on this phone: keys, sessions and the folder's own data. */
     static final Set<String> SECRET = new HashSet<>(Arrays.asList("theme_told", "tmdb", "openai", "gemini", "omdb", "rapid", "tmdb4", "v4access", "v4req", "session", "account", "req_token",
-            "auto_dir", "auto_last", "auto_files", "auto_err", "tmdb_bad", "v4_bad", "omdb_bad", "openai_bad", "gemini_bad", "rapid_bad", "welcome"));
+            "home_none", "auto_dir", "auto_last", "auto_files", "auto_err", "tmdb_bad", "v4_bad", "omdb_bad", "openai_bad", "gemini_bad", "rapid_bad", "welcome"));
 
     static byte[] make(Context c) throws Exception {
         JSONObject out = new JSONObject().put("app", "luma-cine").put("version", BuildConfig.VERSION_NAME);

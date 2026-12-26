@@ -42,6 +42,14 @@ public class HomeActivity extends Base {
         sv.addView(box);
         root = Ui.withNav(this, sv, "home");
         setContentView(root);
+        if (App.fresh && android.os.SystemClock.elapsedRealtime() - App.began < 2500) root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                root.getViewTreeObserver().removeOnPreDrawListener(this);
+                h.post(() -> Pace.put(HomeActivity.this, "open", android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()));
+                return true;
+            }
+        });
+        App.fresh = false;
         if (!BuildConfig.VERSION_NAME.equals(Store.s(this, "news_seen"))) {
             Store.put(this, "news_seen", BuildConfig.VERSION_NAME);
             new Handler(Looper.getMainLooper()).postDelayed(() -> { if (!isFinishing()) WidgetSettingsActivity.news(this); }, 1500);
@@ -152,8 +160,94 @@ public class HomeActivity extends Base {
         }).start();
     }
 
+    // ---------- the shape of what's coming ----------
+    /** Rows still loading, and when this home began. */
+    private long[] left = {0, 0};
+
+    /** The row takes its place from the start, with its name and grey posters, so nothing moves when the real ones arrive. The ones that had nothing last time wait hidden. */
+    private LinearLayout open(String name, Intent more, View shape) {
+        LinearLayout sec = new LinearLayout(this);
+        sec.setOrientation(LinearLayout.VERTICAL);
+        box.addView(sec);
+        header(sec, name, more);
+        shape.setTag("shape");
+        sec.addView(shape);
+        sec.setTag(left);
+        left[0]++;
+        if (none(name)) sec.setVisibility(View.GONE); else Ui.pulse(shape);
+        return sec;
+    }
+
+    /** What was loading is here; null, there's nothing to show. */
+    private void fill(LinearLayout sec, String name, View row, boolean sure) {
+        if (isDestroyed()) return;
+        View shape = sec.findViewWithTag("shape");
+        if (shape != null) {
+            if (row != null) row.setMinimumHeight(shape.getHeight());
+            sec.removeView(shape);
+        }
+        if (row == null) sec.setVisibility(View.GONE);
+        else {
+            sec.addView(row);
+            sec.setVisibility(View.VISIBLE);
+            row.setAlpha(0);
+            row.animate().alpha(1).setDuration(200).start();
+        }
+        if (sure && none(name) != (row == null)) {
+            java.util.Set<String> s = new java.util.LinkedHashSet<>(java.util.Arrays.asList(Store.s(this, "home_none").split("\n")));
+            s.remove("");
+            if (row == null) s.add(name); else s.remove(name);
+            Store.put(this, "home_none", String.join("\n", s));
+        }
+        long[] l = (long[]) sec.getTag();
+        if (--l[0] == 0) Pace.put(this, "home", android.os.SystemClock.elapsedRealtime() - l[1]);
+    }
+
+    private boolean none(String name) { return ("\n" + Store.s(this, "home_none") + "\n").contains("\n" + name + "\n"); }
+
+    /** Grey posters of the size of the chosen design; h > 0, cards without text below. */
+    private View shape(int w, int hh) {
+        LinearLayout r = new LinearLayout(this);
+        r.setPadding(Ui.dp(this, 16), 0, 0, 0);
+        boolean text = hh == 0;
+        for (int x = 0; x < getResources().getDisplayMetrics().widthPixels; x += w + Ui.dp(this, 10)) {
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            View p = new View(this);
+            p.setBackground(Ui.round(text ? Ui.HOLE : Ui.CARD, Ui.dp(this, text ? 8 : 12)));
+            col.addView(p, new LinearLayout.LayoutParams(w, text ? w * 3 / 2 : hh));
+            if (text) {
+                // as tall as a title of two lines and the year, measured by the same letters
+                FrameLayout f = new FrameLayout(this);
+                TextView t = Ui.text(this, "", w < Ui.dp(this, 90) ? 13 : 15, Ui.FG);
+                t.setLines(2);
+                t.setPadding(0, Ui.dp(this, 8), 0, 0);
+                f.addView(t);
+                View line = new View(this);
+                line.setBackground(Ui.round(Ui.HOLE, Ui.dp(this, 4)));
+                FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(w * 3 / 4, Ui.dp(this, 11));
+                ll.topMargin = Ui.dp(this, 13);
+                f.addView(line, ll);
+                col.addView(f, new LinearLayout.LayoutParams(w, -2));
+                TextView y = Ui.text(this, "", 13, Ui.DIM);
+                y.setPadding(0, Ui.dp(this, 3), 0, 0);
+                col.addView(y);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, -2);
+            lp.rightMargin = Ui.dp(this, 10);
+            r.addView(col, lp);
+        }
+        return r;
+    }
+
+    private View shape() {
+        String d = Store.s(this, "home_design", "normal");
+        return d.equals("wide") ? shape(Ui.dp(this, 240), Ui.dp(this, 135)) : shape(Ui.dp(this, d.equals("big") ? 140 : d.equals("small") ? 92 : 112), 0);
+    }
+
     void build() {
         box.removeAllViews();
+        left = new long[]{0, android.os.SystemClock.elapsedRealtime()};
         relist();
         new Thread(() -> { Ui.loadMine(this); runOnUiThread(() -> Ui.redecorate(box)); }).start();
         topBar();
@@ -233,13 +327,9 @@ public class HomeActivity extends Base {
 
     /** One row mixing films, series and documentaries: {tab, TMDB path, type}. The tabs are only inside «Ver todo». */
     void multi(String name, boolean plat, String[][] tabs) {
-        LinearLayout sec = new LinearLayout(this);
-        sec.setOrientation(LinearLayout.VERTICAL);
-        sec.setVisibility(View.GONE);
-        box.addView(sec);
         String[] flat = new String[tabs.length];
         for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
-        header(sec, name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat).putExtra("plat", plat));
+        LinearLayout sec = open(name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat).putExtra("plat", plat), shape());
         work.submit(() -> {
             List<List<JSONObject>> all = new ArrayList<>();
             for (String[] t : tabs) all.add(Tmdb.section(this, "s" + Integer.toHexString(t[1].hashCode()), t[1], t[2]));
@@ -248,11 +338,12 @@ public class HomeActivity extends Base {
             one.removeIf(x -> !keys.add(Store.key(x)));
             List<JSONObject> l = applySort(this, name, one);
             h.post(() -> {
-                if (isDestroyed() || l.isEmpty()) return;
+                if (isDestroyed()) return;
+                // nothing at all is a connection that failed, not an empty row
+                if (l.isEmpty()) { fill(sec, name, null, !one.isEmpty()); return; }
                 if (plat) Logos.mark(l);
                 View row = posters(l);
-                sec.addView(row);
-                sec.setVisibility(View.VISIBLE);
+                fill(sec, name, row, true);
                 if (plat) Logos.fill(this, l, () -> { if (!isDestroyed()) Ui.redecorate(row); });
             });
         });
@@ -315,21 +406,20 @@ public class HomeActivity extends Base {
 
     /** Wide backdrop cards you swipe sideways: what the world is watching and what comes soon, in turns. «Ver todo» separates them. */
     void carousel(String name, String[][] tabs, String[] modes) {
-        LinearLayout sec = new LinearLayout(this);
-        sec.setOrientation(LinearLayout.VERTICAL);
-        box.addView(sec);
+        String[] flat = new String[tabs.length];
+        for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
+        int cw = getResources().getDisplayMetrics().widthPixels * 82 / 100;
+        LinearLayout sec = open(name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat).putExtra("modes", modes), shape(cw, cw * 9 / 16));
         work.submit(() -> {
             List<List<JSONObject>> all = new ArrayList<>();
             for (String[] t : tabs) all.add(Tmdb.section(this, "s" + Integer.toHexString(t[1].hashCode()), t[1], t[2]));
             List<JSONObject> l = mix(all);
             java.util.Set<String> keys = new java.util.HashSet<>();
             l.removeIf(x -> !keys.add(Store.key(x)));
-            if (l.isEmpty()) return;
+            if (l.isEmpty()) { h.post(() -> fill(sec, name, null, false)); return; }
             List<JSONObject> top = new ArrayList<>(l.subList(0, Math.min(16, l.size())));
-            String[] flat = new String[tabs.length];
-            for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
             h.post(() -> {
-                header(sec, name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat).putExtra("modes", modes));
+                if (isDestroyed()) return;
                 android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
                 hs.setHorizontalScrollBarEnabled(false);
                 LinearLayout row = new LinearLayout(this);
@@ -381,7 +471,7 @@ public class HomeActivity extends Base {
                     String bp = it.optString("backdrop").isEmpty() ? it.optString("poster") : it.optString("backdrop");
                     imgs.submit(() -> { android.graphics.Bitmap bm = Img.get(this, bp, "w780", w); h.post(() -> { if (bm != null) bd.setImageBitmap(bm); }); });
                 }
-                sec.addView(hs);
+                fill(sec, name, hs, true);
             });
         });
     }
@@ -583,21 +673,13 @@ public class HomeActivity extends Base {
     interface Loader { List<JSONObject> load() throws Exception; }
 
     void row(String name, String unused, Loader l, Intent more) {
-        LinearLayout sec = new LinearLayout(this);
-        sec.setOrientation(LinearLayout.VERTICAL);
-        sec.setVisibility(View.GONE);
-        box.addView(sec);
+        LinearLayout sec = open(name, more, shape());
         work.submit(() -> {
             List<JSONObject> items;
-            try { items = l.load(); } catch (Exception e) { return; }
-            if (items == null || items.isEmpty()) return;
-            List<JSONObject> sorted = applySort(this, name, items);
-            if (sorted.isEmpty()) return;
-            h.post(() -> {
-                header(sec, name, more);
-                sec.addView(posters(sorted));
-                sec.setVisibility(View.VISIBLE);
-            });
+            try { items = l.load(); } catch (Exception e) { h.post(() -> fill(sec, name, null, false)); return; }
+            List<JSONObject> sorted = items == null ? new ArrayList<>() : applySort(this, name, items);
+            boolean net = App.online(this);
+            h.post(() -> { if (!isDestroyed()) fill(sec, name, sorted.isEmpty() ? null : posters(sorted), net || !sorted.isEmpty()); });
         });
     }
 

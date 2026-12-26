@@ -288,4 +288,8 @@ public class ParseTest {
         assertEquals("known for first, then the most, the rest last", "aepx", b.toString());
         assertEquals("Novato, California, Estados Unidos", People.place("Novato, California, USA")); assertEquals("Montaje", People.dept("Editing"));
     }
+    @Test public void paces() {
+        assertNull(Pace.of("")); assertArrayEquals(new long[]{300, 300, 1}, Pace.of("300")); assertArrayEquals(new long[]{20, 900, 4}, Pace.of("900,10,20,30"));
+        assertEquals("3,4", Pace.last("1,2,3,4", 2)); assertEquals("240 ms", Pace.say(240)); assertEquals("1.3 s", Pace.say(1260));
+    }
 }

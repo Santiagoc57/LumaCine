@@ -106,6 +106,7 @@ public class WidgetSettingsActivity extends Base {
         LinearLayout box = Ui.card(this, to, "Luma Cine " + BuildConfig.VERSION_NAME);
         Ui.option(this, box, "Novedades de esta versión", "", () -> news(this));
         Ui.option(this, box, "Buscar versión nueva", "Tienes la " + BuildConfig.VERSION_NAME, () -> Update.now(this));
+        Ui.option(this, box, "Qué tan rápida va", Pace.brief(this), () -> Ui.dialog(this, "Qué tan rápida va").setMessage(Pace.all(this)).setPositiveButton("Listo", null).show());
         Ui.option(this, box, "Contar un problema", new java.io.File(getFilesDir(), "crash.txt").exists() ? "Va con el último error que hubo" : "", this::trouble);
         Ui.option(this, box, "Privacidad y créditos", "", () -> startActivity(new Intent(this, WidgetSettingsActivity.class).putExtra("part", "privacy")));
     }
@@ -170,11 +171,12 @@ public class WidgetSettingsActivity extends Base {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• La app en español o en inglés, en Perfil › Idioma. También cambian títulos, pósters y sinopsis\n"
-            + "• Modo claro, en Perfil › Apariencia\n"
-            + "• Desliza la imagen de arriba para ver más escenas de cada título\n"
-            + "• Buscador: una X borra lo escrito y la búsqueda por foto va aparte\n"
-            + "• «¿Qué veo hoy?» con IA está en Recomendados para ti";
+    static final String NEWS = "• El buscador sugiere desde las primeras letras y entiende errores de dedo\n"
+            + "• El inicio ya no salta: cada fila tiene su lugar mientras carga\n"
+            + "• La barra de arriba queda fija con el título y las pestañas, y el + rebota\n"
+            + "• Actores y directores con el mismo diseño: una fila por oficio, avisos en el + y biografía en español\n"
+            + "• La campana solo sale si pediste aviso\n"
+            + "• Letras más grandes, líneas finas entre secciones y «Con detalles» renovada, con corazón y ojo";
 
     static void news(android.app.Activity a) {
         Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();
