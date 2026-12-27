@@ -612,7 +612,7 @@ final class Ui {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(side, dp(c, 18), side, dp(c, 14));
-        TextView t = text(c, name, 18, DIM);
+        TextView t = text(c, name, 18, LIVE);
         t.setMaxLines(1);
         t.setEllipsize(TextUtils.TruncateAt.END);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));

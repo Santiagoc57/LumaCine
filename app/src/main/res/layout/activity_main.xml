@@ -34,7 +34,7 @@
             </LinearLayout>
             <LinearLayout android:id="@+id/info_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                 <TextView android:id="@+id/overview" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp"
-                    android:textColor="@color/soft" android:textSize="13.2sp" android:lineSpacingMultiplier="1.2"/>
+                    android:textColor="@color/soft" android:textSize="13.8sp" android:lineSpacingMultiplier="1.2"/>
                 <LinearLayout android:id="@+id/facts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp"/>
                 <LinearLayout android:id="@+id/saga" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <LinearLayout android:id="@+id/recs" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>

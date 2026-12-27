@@ -1,1 +1,2 @@
-• La descripción de cada título, un poco más grande
+• La descripción de cada título, más grande
+• Los títulos de cada sección, en verde
