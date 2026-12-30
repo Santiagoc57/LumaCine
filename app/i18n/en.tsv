@@ -1273,10 +1273,10 @@ Apagada. Toca para elegir dónde	Off. Tap to choose where
 ✕ No pude guardar. Lo intento otra vez mañana	✕ Couldn't save. I'll try again tomorrow
 ✓ Cada semana	✓ Every week
 Tu teléfono no tiene una app de archivos	Your phone has no files app
-• Al lado del buscador: la cámara, para buscar con una foto, y ✨ «¿Qué veo hoy?»\n	• Next to the search: the camera, to search with a photo, and ✨ “What to watch today?”\n
-• «Lo mejor» ahora se llama «Mejor calificadas»\n	• “The best” is now called “Top rated”\n
-• Copia semanal en tu Google Drive, en Perfil › Tus datos\n	• Weekly backup in your Google Drive, in Profile › Your data\n
-• Letra más pequeña y franjas grises entre secciones y actores	• Smaller letters and grey bands between sections and actors
+• Luma Cine ahora es MOVIE FILMS. Tu perfil sigue en este teléfono.\n	• Luma Cine is now MOVIE FILMS. Your profile is still on this phone.\n
+• Busca por título y año o prueba las propuestas de «¿Qué veo hoy?».\n	• Search by title and year or try the picks in “What to watch today?”.\n
+• Para llevar tus listas a otro teléfono, abre Mi biblioteca, entra con Google y pulsa Opciones → Traer mi biblioteca de este teléfono.\n	• To take your lists to another phone, open My library, sign in with Google and select Options → Import my library from this phone.\n
+• Google está en pruebas para cuentas autorizadas.	• Google access is limited to approved test accounts.
 Mejor calificadas	Top rated
 Películas, series o actores	Movies, series or actors
 
@@ -1487,3 +1487,5 @@ Tus listas no se envían al catálogo. Al buscar, el servicio recibe el título,
 Cerrar sesión oculta la copia local. Para eliminarla, borra los datos de la app en Android. Puedes revocar el acceso en tu cuenta de Google y eliminar los datos de la aplicación en los ajustes de Drive. Si los eliminas, un teléfono nuevo no podrá recuperarlos.	Signing out hides the local copy. To remove it, clear the app data in Android. Revoke access in your Google account or delete the app data in Drive settings. Once deleted, a new phone cannot recover it.
 Al elegir Google, tu biblioteca se sincroniza con el espacio privado de MOVIE FILMS en Drive.	If you choose Google, your library syncs with the private MOVIE FILMS space in Drive.
 Entendido	Got it
+Copiando tu biblioteca…	Copying your library…
+No se pudo copiar la biblioteca completa. Revisa tu conexión y el acceso a TMDB. Los datos originales siguen en este teléfono.	Could not copy the entire library. Check your connection and TMDB access. Your original data is still on this phone.

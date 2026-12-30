@@ -4,7 +4,7 @@
 
 MOVIE FILMS usa Drive API y clientes OAuth de Android. El acceso de Google está en modo de prueba para cuentas autorizadas. Antes de abrir el acceso a terceros se debe publicar el aviso de privacidad con un contacto de soporte y completar los requisitos de Google para producción.
 
-La biblioteca de Google se abre en **Mi biblioteca**. Si ya usabas el perfil de TMDB, puedes copiarlo una vez desde **Mi biblioteca → Opciones → Traer mi biblioteca de este teléfono**. Las acciones posteriores de la biblioteca antigua de TMDB se gestionan por separado. Para que un cambio viaje a otro teléfono, guárdalo en la biblioteca de Google y espera la confirmación de sincronización.
+Para actualizar una instalación de Luma Cine, instala el APK firmado sobre la app existente. Mantén la sesión anterior abierta. La biblioteca de Google se abre en **Mi biblioteca**, desde Novedades o desde Perfil. Si ya usabas el perfil de TMDB, puedes copiarlo una vez desde **Mi biblioteca → Opciones → Traer mi biblioteca de este teléfono**. La pestaña seleccionada muestra el número de registros. En Historial se cuentan las fechas de visualización, incluidas las repeticiones que viste en días distintos. Las acciones posteriores de la biblioteca antigua de TMDB se gestionan por separado. Para que un cambio viaje a otro teléfono, guárdalo en la biblioteca de Google y espera la confirmación de sincronización.
 
 ## Referencia para el responsable del proyecto
 

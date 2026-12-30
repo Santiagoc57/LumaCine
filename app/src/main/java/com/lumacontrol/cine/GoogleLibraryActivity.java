@@ -299,12 +299,14 @@ public final class GoogleLibraryActivity extends Base {
         });
     }
 
-    private void edit(GoogleStore.Mutation change) {
+    private void edit(GoogleStore.Mutation change) { edit(change, false); }
+
+    private void edit(GoogleStore.Mutation change, boolean importing) {
         if (busy || library == null) return;
         busy = true;
         String bound = id;
         int version = ++generation;
-        status.setText("Guardando…");
+        status.setText(importing ? "Copiando tu biblioteca…" : "Guardando…");
         GoogleStore.IO.execute(() -> {
             try {
                 GoogleStore.Snapshot local = GoogleStore.edit(this,bound,change);
@@ -314,7 +316,8 @@ public final class GoogleLibraryActivity extends Base {
                     refresh(null);
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> { if (alive()) fail("No se guardó el cambio. Revisa el espacio disponible."); });
+                runOnUiThread(() -> { if (alive() && version == generation && bound.equals(GoogleStore.owner(this)))
+                    fail(importing ? "No se pudo copiar la biblioteca completa. Revisa tu conexión y el acceso a TMDB. Los datos originales siguen en este teléfono." : "No se guardó el cambio. Revisa el espacio disponible."); });
             }
         });
     }
@@ -333,10 +336,14 @@ public final class GoogleLibraryActivity extends Base {
         names.putAll(library.collections());
         if (!names.containsKey(tab)) tab = GoogleShelf.WATCH;
         filters.removeAllViews();
+        List<JSONObject> rows;
+        try { rows = library.rows(tab); }
+        catch (Exception invalid) { fail("No pude abrir los datos locales. Conserva tu copia."); return; }
         for (Map.Entry<String,String> entry : names.entrySet()) {
             String key = entry.getKey();
-            TextView chip = button(entry.getValue(),() -> { tab=key; draw(); });
             boolean current = tab.equals(key);
+            String caption = entry.getValue() + (current ? " · " + rows.size() : "");
+            TextView chip = button(caption,() -> { tab=key; draw(); });
             chip.setSelected(current);
             chip.setTextColor(current ? Ui.INK : Ui.FG);
             chip.setBackground(Ui.round(current ? Ui.LIVE : Ui.CARD, dp(21)));
@@ -346,27 +353,24 @@ public final class GoogleLibraryActivity extends Base {
             if (current) chip.post(() -> chip.requestRectangleOnScreen(new android.graphics.Rect(0,0,chip.getWidth(),chip.getHeight()),true));
         }
         filters.addView(button("+ Lista",() -> newList(null)));
-        try {
-            List<JSONObject> rows = library.rows(tab);
-            list.setAdapter(new BaseAdapter() {
-                public int getCount() { return rows.size(); }
-                public JSONObject getItem(int position) { return rows.get(position); }
-                public long getItemId(int position) { return position; }
-                public View getView(int position, View recycled, ViewGroup parent) {
-                    TextView row = recycled == null ? text("",16,Ui.FG) : (TextView)recycled;
-                    JSONObject item = getItem(position);
-                    String when = item.optString("date");
-                    String detail = when.isEmpty() ? "" : "\n" + ("?".equals(when) ? "Sin fecha" : when);
-                    double rating = library.rating(item);
-                    row.setText(label(item) + detail + (rating > 0 ? "   ★ " + rating + "/10" : ""));
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    row.setMinHeight(dp(60));
-                    row.setPadding(dp(6),dp(12),dp(6),dp(12));
-                    return row;
-                }
-            });
-            list.setOnItemClickListener((p,v,i,key) -> { if (!busy) manage(rows.get(i)); });
-        } catch (Exception invalid) { fail("No pude abrir los datos locales. Conserva tu copia."); }
+        list.setAdapter(new BaseAdapter() {
+            public int getCount() { return rows.size(); }
+            public JSONObject getItem(int position) { return rows.get(position); }
+            public long getItemId(int position) { return position; }
+            public View getView(int position, View recycled, ViewGroup parent) {
+                TextView row = recycled == null ? text("",16,Ui.FG) : (TextView)recycled;
+                JSONObject item = getItem(position);
+                String when = item.optString("date");
+                String detail = when.isEmpty() ? "" : "\n" + ("?".equals(when) ? "Sin fecha" : when);
+                double rating = library.rating(item);
+                row.setText(label(item) + detail + (rating > 0 ? "   ★ " + rating + "/10" : ""));
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinHeight(dp(60));
+                row.setPadding(dp(6),dp(12),dp(6),dp(12));
+                return row;
+            }
+        });
+        list.setOnItemClickListener((p,v,i,key) -> { if (!busy) manage(rows.get(i)); });
     }
 
     private void manage(JSONObject film) {
@@ -460,7 +464,7 @@ public final class GoogleLibraryActivity extends Base {
             if (i == 6) {
                 Ui.dialog(this,"Traer mi biblioteca de este teléfono")
                         .setMessage("Se copiarán a esta cuenta de Google el diario y los datos disponibles del perfil actual de TMDB, incluidas notas y listas. Comprueba que ambas cuentas sean tuyas.")
-                        .setPositiveButton("Importar",(dlg,n) -> edit(s -> ShelfMigration.fromProfile(this,s)))
+                        .setPositiveButton("Importar",(dlg,n) -> edit(s -> ShelfMigration.fromProfile(this,s), true))
                         .setNegativeButton("Cancelar",null).show();
                 return;
             }

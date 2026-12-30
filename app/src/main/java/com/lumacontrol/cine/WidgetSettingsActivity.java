@@ -180,13 +180,15 @@ public class WidgetSettingsActivity extends Base {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• Al lado del buscador: la cámara, para buscar con una foto, y ✨ «¿Qué veo hoy?»\n"
-            + "• «Lo mejor» ahora se llama «Mejor calificadas»\n"
-            + "• Copia semanal en tu Google Drive, en Perfil › Tus datos\n"
-            + "• Letra más pequeña y franjas grises entre secciones y actores";
+    static final String NEWS = "• Luma Cine ahora es MOVIE FILMS. Tu perfil sigue en este teléfono.\n"
+            + "• Busca por título y año o prueba las propuestas de «¿Qué veo hoy?».\n"
+            + "• Para llevar tus listas a otro teléfono, abre Mi biblioteca, entra con Google y pulsa Opciones → Traer mi biblioteca de este teléfono.\n"
+            + "• Google está en pruebas para cuentas autorizadas.";
 
     static void news(android.app.Activity a) {
-        Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS).setPositiveButton("Listo", null).show();
+        Ui.dialog(a, "Novedades · " + BuildConfig.VERSION_NAME).setMessage(NEWS)
+                .setNeutralButton("Mi biblioteca", (d,n) -> GoogleLibraryActivity.open(a,null,""))
+                .setPositiveButton("Listo", null).show();
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {

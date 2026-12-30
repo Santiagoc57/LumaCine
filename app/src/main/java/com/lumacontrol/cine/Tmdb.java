@@ -498,7 +498,11 @@ final class Tmdb {
 
     /** Everything you've seen: what you marked without a score, what you rated, and your «vistas» lists («quick»: only the latest). */
     static List<JSONObject> watched(Context c, boolean quick) {
-        List<JSONObject> rated = quick ? ratedRecent(c) : rated(c), out = new ArrayList<>();
+        return watched(c, quick, quick ? ratedRecent(c) : rated(c));
+    }
+
+    static List<JSONObject> watched(Context c, boolean quick, List<JSONObject> rated) {
+        List<JSONObject> out = new ArrayList<>();
         Set<String> had = new HashSet<>();
         for (JSONObject x : rated) had.add(Store.key(x));
         JSONArray d = Store.diary(c);

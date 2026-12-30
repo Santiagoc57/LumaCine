@@ -8,6 +8,32 @@ import java.nio.charset.StandardCharsets;
 import org.json.*;
 
 public class GoogleShelfTest {
+    private JSONObject accountPage(int n, int id) throws JSONException {
+        JSONObject film = new JSONObject().put("id",id).put("original_title","Dune")
+                .put("release_date","1984-12-14").put("rating",8.5).put("poster_path",JSONObject.NULL);
+        return new JSONObject().put("page",n).put("total_pages",2).put("total_results",2)
+                .put("results",new JSONArray().put(film));
+    }
+
+    @Test public void migrationIncludesEntriesWithoutPostersAndOriginalTitles() throws Exception {
+        List<JSONObject> rows = ShelfMigration.snapshot("movie",n -> accountPage(n,800+n));
+        assertEquals(2,rows.size());
+        assertEquals("Dune",rows.get(0).getString("title"));
+        assertEquals(802,rows.get(1).getInt("id"));
+        assertEquals(8.5,rows.get(0).getDouble("mine"),0.001);
+        assertTrue(ShelfMigration.snapshot("tv",n -> accountPage(n,1).put("total_pages",0)
+                .put("total_results",0).put("results",new JSONArray())).isEmpty());
+    }
+
+    @Test public void incompleteOrRepeatedAccountPagesAbortTheTransfer() {
+        assertThrows(IOException.class,() -> ShelfMigration.snapshot("movie",n -> accountPage(n,841)));
+        assertThrows(IOException.class,() -> ShelfMigration.snapshot("movie",n -> accountPage(n,n).put("total_results",3)));
+        assertThrows(IOException.class,() -> ShelfMigration.snapshot("movie",n -> {
+            if (n==2) throw new IOException();
+            return accountPage(n,841);
+        }));
+    }
+
     private JSONObject dune() throws Exception {
         return new JSONObject().put("type","movie").put("id",841).put("title","Dune").put("year","1984")
                 .put("session","LOCAL_SESSION").put("tmdb","UNRELATED").put("overview","LONG_TEXT");
