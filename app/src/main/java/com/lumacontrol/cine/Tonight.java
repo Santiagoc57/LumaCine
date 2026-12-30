@@ -29,7 +29,11 @@ final class Tonight {
     }
 
     boolean candidate(JSONObject it, boolean mine) {
-        return it.optInt("id") > 0 && !Ui.seen(it) && !skipped.contains(Store.key(it))
+        return candidate(it, mine, Ui.seen(it));
+    }
+
+    boolean candidate(JSONObject it, boolean mine, boolean seen) {
+        return it.optInt("id") > 0 && !seen && !skipped.contains(Store.key(it))
                 && (from.equals("both") || from.equals("mine") == mine) && genre(it);
     }
 

@@ -138,7 +138,6 @@ public class LibraryActivity extends Base {
         l.add(new Opt(R.drawable.ic_eye, q, "Watchlist", "", "pendientes por ver lista despues faltan seguimiento", true, () -> startActivity(ListActivity.of(this, "Watchlist", "mine", "", ""))));
         l.add(new Opt(R.drawable.ic_list, q, "Mis listas", "", "playlist crear ordenar eliminar borrar renombrar", true, to(ListsActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_heart, q, "Favoritos", "", "favoritas corazon me encantan", true, () -> startActivity(ListActivity.of(this, "Favoritos", "acct", "favorite", ""))));
-        l.add(new Opt(R.drawable.ic_sparkle, q, "¿Qué veo hoy?", "Cuéntalo con tus palabras o elige tiempo y ánimo", "recomendar sugerencia esta noche ruleta que quieres ver ia trama animo", true, to(TodayActivity.class, null, null)));
 
         if (Cartelera.here(this)) l.add(new Opt(R.drawable.ic_film, a, "Cartelera", Cartelera.slug(this).isEmpty() ? "Elige tu Cine Colombia" : "Cine Colombia " + Cartelera.name(this), "cine colombia horarios funciones boletas", true, to(CarteleraActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_calendar, a, "Calendario", "Estrenos y capítulos que vienen", "estrenos capitulos episodios fechas proximos", true, to(CalendarActivity.class, null, null)));

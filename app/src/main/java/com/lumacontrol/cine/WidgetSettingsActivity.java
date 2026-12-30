@@ -149,7 +149,7 @@ public class WidgetSettingsActivity extends Base {
                 {"🔎", "Busca", "Por título, persona, tema o con una foto de un póster."},
                 {"👆", "Deja hundido un póster", "Lo guardas, lo calificas, lo marcas como visto o pides que te avise. Toca otros y lo haces con varios a la vez."},
                 {"⭐", "Califica", "Con una nota sé qué recomendarte. Queda también en tu cuenta de TMDB."},
-                {"✨", "¿Qué veo hoy?", "Di cuánto tiempo tienes y qué quieres sentir, y te doy tres."}});
+                {"✨", "¿Qué veo hoy?", "Toca los destellos junto al buscador y elige entre tres opciones como máximo."}});
         tips(to, "Para sacarle más", new String[][]{
                 {"📺", "Elige tus plataformas", "Lo que ya pagas sale primero. Están en Perfil › Mis plataformas."},
                 {"🧩", "Pon el widget", "Una recomendación nueva cada día en tu pantalla de inicio."},
@@ -180,9 +180,10 @@ public class WidgetSettingsActivity extends Base {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• MOVIE FILMS estrena letras más pequeñas y espaciadas en Inicio y Explorar.\n"
-            + "• Desliza para elegir otra película o pulsa la pausa junto a «Ver todo».\n"
-            + "• Para llevar tus listas a otro teléfono, abre Mi biblioteca, entra con Google y pulsa Opciones → Traer mi biblioteca de este teléfono.\n"
+    static final String NEWS = "• Toca los destellos junto al buscador para abrir «¿Qué veo hoy?».\n"
+            + "• Elige entre tres opciones como máximo. «Hoy no» se puede deshacer.\n"
+            + "• Ordena tu Watchlist por el orden en que guardaste los títulos.\n"
+            + "• Mi biblioteca permite revisar importaciones y exportar una copia.\n"
             + "• Google está en pruebas para cuentas autorizadas.";
 
     static void news(android.app.Activity a) {

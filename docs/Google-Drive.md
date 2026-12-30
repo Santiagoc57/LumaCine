@@ -39,3 +39,11 @@ La biblioteca se recupera al conectar la cuenta y se actualiza al abrirla o modi
 ## Validación realizada
 
 Pasaron 74 pruebas unitarias de Android, incluidas seis específicas de la biblioteca. La combinación de listas, el diario, las puntuaciones y los fallos de red se probaron con un servicio simulado. En el Motorola se comprobó el acceso real con Google y la grabación de un pendiente de prueba. Una compilación con un espacio de almacenamiento local vacío recuperó ese pendiente al elegir la misma cuenta, sin seleccionar archivos. Al quitar el pendiente en ese espacio y regresar a la compilación normal de prueba se verificó que ya no aparecía. Se usó un teléfono físico. No se migró una biblioteca personal real ni se probó el proceso en un segundo dispositivo físico.
+
+## Uso diario en la versión 3.9
+
+Si también tienes una sesión de TMDB, en **Mi biblioteca → Opciones → Usar Google al iniciar** puedes elegir el catálogo conectado a Google como pantalla inicial. El cambio es opcional. Para volver al inicio personal usa **••• → Abrir perfil de TMDB**. Revisa qué perfil estás utilizando antes de guardar. Las bibliotecas se mantienen separadas.
+
+**Exportar mi biblioteca** crea un archivo JSON personal en la ubicación que elijas. Contiene el historial, las listas, las notas y los cambios registrados, incluidos los descartes de elementos de las listas. Guárdalo en un lugar privado. **Recuperar copia de MOVIE FILMS** y **Traer mi biblioteca de este teléfono** muestran una comparación antes de importar. Ambas mantienen los campos que ya se hayan editado en la biblioteca de destino. Las listas inteligentes se copian como títulos, sin sus reglas.
+
+La fecha junto al estado de sincronización corresponde al último intercambio correcto con Drive. Si hay cambios pendientes, conserva el teléfono hasta comprobar que se hayan sincronizado. El orden de guardado de una importación representa la secuencia disponible en el archivo o en el perfil de origen.

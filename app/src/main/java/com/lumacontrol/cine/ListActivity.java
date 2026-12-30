@@ -42,6 +42,7 @@ public class ListActivity extends Base {
     static final String[] GNAME = {"Acción", "Aventura", "Animación", "Comedia", "Crimen", "Documental", "Drama", "Familia", "Fantasía", "Historia", "Terror", "Música", "Misterio", "Romance", "Ciencia ficción", "Suspenso", "Bélica", "Western"};
     static final String[] FILTERS = {"Todo", "Películas", "Series", "Documentales", "Animación"};
     TextView count;
+    WatchFilters watch;
     LinearLayout sorts, loneFilter;
     int cols = 3; TextView sortLabel; EditText qField;
     List<JSONObject> items = new ArrayList<>();
@@ -152,11 +153,6 @@ public class ListActivity extends Base {
             TextView t = Ui.bold(this, "list".equals(src) ? "" : getIntent().getStringExtra("title"), 22);
             t.setPadding(Ui.dp(this, 6), 0, 0, 0);
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-            if ("foryou".equals(src)) {
-                ImageView ai = icon(R.drawable.ic_sparkle, true, v -> startActivity(new Intent(this, TodayActivity.class)));
-                ai.setContentDescription("¿Qué veo hoy?");
-                bar.addView(ai);
-            }
         }
         if (search) new Thread(() -> Suggest.load(getApplicationContext())).start();
         role = getIntent().getIntExtra("role", 0);
@@ -213,6 +209,12 @@ public class ListActivity extends Base {
         loneFilter = new LinearLayout(this);
         crow.addView(loneFilter);
         box.addView(crow);
+        if ("mine".equals(src)) {
+            watch=new WatchFilters(this,box);
+            sortLabel.setMinHeight(Ui.dp(this,48));
+            sortLabel.setMaxWidth(Ui.dp(this,163));
+            sortLabel.setGravity(Gravity.CENTER);
+        }
         if (search) {
             // no empty gap when there's nothing to say
             crow.setVisibility(View.GONE);
@@ -582,7 +584,7 @@ public class ListActivity extends Base {
     List<JSONObject> load(String src) {
         String path = getIntent().getStringExtra("path"), type = getIntent().getStringExtra("type");
         switch (src) {
-            case "mine": return Tmdb.toWatch(this);
+            case "mine": return Tmdb.toWatch(this,watch.ordered);
             case "credits":
                 try { return People.credits(People.creditsOf(this, Integer.parseInt(path))); }
                 catch (Exception e) { failed = true; return new ArrayList<>(); }
@@ -702,7 +704,7 @@ public class ListActivity extends Base {
         tools.addView(fi);
         // the filter is always in the same place: the count's line
         if (loneFilter != null) loneFilter.addView(tools, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
-        if (sortLabel != null) sortLabel.setText((byPlat ? "Plataforma" : discover() ? DSORT[dsort] : sort < 0 ? first() : SORTS[sort]) + "  ↓");
+        if (sortLabel != null) sortLabel.setText((watch != null ? watch.label() : byPlat ? "Plataforma" : discover() ? DSORT[dsort] : sort < 0 ? first() : SORTS[sort]) + "  ↓");
     }
 
     Pills kindTabs;
@@ -956,6 +958,7 @@ public class ListActivity extends Base {
     }
 
     void askSort() {
+        if (watch!=null) { watch.choose(); return; }
         if (discover()) {
             String[] o = onPlat() ? java.util.Arrays.copyOf(DSORT, DSORT.length + 1) : DSORT;
             if (onPlat()) o[DSORT.length] = "Plataforma";
@@ -1312,6 +1315,7 @@ public class ListActivity extends Base {
         cats();
         List<JSONObject> l = new ArrayList<>();
         for (JSONObject x : items) if (passes(x)) l.add(x);
+        if (watch!=null) l=watch.apply(l);
         switch (sort) {
             case 0: Collections.shuffle(l, new Random(System.currentTimeMillis() / 60000)); break;
             case 1: l.sort(Comparator.comparingDouble((JSONObject x) -> -x.optDouble("tmdbVote", 0))); break;

@@ -30,7 +30,8 @@ final class Backup {
     }
 
     static boolean portable(String name) {
-        return !SECRET.contains(name) && !"app".equals(name) && !"version".equals(name)
+        return !(name.startsWith("today_") && name.contains("_catalog_"))
+                && !SECRET.contains(name) && !"app".equals(name) && !"version".equals(name)
                 && !name.startsWith("cache_") && !name.startsWith("undo_seen_") && !"synced".equals(name)
                 && !"home_built".equals(name) && !"fa_err".equals(name);
     }

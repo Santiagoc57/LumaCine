@@ -34,7 +34,7 @@ public class HomeActivity extends Base {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        if (!Tmdb.connected(this)) {
+        if (GoogleStore.catalogHome(this)) {
             Class<?> target = Store.s(this, "explored").isEmpty() && !GoogleStore.connected(this) ? WelcomeActivity.class : ExploreActivity.class;
             startActivity(new Intent(this, target));
             finish();
@@ -324,16 +324,6 @@ public class HomeActivity extends Base {
         }
     }
 
-    void askPill() {
-        TextView t = Ui.text(this, "✨  ¿Qué veo hoy? Cuéntale a la IA", 14, Ui.FG);
-        t.setBackground(Ui.round(Ui.TINT, Ui.dp(this, 22)));
-        t.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
-        t.setOnClickListener(v -> startActivity(new Intent(this, TodayActivity.class)));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), 0);
-        box.addView(t, lp);
-    }
-
     /** One row mixing films, series and documentaries: {tab, TMDB path, type}. The tabs are only inside «Ver todo». */
     void multi(String name, boolean plat, String[][] tabs) {
         String[] flat = new String[tabs.length];
@@ -396,7 +386,7 @@ public class HomeActivity extends Base {
         LinearLayout top = new LinearLayout(this);
         top.addView(bar, new LinearLayout.LayoutParams(0, -1, 1));
         ImageView ph = icon(R.drawable.ic_photo, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true)));
-        ImageView ai = icon(R.drawable.ic_sparkle, "¿Qué veo hoy?", v -> startActivity(new Intent(this, TodayActivity.class)));
+        ImageView ai = icon(R.drawable.ic_sparkle, "¿Qué veo hoy?", v -> TodayActivity.start(this,false));
         ai.setColorFilter(Ui.LIVE);
         int pp = Ui.dp(this, 13);
         for (ImageView i : new ImageView[]{ph, ai}) {
@@ -465,29 +455,11 @@ public class HomeActivity extends Base {
             if (Store.s(this, "rowsort_" + "Para esta noche", "0").equals("0")) Collections.shuffle(cand, new Random(LocalDate.now().toEpochDay()));
             picks = cand.subList(0, Math.min(3, cand.size()));
         }
-        if (picks.isEmpty()) {
-            if (!hidden(this, "ask")) {
-                TextView choose = Ui.bold(this, "¿Qué veo hoy?", 17);
-                choose.setTextColor(Ui.LIVE);
-                choose.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
-                choose.setGravity(Gravity.CENTER);
-                choose.setMinHeight(Ui.dp(this, 48));
-                choose.setOnClickListener(v -> startActivity(new Intent(this, TodayActivity.class)));
-                LinearLayout.LayoutParams option = new LinearLayout.LayoutParams(-1, -2);
-                option.setMargins(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), 0);
-                box.addView(choose, option);
-            }
-            return;
-        }
+        if (picks.isEmpty()) return;
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
         box.addView(sec);
         header(sec, "Para esta noche", null);
-        LinearLayout heading = (LinearLayout) ((LinearLayout) sec.getChildAt(0)).getChildAt(1);
-        TextView choose = Ui.bold(this, "¿Qué veo hoy?", 16);
-        choose.setTextColor(Ui.LIVE);
-        choose.setOnClickListener(v -> startActivity(new Intent(this, TodayActivity.class)));
-        if (!hidden(this, "ask")) heading.addView(choose);
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this);

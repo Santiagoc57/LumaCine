@@ -107,6 +107,29 @@ final class GoogleShelf {
         for (int i = 0; i < rows.length(); i++) accept(rows.getJSONObject(i));
     }
 
+    // Preview against a copy. Re-evaluate on the IO queue at confirmation, so a
+    // newer edit (even a removal) cannot be overwritten by an old backup.
+    int importMissing(GoogleShelf source) throws JSONException {
+        int added=0;
+        Set<String> touchedViews=new HashSet<>();
+        for (JSONObject op : edits.values()) if (op.optString("field").startsWith(VIEW))
+            touchedViews.add(op.getJSONObject("film").getString("key"));
+        for (Map.Entry<String,JSONObject> entry : source.edits.entrySet()) {
+            if (edits.containsKey(entry.getKey())) continue;
+            JSONObject op = entry.getValue(), film = op.optJSONObject("film");
+            String field=op.getString("field");
+            if (film != null && (VIEW.concat("?").equals(field) || WATCH.equals(field))
+                    && touchedViews.contains(film.getString("key"))) continue;
+            if (field.startsWith(LIST) && film!=null) {
+                JSONObject list=edits.get(slot(USER,field));
+                if (list!=null && list.optString("value").isEmpty()) continue;
+            }
+            accept(op);
+            added++;
+        }
+        return added;
+    }
+
     String encode() throws JSONException {
         String data = new JSONObject().put("schema",1).put("changes",new JSONArray(edits.values())).toString();
         if (data.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) throw new JSONException("Library too large");
@@ -134,6 +157,24 @@ final class GoogleShelf {
         for (JSONObject row : edits.values()) if (!row.has("film") && !row.optString("value").isEmpty())
             names.put(row.optString("field"),row.optString("value"));
         return names;
+    }
+
+    /** Keep imports with unresolved IDs in the library, never guess at a remake. */
+    boolean catalog(Map<String,JSONObject> watch, Set<String> seen) throws JSONException {
+        boolean unresolved = false;
+        for (String filter : new String[]{VIEW, SCORE}) for (JSONObject row : rows(filter)) {
+            String key = row.getString("key");
+            if (key.startsWith("movie:")) seen.add(key);
+            else if (!key.startsWith("tv:")) unresolved = true;
+        }
+        for (JSONObject row : rows(WATCH)) {
+            String key = row.getString("key");
+            if (!key.startsWith("movie:")) { unresolved = true; continue; }
+            long n = Long.parseLong(key.substring(6));
+            if (n>Integer.MAX_VALUE) { unresolved = true; continue; }
+            watch.put(key, movie(row).put("type","movie").put("id",(int)n));
+        }
+        return unresolved;
     }
 
     List<JSONObject> rows(String filter) throws JSONException {

@@ -1,2 +1,4 @@
-• MOVIE FILMS estrena letras más pequeñas y espaciadas en Inicio y Explorar.
-• La estrella verde conserva su tamaño y sus destellos.
+• Abre «¿Qué veo hoy?» desde los destellos del buscador. Elige la duración y explora hasta tres opciones.
+• «Hoy no» se puede deshacer. Elegir una película mantiene intactos el historial y la Watchlist.
+• Ordena por el orden en que guardaste los títulos de tu Watchlist.
+• Revisa las importaciones y exporta una copia desde Mi biblioteca. Google sigue limitado a cuentas de prueba.

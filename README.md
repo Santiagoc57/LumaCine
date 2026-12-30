@@ -6,7 +6,7 @@ Choose tonight’s film from your watchlist.
 
 **Try it.** Choose **Explore movies** without signing in. Search by title and year, or by director in the offline selection.
 
-**3.8.2 test build** · Formerly Luma Cine. Install over your existing app to keep your profile. Google access is limited to approved test accounts.
+**3.9.0 test build** · Formerly Luma Cine. Install over your existing app to keep your profile. Google access is limited to approved test accounts.
 
 GitHub Actions signs an APK on pushes to `main`. To offer an update to all users, run **Compilar APK** manually on `main` with **Publicar una actualización** checked.
 
@@ -20,8 +20,10 @@ Android 8 or later. Choose English or Spanish on the welcome screen. The editori
 ## Pick a film
 
 1. Use **Explore movies** to search by title and year, see weekly trends and load more results without an account. The 16 local picks remain available if the service is offline. Use **My library → Continue with Google** to sync without a personal TMDB key. See [Google account testing and migration](docs/Google-Drive.md).
-2. Add the home-screen widget. Resize it for the synopsis, ratings and streaming platforms when available.
-3. In **Explorar**, use the magnifier to filter a 3 × 3 grid. If the list appears empty, check that you connected the same TMDB account.
+2. Tap the sparkles next to search to choose from up to three titles. Set a time limit and tap an alternative to bring it up front. You can undo **Not tonight**. Picking a film leaves your history and Watchlist unchanged.
+3. With Google, mix Watchlist movies and discoveries. Only verified movie IDs are used for lookups. The guest catalog does not provide regional subscription data yet.
+4. With a personal TMDB profile, filter by genre and subscriptions or explicitly ask AI. Watchlist save order is kept separately for films and shows. **Check more** looks up to eight titles at a time.
+5. The Google widget opens your library. TMDB profile widgets retain their existing poster views and filters.
 
 ## Optional services
 

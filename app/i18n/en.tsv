@@ -1489,3 +1489,63 @@ Al elegir Google, tu biblioteca se sincroniza con el espacio privado de MOVIE FI
 Entendido	Got it
 Copiando tu biblioteca…	Copying your library…
 No se pudo copiar la biblioteca completa. Revisa tu conexión y el acceso a TMDB. Los datos originales siguen en este teléfono.	Could not copy the entire library. Check your connection and TMDB access. Your original data is still on this phone.
+
+# Movie Films 3.9
+TodayActivity.java|Mezclar	Mix
+TodayActivity.java|Descubrir	Discover
+TodayActivity.java|Tiempo disponible	Time available
+TodayActivity.java|  Explorar sin cuenta	  Explore as a guest
+TodayActivity.java|Consultar con IA	Ask AI
+TodayActivity.java|Cargando…	Loading…
+TodayActivity.java|Incluidas en suscripción	Included with a subscription
+TodayActivity.java|plataformas	services
+TodayActivity.java|No pude comprobar más títulos. Reintenta o ajusta los filtros.	Couldn’t check more titles. Try again or change your filters.
+TodayActivity.java|Tu Watchlist está vacía. Prueba con Descubrir.	Your Watchlist is empty. Try Discover.
+TodayActivity.java|No encontré más coincidencias. Prueba a cambiar los filtros.	No more matches. Try changing your filters.
+TodayActivity.java|De tu Watchlist	From your Watchlist
+TodayActivity.java|Para descubrir	Discover a new title
+TodayActivity.java|  ·  IA	  ·  AI
+TodayActivity.java|Abrir ficha	View details
+TodayActivity.java|Volver a elegir	Choose again
+TodayActivity.java|Me quedo con esta	Pick this one
+TodayActivity.java|Hoy no	Not tonight
+TodayActivity.java|Omitida por hoy  ·  Deshacer	Skipped for tonight  ·  Undo
+TodayActivity.java|Otra opción	Another option
+TodayActivity.java|Dos alternativas	Two alternatives
+TodayActivity.java|Pedir otras a la IA	Ask AI for more
+TodayActivity.java|No me interesa	Not interested
+TodayActivity.java|Dejaré de recomendarla en este perfil. Tu Watchlist seguirá igual.	I’ll stop suggesting it on this profile. Your Watchlist will stay the same.
+TodayActivity.java|Restablecer descartes	Reset dismissed titles
+TodayActivity.java|Recuperar las omitidas de hoy	Bring back tonight’s skips
+TodayActivity.java|Está en tu Watchlist	On your Watchlist
+TodayActivity.java|Encaja justo en tu tiempo	Fits your time exactly
+TodayActivity.java| min libres	 min to spare
+Guardado en el teléfono	Saved on this phone
+Última sincronización	Last sync
+Más recientes	Newest
+Orden en la biblioteca	Library order
+GoogleLibraryActivity.java|No pude guardar la copia.	Couldn’t save your backup.
+GoogleLibraryActivity.java|Copia de MOVIE FILMS	MOVIE FILMS backup
+GoogleLibraryActivity.java|Datos nuevos	New entries
+GoogleLibraryActivity.java|Se conservarán tus cambios y descartes de Google.	Your changes and removals in Google will be kept.
+GoogleLibraryActivity.java|No se pudo leer la copia completa. No se hicieron cambios.	Couldn’t read the entire backup. Nothing was changed.
+GoogleLibraryActivity.java|Exportar mi biblioteca	Export my library
+GoogleLibraryActivity.java|Recuperar copia de MOVIE FILMS	Restore a MOVIE FILMS backup
+GoogleLibraryActivity.java|Usar TMDB al iniciar	Start with TMDB
+GoogleLibraryActivity.java|Usar Google al iniciar	Start with Google
+GoogleLibraryActivity.java|El archivo incluye tu historial, notas y listas. Elige un lugar privado.	This file includes your history, ratings and lists. Choose a private location.
+GoogleLibraryActivity.java|Cada perfil conserva sus datos. Los cambios en TMDB y Google se guardan por separado.	Each profile keeps its own data. Changes in TMDB and Google are saved separately.
+GuestDetails.java|En tu Watchlist  ✓	On your Watchlist  ✓
+WatchFilters.java|Mejor valoradas · TMDB	Top rated · TMDB
+WatchFilters.java|Estreno reciente	Latest releases
+WatchFilters.java|Estreno antiguo	Earliest releases
+WatchFilters.java|En mis plataformas	On my services
+WatchFilters.java|Por comprobar	Unchecked
+WatchFilters.java|Comprobar más	Check more
+WatchFilters.java|guardadas	saved
+ExploreActivity.java|Abrir perfil de TMDB	Open TMDB profile
+WidgetSettingsActivity.java|Toca los destellos junto al buscador y elige entre tres opciones como máximo.	Tap the sparkles next to search and choose from up to three options.
+WidgetSettingsActivity.java|• Toca los destellos junto al buscador para abrir «¿Qué veo hoy?».\n	• Tap the sparkles next to search to open “What should I watch?”.\n
+WidgetSettingsActivity.java|• Elige entre tres opciones como máximo. «Hoy no» se puede deshacer.\n	• Choose from up to three picks. You can undo “Not tonight”.\n
+WidgetSettingsActivity.java|• Ordena tu Watchlist por el orden en que guardaste los títulos.\n	• Sort your Watchlist by the order you saved titles in.\n
+WidgetSettingsActivity.java|• Mi biblioteca permite revisar importaciones y exportar una copia.\n	• Review imports and export a backup from My library.\n

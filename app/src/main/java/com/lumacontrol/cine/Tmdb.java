@@ -487,8 +487,17 @@ final class Tmdb {
     }
 
     /** All you have to watch: your TMDB watchlist and, after it, the lists you chose, without repeats. */
-    static List<JSONObject> toWatch(Context c) {
+    static List<JSONObject> toWatch(Context c) { return toWatch(c,null); }
+
+    static List<JSONObject> toWatch(Context c, Set<String> ordered) {
         List<JSONObject> l = account(c, "watchlist");
+        if (ordered != null) for (JSONObject it:l) {
+            String key=Store.key(it);
+            ordered.add(key);
+            JSONObject old=Store.find(c,key);
+            if (old!=null && old.has("details")) try { it.put("details",old.optJSONObject("details")); }
+            catch (JSONException ignored) { }
+        }
         l.removeIf(x -> Ui.seen(x) && !Ui.again(c, x));
         Set<String> had = new HashSet<>();
         for (JSONObject x : l) had.add(Store.key(x));

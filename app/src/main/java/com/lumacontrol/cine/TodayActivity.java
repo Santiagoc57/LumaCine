@@ -1,6 +1,5 @@
 package com.lumacontrol.cine;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,177 +24,218 @@ import java.util.concurrent.ExecutorService;
 
 /** «¿Qué veo hoy?»: say it in your words or pick a mood, your time, a genre, your platforms and where to look → what to watch, with why. */
 public class TodayActivity extends Base {
-    static final int[] MIN = {0, 60, 90, 120, 150};
-    static final String[] TIME = {"Sin límite", "1 h", "1 h 30", "2 h", "2 h 30"};
-    final ExecutorService work = Ui.pool(6), imgs = Ui.pool(3);
-    final Handler h = new Handler(Looper.getMainLooper());
-    final Set<String> gen = new LinkedHashSet<>(), plat = new LinkedHashSet<>(), told = new LinkedHashSet<>();
+    static final int[] MIN = {0, 60, 90, 120, 150, 180};
+    static final String[] TIME = {"Sin límite", "1 h", "90 min", "2 h", "2 h 30", "3 h"};
+    static final String[][] FROM = {{"both", "Mezclar"}, {"mine", "Watchlist"}, {"new", "Descubrir"}};
     static final String[] MOODS = {"Para reír", "Para llorar", "Que me vuele la cabeza", "Tranquila", "Con adrenalina", "Para ver en pareja", "Basada en hechos reales", "Coreana", "Clásico"};
-    static final String[][] FROM = {{"both", "Todo"}, {"mine", "Mi Watchlist"}, {"new", "Cosas nuevas"}};
-    final Set<String> mood = new LinkedHashSet<>();
+    final ExecutorService work = Ui.pool(4), imgs = Ui.pool(3), requests = Ui.pool(1);
+    final Handler h = new Handler(Looper.getMainLooper());
+    final Set<String> gen = new LinkedHashSet<>(), plat = new LinkedHashSet<>(), mood = new LinkedHashSet<>();
+    final TonightDeck deck = new TonightDeck();
+    final Map<String,String> reasons = new LinkedHashMap<>();
+    final Set<String> saved = new LinkedHashSet<>();
     android.widget.EditText q;
     int time = 3;
-    LinearLayout out, platBox;
+    volatile int revision;
+    LinearLayout out, extra;
     ScrollView screen;
     volatile int generation;
-    final ExecutorService requests = Ui.pool(1);
     java.util.concurrent.Future<?> pending;
-    final List<JSONObject> reserve = new ArrayList<>();
-    final Map<String,String> reasons = new LinkedHashMap<>();
-    TextView status, go;
+    TextView status, clock, services, source, genre, refine;
+    String origin, owner, empty = "", request = "";
+    boolean guest, opened;
+    final Runnable local = () -> go("");
+
+    static void start(android.app.Activity a, boolean catalog) {
+        a.startActivity(new android.content.Intent(a,TodayActivity.class).putExtra("catalog",catalog));
+    }
+
+    @Override boolean dark() { return getIntent().getBooleanExtra("catalog", false); }
+
+    private int dp(int n) { return Ui.dp(this, n); }
+
+    private LinearLayout column() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        return col;
+    }
+
+    private TextView button(String text, boolean main, Runnable onClick) {
+        TextView v = Ui.bold(this, text, 17);
+        v.setTextColor(main ? Ui.INK : Ui.FG);
+        v.setGravity(Gravity.CENTER);
+        v.setMinHeight(dp(48));
+        v.setPadding(dp(8),dp(7),dp(8),dp(7));
+        v.setBackground(Ui.round(main ? Ui.LIVE : Ui.PANEL, dp(18)));
+        v.setFocusable(true);
+        v.setOnClickListener(t -> onClick.run());
+        return v;
+    }
+
+    private TextView part(LinearLayout row, float weight, String title, boolean main, Runnable action) {
+        TextView v = button(title, main, action);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,-1,weight);
+        if (row.getChildCount() > 0) lp.leftMargin = dp(7);
+        row.addView(v, lp);
+        return v;
+    }
+
+    private String pref(String key) { return guest ? key + "_catalog_" + owner : key; }
+    private boolean active() {
+        return !isDestroyed() && !isFinishing() && Profiles.current(this)
+                && (!guest || owner.equals(GoogleStore.owner(this)));
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        ScrollView sv = screen = new ScrollView(this);
-        sv.setBackgroundColor(Ui.BG);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int p = Ui.dp(this, 16);
-        box.setPadding(p, p, p, Ui.dp(this, 40));
-        sv.addView(box);
-        setContentView(sv);
-        box.addView(Ui.backBar(this, "¿Qué veo hoy?"));
-        try { time = Integer.parseInt(Store.s(this, "today_time", "3")); } catch (Exception ignored) { }
+        guest = dark();
+        owner = guest ? GoogleStore.owner(this) : "";
+        screen = new ScrollView(this);
+        screen.setBackgroundColor(Ui.BG);
+        LinearLayout box = column();
+        box.setPadding(dp(16), dp(6), dp(16), dp(36));
+        box.setFocusableInTouchMode(true);
+        screen.addView(box);
+        setContentView(screen);
+        LinearLayout bar = Ui.backBar(this, "¿Qué veo hoy?");
+        box.addView(bar);
+        try { time = Integer.parseInt(Store.s(this, pref("today_time"), "3")); } catch (Exception ignored) { }
         if (time < 0 || time >= MIN.length) time = 3;
-        plat.addAll(Plat.mine(this));
-        if (!Store.s(this, "today_plat").isEmpty()) {
-            Store.put(this, "today_plat_" + Store.country(this), Store.s(this, "today_plat"));
-            Store.put(this, "today_plat", "");
+        origin = Store.s(this, pref("today_from"), "both");
+        if (guest && owner.isEmpty()) origin = "new";
+        if (!guest) {
+            plat.addAll(Plat.mine(this));
+            if (!Store.s(this, "today_plat").isEmpty()) {
+                Store.put(this, "today_plat_" + Store.country(this), Store.s(this, "today_plat"));
+                Store.put(this, "today_plat", "");
+            }
+            if (plat.isEmpty()) for (String x : Store.s(this,"today_plat_" + Store.country(this)).split("\\|")) if (!x.isEmpty()) plat.add(x);
+            genre = button("Género", false, () -> select("Género", ListActivity.GNAME, gen));
+            genre.setTextSize(Ui.sp(15));
+            genre.setBackground(null);
+            bar.addView(genre);
         }
-        if (plat.isEmpty()) for (String x : Store.s(this, "today_plat_" + Store.country(this)).split("\\|")) if (!x.isEmpty()) plat.add(x);
-        box.addView(Ui.text(this, "Hasta tres opciones para el tiempo que tienes.", 15, Ui.SOFT));
+        LinearLayout filters = new LinearLayout(this);
+        filters.setPadding(0,dp(10),0,0);
+        clock = part(filters, .84f, "", false, () ->
+            Ui.dialog(this, "Tiempo disponible").setSingleChoiceItems(TIME, time, (d,k) -> {
+                d.dismiss(); time = k;
+                Store.put(this,pref("today_time"),String.valueOf(k));
+                refresh();
+            }).show());
+        if (!guest) services = part(filters, 1.35f, "", false, this::platforms);
+        if (!guest || !owner.isEmpty()) source = part(filters, 1.1f, "", false, () ->
+            Ui.choose(this, "Buscar en", FROM, origin, k -> {
+                origin = k;
+                Store.put(this,pref("today_from"),k);
+                refresh();
+            }));
+        else filters.addView(Ui.text(this,"  Explorar sin cuenta",16,Ui.SOFT),new LinearLayout.LayoutParams(0,-2,1.6f));
+        filters.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(filters);
+        status = Ui.text(this, "", 15, Ui.SOFT);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        status.setPadding(dp(2),dp(14),dp(2),dp(12));
+        box.addView(status);
+        out = column();
+        box.addView(out);
+        if (!guest) optional(box);
+        refresh();
+    }
+
+    private void optional(LinearLayout box) {
+        extra = column();
+        extra.setVisibility(View.GONE);
+        refine = button("+  " + "Ánimo o petición especial · IA opcional", false, () -> {
+            boolean expand = extra.getVisibility() != View.VISIBLE;
+            extra.setVisibility(expand ? View.VISIBLE : View.GONE);
+            refine.setText((expand ? "−  " : "+  ") + "Ánimo o petición especial · IA opcional");
+            if (expand) screen.post(() -> screen.smoothScrollTo(0,refine.getTop()));
+        });
+        refine.setTextSize(Ui.sp(15));
+        refine.setBackground(null);
+        refine.setTextColor(Ui.LIVE);
+        box.addView(refine);
+        box.addView(extra);
         q = new android.widget.EditText(this);
         q.setHint("Cuéntame qué quieres ver. Ej: un robo muy bien planeado con giros al final");
         q.setTextColor(Ui.FG);
         q.setHintTextColor(Ui.DIM);
-        q.setTextSize(Ui.sp(15));
+        q.setTextSize(Ui.sp(16));
         q.setMinLines(2);
         q.setMaxLines(4);
-        q.setGravity(Gravity.TOP);
-        q.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
-        q.setPadding(p, p, p, p);
-        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2);
-        ql.topMargin = Ui.dp(this, 16);
-        box.setFocusableInTouchMode(true);
-        box.addView(label("Buscar en"));
-        LinearLayout fr = chips(box);
-        Runnable[] df = {null};
-        df[0] = () -> { fr.removeAllViews(); for (String[] x : FROM) chip(fr, x[1], x[0].equals(from()), v -> { reset(); Store.put(this, "today_from", x[0]); df[0].run(); }); };
-        df[0].run();
-        box.addView(label("Tengo"));
-        LinearLayout times = chips(box);
-        Runnable[] draw = {null};
-        draw[0] = () -> { times.removeAllViews(); for (int i = 0; i < TIME.length; i++) { int k = i; chip(times, TIME[i], time == i, v -> { reset(); time = k; Store.put(this, "today_time", String.valueOf(k)); draw[0].run(); }); } };
-        draw[0].run();
-        box.addView(label("Género"));
-        LinearLayout gs = chips(box);
-        toggles(gs, java.util.Arrays.asList(ListActivity.GNAME), gen, () -> { });
-        platBox = new LinearLayout(this);
-        platBox.setOrientation(LinearLayout.VERTICAL);
-        box.addView(platBox);
-        // Keep explicit services visible even before the first details arrive.
-        Map<String, Integer> n = new LinkedHashMap<>();
-        for (JSONObject it : Store.list(this)) for (String x : Plat.where(it, Store.country(this))) n.merge(x, 1, Integer::sum);
-        List<String> names = new ArrayList<>(n.keySet());
-        names.sort((x, y) -> n.get(y) - n.get(x));
-        names.removeAll(plat);
-        names.addAll(0, plat);
-        platformFilters(names);
-        TextView refine = label("Ánimo o petición especial · IA opcional");
-        box.addView(refine);
-        LinearLayout optional = new LinearLayout(this);
-        optional.setOrientation(LinearLayout.VERTICAL);
-        optional.setVisibility(View.GONE);
-        box.addView(optional);
-        optional.addView(q, ql);
-        LinearLayout moods = chips(optional);
-        toggles(moods, java.util.Arrays.asList(MOODS), mood, () -> { });
-        optional.addView(Ui.text(this, "La IA recibe tu petición, títulos pendientes y gustos. Para elegir sin IA, deja este apartado vacío.", 13, Ui.DIM));
-        refine.setTextColor(Ui.LIVE);
-        refine.setText("+  " + "Ánimo o petición especial · IA opcional");
-        refine.setOnClickListener(v -> {
-            boolean expand = optional.getVisibility() != View.VISIBLE;
-            if (!expand && (!mood.isEmpty() || q.length() > 0)) {
-                mood.clear();
-                q.setText("");
-                toggles(moods, java.util.Arrays.asList(MOODS), mood, () -> { });
-                reset();
-            }
-            optional.setVisibility(expand ? View.VISIBLE : View.GONE);
-            refine.setText((expand ? "−  " : "+  ") + "Ánimo o petición especial · IA opcional");
-        });
-        q.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
-            public void onTextChanged(CharSequence s, int a, int b, int n) { reset(); }
-            public void afterTextChanged(android.text.Editable s) { }
-        });
-        go = Ui.bold(this, "Recomiéndame", 15);
-        go.setTextColor(Ui.BG);
-        go.setGravity(Gravity.CENTER);
-        go.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 24)));
-        go.setOnClickListener(v -> go());
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
-        gl.topMargin = Ui.dp(this, 24);
-        box.addView(go, gl);
-        status = Ui.text(this, "", 13, Ui.SOFT);
-        status.setPadding(0, Ui.dp(this, 14), 0, 0);
-        box.addView(status);
-        out = new LinearLayout(this);
-        out.setOrientation(LinearLayout.VERTICAL);
-        box.addView(out);
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        again();
+        q.setBackground(Ui.round(Ui.CARD, dp(16)));
+        q.setPadding(dp(14), dp(14), dp(14), dp(14));
+        extra.addView(q);
+        LinearLayout moods = chips(extra);
+        toggles(moods, java.util.Arrays.asList(MOODS), mood);
+        TextView hint = Ui.text(this,"La IA recibe tu petición, títulos pendientes y gustos. Para elegir sin IA, deja este apartado vacío.", 15, Ui.SOFT);
+        hint.setPadding(0,dp(8),0,dp(12));
+        extra.addView(hint);
+        extra.addView(button("Consultar con IA", true, () -> {
+            String text = (String.join(", ", mood) + " " + q.getText()).trim();
+            if (text.isEmpty()) { q.requestFocus(); return; }
+            if (!Narrator.on(this)) { Remind.toast(this,"Activa la IA en Perfil o quita la petición y el ánimo para elegir sin IA."); return; }
+            ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(q.getWindowToken(),0);
+            deck.shown.clear();
+            go(text);
+        }));
     }
 
-    private void platformFilters(List<String> names) {
-        platBox.removeAllViews();
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.addView(label("Plataformas" + " · " + Store.country(this)), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView more = Ui.bold(this, names.isEmpty() ? "Elegir plataformas" : "Ver todas", 15);
-        more.setTextColor(Ui.LIVE);
-        more.setMinHeight(Ui.dp(this, 48));
-        more.setGravity(Gravity.CENTER);
-        bar.addView(more);
-        platBox.addView(bar);
-        if (!names.isEmpty()) {
-            platBox.addView(Ui.text(this, "Solo en las seleccionadas. Sin selección se aceptan todas.", 13, Ui.DIM));
-            toggles(chips(platBox), names, plat, this::rememberServices);
-        }
-        more.setOnClickListener(v -> {
-            more.setEnabled(false);
-            more.setText("Cargando…");
-            work.submit(() -> {
-                List<String> available = new ArrayList<>();
-                try { available.addAll(Plat.load(this).keySet()); } catch (Exception ignored) { }
-                h.post(() -> {
-                    if (isDestroyed() || !Profiles.current(this)) return;
-                    more.setEnabled(true);
-                    more.setText(names.isEmpty() ? "Elegir plataformas" : "Ver todas");
-                    if (available.isEmpty()) { Remind.toast(this, "No se pudo leer las plataformas. Revisa tu internet"); return; }
-                    LinkedHashSet<String> entries = new LinkedHashSet<>(plat);
-                    entries.addAll(names);
-                    entries.addAll(available);
-                    String[] all = entries.toArray(new String[0]);
-                    boolean[] on = new boolean[all.length];
-                    for (int i = 0; i < all.length; i++) on[i] = plat.contains(all[i]);
-                    Ui.dialog(this, "Plataformas").setMultiChoiceItems(all, on, (d,k,yes) -> on[k] = yes)
-                            .setPositiveButton("Aplicar", (d,w) -> {
-                                plat.clear();
-                                for (int i = 0; i < all.length; i++) if (on[i]) plat.add(all[i]);
-                                reset();
-                                rememberServices();
-                                List<String> selected = new ArrayList<>(plat);
-                                for (String n : names) if (!selected.contains(n)) selected.add(n);
-                                platformFilters(selected);
-                            }).setNegativeButton("Cancelar", null).show();
-                });
+    private void select(String title, String[] all, Set<String> target) {
+        boolean[] on = new boolean[all.length];
+        for (int i=0; i<all.length; i++) on[i] = target.contains(all[i]);
+        Ui.dialog(this, title).setMultiChoiceItems(all,on,(d,k,yes) -> on[k]=yes)
+                .setPositiveButton("Aplicar",(d,w) -> {
+                    target.clear();
+                    for (int i=0; i<all.length; i++) if (on[i]) target.add(all[i]);
+                    refresh();
+                }).setNeutralButton("Todas",(d,w) -> { target.clear(); refresh(); })
+                .setNegativeButton("Cancelar",null).show();
+    }
+
+    private void platforms() {
+        services.setEnabled(false);
+        services.setText("Cargando…");
+        work.submit(() -> {
+            Set<String> available = new LinkedHashSet<>(Plat.mine(this));
+            try { available.addAll(Plat.load(this).keySet()); } catch (Exception ignored) { }
+            h.post(() -> {
+                if (!active()) return;
+                services.setEnabled(true);
+                labels();
+                Set<String> entries = new LinkedHashSet<>(plat);
+                entries.addAll(available);
+                if (entries.isEmpty()) { Remind.toast(this,"No se pudo leer las plataformas. Revisa tu internet"); return; }
+                select("Incluidas en suscripción" + " · " + Store.country(this), entries.toArray(new String[0]), plat);
             });
         });
     }
 
-    private void rememberServices() {
-        if (Plat.mine(this).isEmpty()) Store.put(this, "today_plat_" + Store.country(this), String.join("|", plat));
+    private void labels() {
+        clock.setText(TIME[time] + "  ▾");
+        clock.setContentDescription("Tiempo disponible" + " · " + TIME[time]);
+        if (source != null) for (String[] pair : FROM) if (pair[0].equals(origin)) source.setText(pair[1] + "  ▾");
+        if (guest) return;
+        String name = plat.isEmpty() ? "Plataformas" : plat.size() == 1 ? plat.iterator().next()
+                : Plat.mine(this).equals(plat) ? "Mis plataformas" : plat.size()+" "+ "plataformas";
+        services.setText(name + "  ▾");
+        services.setContentDescription("Plataformas" + " · " + Store.country(this) + " · " + (plat.isEmpty() ? name : String.join(", ",plat)));
+        genre.setText(gen.isEmpty() ? "Género" + "  ▾" : gen.size() == 1 ? gen.iterator().next() + "  ▾" : "Género" + " ("+gen.size()+")");
+        genre.setTextColor(gen.isEmpty() ? Ui.SOFT : Ui.LIVE);
+    }
+
+    private void refresh() {
+        labels();
+        if (!guest && Plat.mine(this).isEmpty()) Store.put(this, "today_plat_"+Store.country(this),String.join("|",plat));
+        deck.shown.clear();
+        h.removeCallbacks(local);
+        revision++;
+        generation++;
+        if (pending != null) pending.cancel(true);
+        out.removeAllViews();
+        status.setText("Buscando opciones…");
+        h.postDelayed(local,150);
     }
 
     @Override protected void onDestroy() {
@@ -236,9 +276,9 @@ public class TodayActivity extends Base {
         r.addView(c, lp);
     }
 
-    void toggles(LinearLayout r, List<String> names, Set<String> on, Runnable changed) {
+    void toggles(LinearLayout r, List<String> names, Set<String> on) {
         r.removeAllViews();
-        for (String n : names) chip(r, n, on.contains(n), v -> { if (!on.remove(n)) on.add(n); reset(); changed.run(); toggles(r, names, on, changed); });
+        for (String n : names) chip(r, n, on.contains(n), v -> { if (!on.remove(n)) on.add(n); toggles(r, names, on); });
     }
 
     /** Fits the time you have; a series counts one episode, and an unknown length only fits without a limit. */
@@ -250,108 +290,143 @@ public class TodayActivity extends Base {
         return Pick.tv(it) ? t.isEmpty() ? Pick.length(it) : t + " por capítulo" : t;
     }
 
-    String from() { return Store.s(this, "today_from", "mine"); }
-
-    private void reset() {
-        generation++;
-        if (pending != null) pending.cancel(true);
-        reserve.clear();
-        told.clear();
-        reasons.clear();
-        if (out == null) return;
-        go.setEnabled(true);
-        go.setAlpha(1f);
-        go.setText("Recomiéndame");
-        status.setText("");
-        out.removeAllViews();
-        again();
-    }
-
-    void go() {
-        ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(q.getWindowToken(), 0);
-        String want = (String.join(", ", mood) + " " + q.getText().toString()).trim();
-        if (!want.isEmpty() && !Narrator.on(this)) {
-            status.setText("Activa la IA en Perfil o quita la petición y el ánimo para elegir sin IA.");
-            return;
+    @Override protected void onResume() {
+        super.onResume();
+        if (!active()) { finish(); return; }
+        if (opened) {
+            opened = false;
+            if (guest) refresh();
+            else if (deck.pruneSeen()) draw();
         }
+    }
+
+    private Set<String> refused() {
+        if (!guest) return Taste.no(this);
+        Set<String> no = new LinkedHashSet<>(java.util.Arrays.asList(Store.s(this,pref("today_no")).split(",")));
+        no.remove("");
+        return no;
+    }
+
+    private void go(String want) {
+        if (!active() || guest && !want.isEmpty()) return;
+        h.removeCallbacks(local);
+        if (pending != null) pending.cancel(true);
         int id = ++generation;
-        go.setEnabled(false);
-        go.setAlpha(.5f);
-        reserve.clear();
+        request = want;
         reasons.clear();
+        deck.replace(Collections.emptyList());
         status.setText(want.isEmpty() ? "Buscando opciones…" : "Pensando…");
-        orb();
-        Set<String> skip = Taste.no(this);
-        skip.addAll(told);
-        Tonight rules = new Tonight(from(), MIN[time], Store.country(this), gen, plat, skip);
-        pending = requests.submit(() -> choose(id, rules, want));
-    }
-
-    /** Turns in the empty space while the answer comes. */
-    void orb() {
         out.removeAllViews();
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 210));
-        lp.topMargin = Ui.dp(this, 18);
-        out.addView(new Fx.Orb(this, 0xFF22C55E, 0xFF5EEAD4), lp);
+        android.widget.ProgressBar progress = new android.widget.ProgressBar(this);
+        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.LIVE));
+        out.addView(progress, new LinearLayout.LayoutParams(-1,dp(64)));
+        screen.scrollTo(0,0);
+        Set<String> skip = refused();
+        skip.addAll(deck.shown);
+        skip.addAll(deck.skipped);
+        Tonight rules = new Tonight(origin, MIN[time], Store.country(this), gen, plat, skip);
+        pending = requests.submit(() -> choose(id,rules,want));
     }
 
+    // Catalog clients only send movie IDs for details. Google account data stays out
+    // of the legacy profile, its scores, its AI prompts and its preference filters.
     private void choose(int id, Tonight rules, String want) {
         Map<String,String> why = new LinkedHashMap<>();
+        Set<String> watch = new LinkedHashSet<>(), seen = new LinkedHashSet<>();
         List<JSONObject> good = new ArrayList<>();
         try {
             Map<String,JSONObject> mine = new LinkedHashMap<>();
-            for (JSONObject it : Store.list(this)) mine.put(Store.key(it), it);
-            List<JSONObject> pool = new ArrayList<>();
-            if (want.isEmpty()) {
-                pool.addAll(mine.values());
-                if (!rules.from.equals("mine")) {
-                    pool.addAll(Smart.saved(Tmdb.recFile(this)));
-                    pool.addAll(Tmdb.section(this, "s" + Integer.toHexString("/trending/movie/week".hashCode()), "/trending/movie/week", "movie"));
+            boolean partial = false;
+            if (guest) {
+                if (!owner.isEmpty()) {
+                    GoogleShelf shelf = GoogleStore.IO.submit(() -> GoogleStore.load(this,owner).shelf).get();
+                    partial = shelf.catalog(mine,seen);
                 }
-                Taste taste = Taste.of(this);
-                Collections.shuffle(pool);
-                pool.sort((x,y) -> Double.compare(rank(y, taste), rank(x, taste)));
-            } else pool.addAll(ask(id, rules, want, mine, why));
+            } else for (JSONObject it : Store.list(this)) mine.put(Store.key(it), it);
+            watch.addAll(mine.keySet());
+            List<JSONObject> pool = new ArrayList<>();
+            Taste taste = guest ? null : Taste.of(this);
+            if (want.isEmpty()) {
+                if (!rules.from.equals("new")) pool.addAll(mine.values());
+                if (!rules.from.equals("mine")) {
+                    List<JSONObject> more;
+                    if (guest) {
+                        try { more = GuestCatalog.online(this,""); }
+                        catch (Exception offline) { more = GuestCatalog.local(""); partial = true; }
+                    } else {
+                        pool.addAll(Smart.saved(Tmdb.recFile(this)));
+                        more = Tmdb.section(this,"s"+Integer.toHexString("/trending/movie/week".hashCode()),"/trending/movie/week","movie");
+                    }
+                    partial |= more.isEmpty();
+                    pool.addAll(more);
+                }
+            } else pool.addAll(ask(id,rules,want,mine,why));
+            if (id != generation) return;
             Set<String> keys = new LinkedHashSet<>();
-            pool.removeIf(it -> !rules.candidate(it, mine.containsKey(Store.key(it)) || Ui.pending(this, it))
-                    || !keys.add(Store.key(it)));
-            // Fetch small batches, count only missing details against the budget and retain a replacement.
-            int requested = 0;
+            String today = java.time.LocalDate.now().toString();
+            for (java.util.Iterator<JSONObject> iter=pool.iterator(); iter.hasNext();) {
+                JSONObject it = iter.next();
+                String key = Store.key(it);
+                if (!guest && Ui.pending(this,it)) watch.add(key);
+                if (!rules.candidate(it,watch.contains(key),guest ? seen.contains(key) : Ui.seen(it))
+                        || it.optString("date").compareTo(today)>0 || !keys.add(key)) iter.remove();
+            }
+            if (want.isEmpty()) {
+                Collections.shuffle(pool);
+                pool.sort((x,y) -> Double.compare(rank(y,taste),rank(x,taste)));
+                pool = TonightDeck.mix(pool,new ArrayList<>(mine.values()),watch);
+            }
+            int remaining = guest ? 12 : 40;
             List<JSONObject> updated = new ArrayList<>();
-            for (int start = 0; start < pool.size() && good.size() < 6; start += 5) {
+            for (int start=0; start<pool.size() && good.size()<4; start+=4) {
                 if (id != generation) return;
                 List<JSONObject> batch = new ArrayList<>();
                 List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
-                for (int i = start; i < Math.min(start + 5, pool.size()); i++) {
+                for (int i=start; i<Math.min(start+4,pool.size()); i++) {
                     JSONObject it = new JSONObject(pool.get(i).toString());
-                    boolean fetch = !rules.platforms.isEmpty() && !Tmdb.freshOffers(it, rules.country)
-                            || rules.max > 0 && Pick.runtime(it) <= 0;
+                    boolean fetch = guest || !rules.platforms.isEmpty() && !Tmdb.freshOffers(it,rules.country)
+                            || rules.max > 0 && Pick.runtime(it)<=0;
                     if (fetch) {
-                        if (requested++ >= 40) continue;
+                        if (remaining-- <= 0) { partial = true; continue; }
                         jobs.add(work.submit(() -> {
                             if (id != generation) return;
-                            try { Tmdb.details(this, it); } catch (Exception ignored) { }
+                            try {
+                                if (guest) GuestCatalog.enrich(this,it);
+                                else Tmdb.details(this,it);
+                            } catch (Exception ignored) { }
                         }));
-                        updated.add(it);
+                        if (!guest) updated.add(it);
                     }
                     batch.add(it);
                 }
                 for (java.util.concurrent.Future<?> job : jobs) job.get();
                 if (id != generation) return;
-                for (JSONObject it : batch) if (rules.fits(it) && (rules.platforms.isEmpty() || Tmdb.freshOffers(it, rules.country))) good.add(it);
+                for (JSONObject it : batch) {
+                    if (rules.max>0 && Pick.runtime(it)<=0 || !rules.platforms.isEmpty() && !Tmdb.freshOffers(it,rules.country)) {
+                        partial = true;
+                        continue;
+                    }
+                    if (!rules.fits(it) || it.optString("date").compareTo(today)>0 || !guest && Ui.seen(it)) continue;
+                    String key = Store.key(it);
+                    if (taste != null && why.getOrDefault(key,"").isEmpty()) why.put(key,taste.why(it));
+                    good.add(it);
+                }
             }
             if (id != generation) return;
-            Store.mergeDetails(this, updated);
-            show(id, good, why, rules.from.equals("mine") && mine.isEmpty() ? "Tu lista está vacía. Prueba con Cosas nuevas."
-                    : "No encontré más coincidencias. Prueba a cambiar el tiempo o las plataformas.");
+            if (!guest && Profiles.current(this)) Store.mergeDetails(this, updated);
+            String message = partial ? "No pude comprobar más títulos. Reintenta o ajusta los filtros."
+                    : rules.from.equals("mine") && mine.isEmpty() ? "Tu Watchlist está vacía. Prueba con Descubrir."
+                    : "No encontré más coincidencias. Prueba a cambiar los filtros.";
+            show(id,good,why,watch,message);
         } catch (Exception e) {
-            if (id == generation) show(id, new ArrayList<>(), why, "No se pudo completar la búsqueda. Vuelve a intentarlo.");
+            if (id == generation) show(id,Collections.emptyList(),why,watch,"No se pudo completar la búsqueda. Vuelve a intentarlo.");
         }
     }
 
     private double rank(JSONObject it, Taste taste) {
-        return taste.fit(it) * 1.5 + it.optDouble("tmdbVote", 0) / 3;
+        return (taste == null ? 0 : taste.fit(it)*1.5) + it.optDouble("tmdbVote",0)/3;
     }
+
 
     /** Free text is optional. Recheck the identity and the same hard limits as local results. */
     private List<JSONObject> ask(int id, Tonight rules, String want, Map<String,JSONObject> mine, Map<String,String> why) throws Exception {
@@ -390,105 +465,205 @@ public class TodayActivity extends Base {
         return out;
     }
 
-    private void show(int id, List<JSONObject> good, Map<String,String> why, String empty) {
+    private void show(int id, List<JSONObject> good, Map<String,String> why, Set<String> watch, String message) {
         h.post(() -> {
-            if (id != generation || isDestroyed() || !Profiles.current(this)) return;
-            go.setEnabled(true);
-            go.setAlpha(1f);
-            out.removeAllViews();
+            if (id != generation || !active()) return;
+            deck.replace(good);
+            saved.clear();
+            saved.addAll(watch);
             reasons.putAll(why);
-            List<JSONObject> visible = new ArrayList<>();
-            for (JSONObject it : good) {
-                if (visible.size() == 3) reserve.add(it);
-                else visible.add(it);
-            }
-            for (JSONObject it : visible) {
-                told.add(Store.key(it));
-                out.addView(card(it, why.getOrDefault(Store.key(it), ""), visible));
-            }
-            status.setText(visible.isEmpty() ? empty : visible.size() == 1 ? "Una opción que encaja" : "Opciones que encajan");
-            go.setText(visible.isEmpty() ? "Recomiéndame" : "Dame otras");
-            if (visible.isEmpty()) told.clear();
-            again();
-            screen.post(() -> { if (id == generation) screen.smoothScrollTo(0, go.getTop()); });
+            empty = message;
+            if (good.isEmpty()) deck.shown.clear();
+            draw();
         });
     }
 
-    /** At the end: bring back what you turned down. */
-    void again() {
-        View old = out.findViewWithTag("again");
-        if (old != null) out.removeView(old);
-        int n = Taste.no(this).size();
-        if (n == 0) return;
-        TextView t = Ui.text(this, n == 1 ? "Volver a sugerir la que descartaste" : "Volver a sugerir las " + n + " que descartaste", 13, Ui.DIM);
-        t.setTag("again");
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 10));
-        t.setOnClickListener(v -> { Store.put(this, "today_no", ""); Store.put(this, "home_built", ""); told.clear(); again(); Remind.toast(this, "Listo, pueden volver a salir"); });
-        out.addView(t);
+    private void draw() {
+        if (!active()) return;
+        revision++;
+        out.removeAllViews();
+        List<JSONObject> links = deck.visible();
+        if (!guest) {
+            refine.setVisibility(deck.chosen ? View.GONE : View.VISIBLE);
+            extra.setVisibility(View.GONE);
+            refine.setText("+  " + "Ánimo o petición especial · IA opcional");
+        }
+        String who = links.isEmpty() ? empty : deck.chosen ? "Para esta noche"
+                : saved.contains(Store.key(links.get(0))) ? "De tu Watchlist" : "Para descubrir";
+        status.setText(who + (request.isEmpty() || links.isEmpty() ? "" : "  ·  IA"));
+        status.setTextColor(links.isEmpty() ? Ui.SOFT : Ui.LIVE);
+        if (!links.isEmpty()) {
+            JSONObject it = links.get(0);
+            out.addView(hero(it,links));
+            if (deck.chosen) {
+                TextView story = Ui.text(this,it.optString("overview"),17,Ui.SOFT);
+                story.setPadding(0,dp(16),0,dp(14));
+                if (story.length()>0) out.addView(story);
+                out.addView(button("Abrir ficha",true,() -> open(it,links,null)));
+                out.addView(quiet("Volver a elegir", () -> { deck.chosen=false; draw(); }));
+                return;
+            }
+            LinearLayout actions = new LinearLayout(this);
+            actions.setPadding(0,dp(12),0,0);
+            part(actions,2,"Me quedo con esta",true,() -> { deck.chosen=true; draw(); });
+            part(actions,1,"Hoy no",false,() -> { deck.remove(true); draw(); });
+            out.addView(actions);
+        }
+        if (!deck.chosen && deck.canUndo()) out.addView(quiet("Omitida por hoy  ·  Deshacer", () -> { deck.undo(); draw(); }));
+        if (links.size() > 1) {
+            out.addView(label(links.size()==2 ? "Otra opción" : "Dos alternativas"));
+            for (int i=1; i<links.size(); i++) out.addView(alternative(links.get(i)));
+        }
+        String next = !request.isEmpty() ? "Pedir otras a la IA" : links.isEmpty() ? "Reintentar" : "Dame otras";
+        out.addView(quiet(next, () -> {
+            if (links.isEmpty()) deck.shown.clear();
+            go(request);
+        }));
+        if (!links.isEmpty()) {
+            JSONObject it = links.get(0);
+            TextView dismiss = quiet("No me interesa", () -> Ui.dialog(this, it.optString("title"))
+                    .setMessage("Dejaré de recomendarla en este perfil. Tu Watchlist seguirá igual.")
+                    .setPositiveButton("No me interesa", (d,w) -> {
+                        if (!active()) return;
+                        if (guest) {
+                            Set<String> no = refused();
+                            no.add(Store.key(it));
+                            Store.put(this,pref("today_no"),String.join(",",no));
+                        } else Taste.refuse(this,it);
+                        deck.remove(false);
+                        draw();
+                    }).setNegativeButton("Cancelar",null).show());
+            dismiss.setTextColor(Ui.DIM);
+            out.addView(dismiss);
+        }
+        if (!refused().isEmpty()) out.addView(quiet("Restablecer descartes", () -> {
+            Store.put(this,pref("today_no"),"");
+            if (!guest) Store.put(this,"home_built","");
+            refresh();
+        }));
+        if (!deck.skipped.isEmpty() && links.isEmpty()) out.addView(quiet("Recuperar las omitidas de hoy", () -> {
+            deck.skipped.clear(); refresh();
+        }));
+        screen.scrollTo(0,0);
     }
 
-    View card(JSONObject it, String why, List<JSONObject> all) {
-        LinearLayout r = new LinearLayout(this);
-        r.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
-        r.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+    private TextView quiet(String text, Runnable action) {
+        TextView v = button(text,false,action);
+        v.setBackground(null);
+        v.setTextColor(Ui.LIVE);
+        return v;
+    }
+
+    private void open(JSONObject it, List<JSONObject> links, ImageView from) {
+        if (guest) {
+            GuestDetails.show(this,it,requests,() -> opened=true);
+        } else {
+            opened = true;
+            Ui.lastTap = from;
+            Ui.ctx = links;
+            Ui.open(this,it);
+        }
+    }
+
+    private String meta(JSONObject it) {
+        List<String> bits = new ArrayList<>();
+        if (!it.optString("year").isEmpty()) bits.add(it.optString("year"));
+        if (!length(it).isEmpty()) bits.add(length(it));
+        List<String> where = Plat.where(it,Store.country(this));
+        if (!plat.isEmpty()) where.retainAll(plat);
+        bits.add(where.isEmpty() ? "Suscripción sin confirmar" : where.get(0));
+        return String.join("  ·  ",bits);
+    }
+
+    private String reason(JSONObject it, boolean compact) {
+        String key = Store.key(it);
+        String why = reasons.getOrDefault(key,"");
+        List<String> facts = new ArrayList<>();
+        if (!why.isEmpty()) facts.add(why);
+        else if (saved.contains(key)) facts.add("Está en tu Watchlist");
+        else if (!Pick.genres(it).isEmpty()) facts.add(Pick.genres(it).get(0));
+        else if (it.optDouble("tmdbVote")>0) facts.add("TMDB " + Ui.num(it.optDouble("tmdbVote")) + "/10");
+        if ((!compact || facts.isEmpty()) && MIN[time]>0 && Pick.runtime(it)>0) {
+            int left = MIN[time]-Pick.runtime(it);
+            facts.add(left == 0 ? "Encaja justo en tu tiempo" : left + " min libres");
+        }
+        return facts.isEmpty() ? "Una alternativa para descubrir" : String.join("  ·  ",facts);
+    }
+
+    private void art(ImageView view, JSONObject it, boolean wide) {
+        String bd = it.optString("backdrop"), poster = it.optString("poster");
+        String path = wide && !bd.isEmpty() || poster.isEmpty() ? bd : poster;
+        if (path.isEmpty()) return;
+        int current = revision;
+        int width = wide ? Math.min(780,getResources().getDisplayMetrics().widthPixels) : dp(60);
+        imgs.submit(() -> {
+            if (current != revision) return;
+            android.graphics.Bitmap bm = Img.get(this,path,wide ? "w780" : "w185",width);
+            h.post(() -> { if (current==revision && active() && bm!=null) view.setImageBitmap(bm); });
+        });
+    }
+
+    private View hero(JSONObject it, List<JSONObject> links) {
+        android.widget.FrameLayout card = new android.widget.FrameLayout(this);
+        card.setBackground(Ui.round(0xFF14231F,dp(22)));
+        card.setClipToOutline(true);
+        card.setMinimumHeight(dp(Math.min(300,Math.max(212,(getResources().getConfiguration().screenWidthDp-32)*2/3))));
         ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        iv.setBackground(Ui.round(Ui.PANEL, Ui.dp(this, 8)));
+        card.addView(iv,-1,-1);
+        art(iv,it,true);
+        LinearLayout text = column();
+        text.setGravity(Gravity.BOTTOM);
+        text.setPadding(dp(17), dp(94), dp(17), dp(16));
+        android.graphics.drawable.GradientDrawable shade = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x00050808,0xA6050808,0xF2050808,0xFF080B0A});
+        text.setBackground(shade);
+        TextView title = Ui.bold(this,it.optString("title"),29);
+        title.setTextColor(0xFFFFFFFF);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        text.addView(title);
+        TextView m = Ui.text(this,meta(it),16,0xFFE1E4E5);
+        m.setPadding(0,dp(3),0,dp(8));
+        text.addView(m);
+        TextView why = Ui.text(this,reason(it,false),16,0xFFA0EBC0);
+        text.addView(why);
+        card.addView(text,new android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+        card.setOnClickListener(v -> open(it,links,iv));
+        card.setFocusable(true);
+        card.setContentDescription("Abrir ficha" + " · " + title.getText() + " · " + m.getText() + " · " + why.getText());
+        return card;
+    }
+
+    private View alternative(JSONObject it) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(9),dp(9),dp(11),dp(9));
+        row.setBackground(Ui.round(Ui.CARD,dp(17)));
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setBackground(Ui.round(Ui.PANEL,dp(10)));
         iv.setClipToOutline(true);
-        r.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 126)));
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        TextView t = Ui.bold(this, it.optString("title"), 17);
-        t.setMaxLines(2);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        col.addView(t);
-        List<String> w = Plat.where(it, Store.country(this)), m = new ArrayList<>();
-        for (String x : new String[]{it.optString("year"), length(it)}) if (!x.isEmpty()) m.add(x);
-        col.addView(Ui.text(this, String.join(" · ", m), 13, Ui.SOFT));
-        // the ones you asked for go first
-        w.sort((x, y) -> (plat.contains(x) ? 0 : 1) - (plat.contains(y) ? 0 : 1));
-        col.addView(Ui.text(this, w.isEmpty() ? "Suscripción sin confirmar" : "En " + String.join(", ", w.subList(0, Math.min(2, w.size()))), 13, w.isEmpty() ? Ui.DIM : Ui.LIVE));
-        List<String> g = Pick.genres(it);
-        String local = why.isEmpty() ? Taste.of(this).why(it) : why;
-        if (local.isEmpty()) {
-            List<String> facts = new ArrayList<>();
-            if (Store.find(this, Store.key(it)) != null) facts.add("De tus pendientes");
-            if (!g.isEmpty()) facts.add(g.get(0));
-            if (MIN[time] > 0 && Pick.runtime(it) > 0) facts.add("Cabe en tu tiempo");
-            if (facts.isEmpty() && it.optDouble("tmdbVote") > 0) facts.add("TMDB " + Ui.num(it.optDouble("tmdbVote")) + "/10");
-            local = facts.isEmpty() ? "Una alternativa para descubrir" : String.join(" · ", facts);
-        }
-        TextView y = Ui.text(this, local, 14, Ui.FG);
-        y.setPadding(0, Ui.dp(this, 8), 0, 0);
-        col.addView(y);
-        r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-        r.setOnClickListener(v -> { Ui.lastTap = iv; Ui.ctx = all; Ui.open(this, it); });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = Ui.dp(this, 12);
-        r.setLayoutParams(lp);
-        TextView no = Ui.bold(this, "Esta no", 13);
-        no.setTextColor(Ui.DIM);
-        no.setMinHeight(Ui.dp(this, 48));
-        no.setPadding(0, Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 4));
-        no.setContentDescription("Esta no: " + it.optString("title"));
-        no.setOnClickListener(v -> {
-            Taste.refuse(this, it);
-            int at = out.indexOfChild(r);
-            out.removeView(r);
-            all.remove(it);
-            if (!reserve.isEmpty()) {
-                JSONObject n = reserve.remove(0);
-                all.add(at, n);
-                told.add(Store.key(n));
-                out.addView(card(n, reasons.getOrDefault(Store.key(n), ""), all), at);
-            }
-            status.setText(all.isEmpty() ? "Puedes pedir otras opciones." : all.size() == 1 ? "Una opción que encaja" : "Opciones que encajan");
-            again();
-        });
-        col.addView(no);
-        imgs.submit(() -> { android.graphics.Bitmap bm = Img.get(this, it.optString("poster"), "w342", Ui.dp(this, 84)); h.post(() -> { if (bm != null) iv.setImageBitmap(bm); }); });
-        return r;
+        row.addView(iv,dp(54),dp(76));
+        art(iv,it,false);
+        LinearLayout col = column();
+        col.setPadding(dp(12),0,0,0);
+        TextView title = Ui.bold(this,it.optString("title"),19);
+        col.addView(title);
+        TextView m = Ui.text(this,meta(it),15,Ui.SOFT);
+        m.setPadding(0,dp(3),0,dp(3));
+        col.addView(m);
+        TextView why = Ui.text(this,reason(it,true),15,Ui.LIVE);
+        why.setMaxLines(2);
+        why.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(why);
+        row.addView(col,new LinearLayout.LayoutParams(0,-2,1));
+        row.addView(Ui.text(this,"  ›",24,Ui.DIM));
+        row.setFocusable(true);
+        row.setContentDescription("Elegir" + " · " + title.getText() + " · " + m.getText() + " · " + why.getText());
+        row.setOnClickListener(v -> { deck.promote(it); draw(); });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
+        lp.bottomMargin = dp(9);
+        row.setLayoutParams(lp);
+        return row;
     }
 }

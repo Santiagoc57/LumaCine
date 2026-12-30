@@ -28,7 +28,7 @@ public class CineWidget extends AppWidgetProvider {
     @Override public void onReceive(Context c, Intent i) {
         super.onReceive(c, i);
         String a = i.getAction();
-        if (a == null) return;
+        if (a == null || GoogleStore.catalogHome(c)) return;
         switch (a) {
             case OTHER: Store.put(c, "mode", "one"); widgetNext(c); refresh(c); break;
             case EXPLORE: Store.put(c, "mode", "grid"); Store.put(c, "shuffle", String.valueOf(System.nanoTime())); refresh(c); break;
@@ -103,6 +103,24 @@ public class CineWidget extends AppWidgetProvider {
         Context c = Profiles.capture(context);
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] gridIds = m.getAppWidgetIds(new ComponentName(c, CineGridWidget.class));
+        if (GoogleStore.catalogHome(c)) {
+            // Never show another profile's posters or send its quick actions from a Google widget.
+            boolean connected = GoogleStore.connected(c);
+            int n=GoogleStore.watchCount(c);
+            RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_empty);
+            String title = connected ? (n<0 ? "Mi biblioteca" : "Watchlist" + " · " + n) : "Explorar películas";
+            v.setTextViewText(R.id.w_title,title);
+            Intent target = new Intent(c, connected ? GoogleLibraryActivity.class : ExploreActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            v.setOnClickPendingIntent(R.id.w_root,PendingIntent.getActivity(c,94,target,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            if (Profiles.current(c)) {
+                if (gridIds.length>0) m.updateAppWidget(gridIds,v);
+                int[] cards=m.getAppWidgetIds(new ComponentName(c,CineWidget.class));
+                if (cards.length>0) m.updateAppWidget(cards,v);
+            }
+            return;
+        }
         if (gridIds.length > 0) {
             boolean in = Tmdb.connected(c);
             List<List<JSONObject>> cols = in ? columns(c) : null;

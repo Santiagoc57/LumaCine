@@ -25,6 +25,26 @@ final class GoogleStore {
     private static SharedPreferences state(Context c) {
         return c.getSharedPreferences("movieFilms.Google" + Profiles.scope(c), Context.MODE_PRIVATE);
     }
+    static long lastSync(Context c, String id) { return state(c).getLong("sync_"+id,0); }
+    static boolean preferred(Context c) {
+        return connected(c) && owner(c).equals(state(c).getString("primary",""));
+    }
+    static boolean catalogHome(Context c) { return !Tmdb.connected(c) || preferred(c); }
+    static int watchCount(Context c) { return state(c).getInt("watch_"+owner(c),-1); }
+    private static void updateWidget(Context c, String id, GoogleShelf shelf) {
+        if (!id.equals(owner(c))) return;
+        try {
+            int n=shelf.rows(GoogleShelf.WATCH).size();
+            if (watchCount(c)==n) return;
+            state(c).edit().putInt("watch_"+id,n).apply();
+            if (catalogHome(c)) CineWidget.refresh(c);
+        } catch (Exception ignored) { }
+    }
+    static void prefer(Context c, boolean enabled) {
+        if (!Profiles.current(c) || !connected(c)) return;
+        state(c).edit().putString("primary",enabled ? owner(c) : "").apply();
+        CineWidget.refresh(c);
+    }
     static String owner(Context c) { return state(c).getString("owner",""); }
     static String account(Context c) { return state(c).getString("account",""); }
     static boolean connected(Context c) { return !owner(c).isEmpty() && !account(c).isEmpty(); }
@@ -91,7 +111,8 @@ final class GoogleStore {
         GoogleShelf restored = drive.sync(id,local.shelf,local.dirty);
         if (!Profiles.current(c) || connected(c)) throw new IOException();
         write(c,id,restored,false);
-        if (!state(c).edit().putString("owner",id).putString("account",name).commit()) throw new IOException();
+        if (!state(c).edit().putString("owner",id).putString("account",name).putLong("sync_"+id,System.currentTimeMillis()).commit()) throw new IOException();
+        updateWidget(c,id,restored);
         return new Snapshot(restored,false);
     }
 
@@ -103,6 +124,7 @@ final class GoogleStore {
         check(c,id);
         write(c,id,lib,true);
         schedule(c);
+        updateWidget(c,id,lib);
         return new Snapshot(lib,true);
     }
 
@@ -118,13 +140,16 @@ final class GoogleStore {
         GoogleShelf merged = DriveVault.authorized(token).sync(id,local.shelf,local.dirty);
         check(c,id);
         write(c,id,merged,false);
+        state(c).edit().putLong("sync_"+id,System.currentTimeMillis()).apply();
+        updateWidget(c,id,merged);
         return new Snapshot(merged,false);
     }
 
     static void logout(Context c, String id) throws Exception {
         check(c,id);
-        if (!state(c).edit().remove("owner").remove("account").commit()) throw new IOException();
+        if (!state(c).edit().remove("owner").remove("account").remove("primary").remove("watch_"+id).commit()) throw new IOException();
         c.getSystemService(JobScheduler.class).cancel(JOB);
+        CineWidget.refresh(c);
     }
 
     static void schedule(Context c) {

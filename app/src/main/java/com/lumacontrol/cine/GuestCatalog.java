@@ -143,6 +143,21 @@ final class GuestCatalog {
         return copy.getJSONObject("details");
     }
 
+    static void enrich(Context c, JSONObject item) throws Exception {
+        if (item.optInt("duration")>0) {
+            item.put("details", new JSONObject().put("runtime",item.getInt("duration")).put("director",item.optString("director")));
+            return;
+        }
+        if (!available(c)) return;
+        JSONObject detail = details(c,item);
+        if (detail.has("id")) {
+            JSONObject card = Tmdb.item("movie",detail);
+            for (String k : new String[]{"overview","backdrop","poster","date","year","title","orig","tmdbVote"})
+                if (card.has(k) && !card.optString(k).isEmpty()) item.put(k,card.get(k));
+        }
+        item.put("details",detail);
+    }
+
     /** Pass only the identity and display fields to the private sign-in activity. */
     static JSONObject pending(JSONObject it) throws org.json.JSONException {
         if (it == null || !"movie".equals(it.optString("type")) || it.optInt("id") <= 0 || it.optString("title").trim().isEmpty())

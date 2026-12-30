@@ -1,12 +1,12 @@
 # MOVIE FILMS
 
-Elige qué ver esta noche desde tu lista de TMDB.
+Elige qué ver esta noche desde tu Watchlist.
 
 **[Cómo empezar](#instalar)** · [English](../README.md) · [Contacto](https://github.com/Santiagoc57/LumaCine/issues/new?title=Contacto%20%7C%20MOVIE%20FILMS) · [![CI](https://github.com/Santiagoc57/LumaCine/actions/workflows/build.yml/badge.svg)](https://github.com/Santiagoc57/LumaCine/actions/workflows/build.yml)
 
 **Primera prueba.** Pulsa **Explorar películas** sin iniciar sesión. Busca por título y año o por director en la selección local.
 
-**Versión de prueba 3.8.2** · Antes Luma Cine. Para conservar tu perfil, actualiza sobre la instalación anterior sin desinstalarla. El acceso con Google está limitado a cuentas de prueba autorizadas.
+**Versión de prueba 3.9.0** · Antes Luma Cine. Para conservar tu perfil, actualiza sobre la instalación anterior sin desinstalarla. El acceso con Google está limitado a cuentas de prueba autorizadas.
 
 En GitHub Actions, los cambios en `main` generan un APK firmado. Para anunciar una versión a todos los usuarios, ejecuta **Compilar APK** en `main` manualmente y marca **Publicar una actualización**.
 
@@ -20,8 +20,10 @@ Necesitas Android 8 o posterior. Puedes elegir español o inglés. La selección
 ## Elegir una película
 
 1. En **Explorar películas** puedes buscar por título y año, ver tendencias y cargar más resultados sin registrarte. Las 16 películas de la selección local están disponibles si falla el catálogo en línea. Desde **Mi biblioteca → Continuar con Google** puedes guardar y recuperar tus datos sin clave de TMDB. Consulta el [acceso en pruebas y la migración](Google-Drive.md).
-2. Añade el widget a la pantalla de inicio. Amplíalo para ver sinopsis, puntuaciones y plataformas cuando haya datos.
-3. En **Explorar** filtra la cuadrícula 3 × 3 con la lupa. Si la lista está vacía, comprueba que conectaste la misma cuenta de TMDB.
+2. Pulsa los destellos junto al buscador para abrir **¿Qué veo hoy?**. Elige el tiempo y toca una alternativa para destacarla. **Hoy no** se puede deshacer. **Me quedo con esta** conserva intactos el historial y la Watchlist.
+3. Con Google puedes mezclar películas de la Watchlist con descubrimientos. Solo se consultan fichas con un identificador de película confirmado. El catálogo de invitados todavía carece de datos de suscripción por país.
+4. Si tienes un perfil personal de TMDB, puedes filtrar por género y suscripciones, o pedir ayuda a la IA de forma explícita. En la Watchlist, el orden de guardado se aplica por separado a películas y series. **Comprobar más** revisa hasta ocho títulos cada vez.
+5. El widget de Google abre tu biblioteca. Los widgets del perfil de TMDB conservan los pósteres y los filtros anteriores.
 
 ## Servicios opcionales
 

@@ -16,7 +16,7 @@ import org.json.JSONObject;
 
 /** The Google account owns the library. TMDB remains a read-only catalog for this flow. */
 public final class GoogleLibraryActivity extends Base {
-    private static final int PICK = 401, GRANT = 402, CSV = 403, OLD = 404;
+    private static final int PICK = 401, GRANT = 402, CSV = 403, OLD = 404, EXPORT = 405, RESTORE = 406;
     private String name = "", id = "", tab = GoogleShelf.WATCH, pending = "";
     private boolean busy, watchImport, pendingHandled, dirty;
     private GoogleShelf library;
@@ -25,7 +25,8 @@ public final class GoogleLibraryActivity extends Base {
     private ListView list;
     private JSONObject selected;
     private int generation;
-    private boolean stopped;
+    private final java.util.concurrent.ExecutorService details=Ui.pool(1);
+    private boolean stopped, oldest;
 
     static void open(Activity a, JSONObject raw, String field) {
         Intent i = new Intent(a, GoogleLibraryActivity.class);
@@ -41,6 +42,7 @@ public final class GoogleLibraryActivity extends Base {
         if (saved != null) {
             name = saved.getString("chosen","");
             pendingHandled = saved.getBoolean("handled");
+            oldest = saved.getBoolean("oldest");
             watchImport = saved.getBoolean("watch");
             tab = saved.getString("tab",tab);
         }
@@ -63,6 +65,7 @@ public final class GoogleLibraryActivity extends Base {
         super.onSaveInstanceState(out);
         out.putString("chosen",name);
         out.putBoolean("watch",watchImport);
+        out.putBoolean("oldest",oldest);
         out.putBoolean("handled",pendingHandled);
         out.putString("tab",tab);
     }
@@ -75,7 +78,7 @@ public final class GoogleLibraryActivity extends Base {
         stopped=false;
     }
 
-    @Override protected void onDestroy() { generation++; super.onDestroy(); }
+    @Override protected void onDestroy() { generation++; details.shutdownNow(); super.onDestroy(); }
 
     private int dp(int n) { return Ui.dp(this,n); }
     private LinearLayout column() {
@@ -185,7 +188,9 @@ public final class GoogleLibraryActivity extends Base {
         } else if (req == GRANT) {
             try { authorized(Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data)); }
             catch (Exception e) { denied(); }
-        } else if ((req == CSV || req == OLD) && data.getData() != null) review(data.getData(),req == CSV);
+        } else if (req==EXPORT && data.getData()!=null) export(data.getData());
+        else if (req==RESTORE && data.getData()!=null) reviewCopy(data.getData(),false);
+        else if ((req == CSV || req == OLD) && data.getData() != null) review(data.getData(),req == CSV);
     }
 
     private void authorized(AuthorizationResult result) {
@@ -234,9 +239,7 @@ public final class GoogleLibraryActivity extends Base {
         box.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
         list.setEmptyView(empty);
         box.addView(button("Explorar películas", () -> {
-            if (!Tmdb.connected(this)) {
-                startActivity(new Intent(this, ExploreActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-            }
+            startActivity(new Intent(this, ExploreActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             finish();
         }));
         setContentView(box);
@@ -276,8 +279,16 @@ public final class GoogleLibraryActivity extends Base {
         library = state.shelf;
         dirty = state.dirty;
         busy = false;
-        status.setText(dirty ? "Guardado en el teléfono · Sincronización pendiente" : "Sincronizado con Google Drive");
+        status.setText(dirty ? "Guardado en el teléfono · Sincronización pendiente" + lastSync() :
+                lastSync().isEmpty() ? "Guardado en el teléfono" : "Sincronizado con Google Drive" + lastSync());
         draw();
+    }
+
+    private String lastSync() {
+        long when=GoogleStore.lastSync(this,id);
+        if (when<=0) return "";
+        return "\n" + "Última sincronización" + " · " + java.text.DateFormat.getDateTimeInstance(
+                java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new Date(when));
     }
 
     private void refresh(String token) {
@@ -293,7 +304,7 @@ public final class GoogleLibraryActivity extends Base {
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
-                    if (alive() && version == generation) fail(dirty ? "Guardado en el teléfono · Sincronización pendiente" : "Sin conexión a Drive. Reintenta desde Opciones.");
+                    if (alive() && version == generation) fail((dirty ? "Guardado en el teléfono · Sincronización pendiente" : "Sin conexión a Drive. Reintenta desde Opciones.") + lastSync());
                 });
             }
         });
@@ -329,7 +340,7 @@ public final class GoogleLibraryActivity extends Base {
 
     private void draw() {
         Map<String,String> names = new LinkedHashMap<>();
-        names.put(GoogleShelf.WATCH,"Pendientes");
+        names.put(GoogleShelf.WATCH,"Watchlist");
         names.put(GoogleShelf.VIEW,"Historial");
         names.put(GoogleShelf.FAV,"Favoritos");
         names.put(GoogleShelf.SCORE,"Mis notas");
@@ -350,6 +361,12 @@ public final class GoogleLibraryActivity extends Base {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2,-2);
             lp.rightMargin = dp(6);
             filters.addView(chip,lp);
+            if (current && GoogleShelf.WATCH.equals(key)) {
+                if (oldest) Collections.reverse(rows);
+                filters.addView(button((oldest ? "Más antiguas" : "Más recientes")+"  ▾", () ->
+                        Ui.dialog(this,"Orden en la biblioteca").setSingleChoiceItems(new String[]{"Más recientes","Más antiguas"},
+                            oldest ? 1 : 0, (d,w) -> { d.dismiss(); oldest=w==1; draw(); }).show()));
+            }
             if (current) chip.post(() -> chip.requestRectangleOnScreen(new android.graphics.Rect(0,0,chip.getWidth(),chip.getHeight()),true));
         }
         filters.addView(button("+ Lista",() -> newList(null)));
@@ -408,8 +425,16 @@ public final class GoogleLibraryActivity extends Base {
                 }).show();
             }
             if (pos == 4) chooseList(film);
-            if (pos == 5) startActivity(new Intent(this,ExploreActivity.class)
-                    .putExtra("find",film.optString("title") + " " + film.optString("year")));
+            if (pos == 5) {
+                String key=film.optString("key");
+                if (key.startsWith("movie:") && Long.parseLong(key.substring(6))<=Integer.MAX_VALUE) {
+                    try {
+                        JSONObject exact=GoogleShelf.movie(film).put("type","movie").put("id",Integer.parseInt(key.substring(6)));
+                        GuestDetails.show(this,exact,details,() -> {});
+                    } catch (Exception invalid) { Remind.toast(this,"No se pudo abrir la ficha."); }
+                } else startActivity(new Intent(this,ExploreActivity.class)
+                        .putExtra("find",film.optString("title") + " " + film.optString("year")));
+            }
             if (pos == 6) edit(s -> s.change(film,field,false));
         }).show();
     }
@@ -450,22 +475,100 @@ public final class GoogleLibraryActivity extends Base {
                 }).show();
     }
 
+    private void export(android.net.Uri uri) {
+        busy=true;
+        String bound=id;
+        int version=++generation;
+        GoogleStore.IO.execute(() -> {
+            try {
+                byte[] data=GoogleStore.load(this,bound).shelf.encode().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                if (!alive() || !bound.equals(GoogleStore.owner(this))) return;
+                try (OutputStream out=getContentResolver().openOutputStream(uri,"wt")) {
+                    if (out==null) throw new IOException();
+                    out.write(data);
+                }
+                runOnUiThread(() -> {
+                    if (alive() && version==generation && bound.equals(GoogleStore.owner(this))) {
+                        busy=false;
+                        Remind.toast(this,"Copia guardada");
+                    }
+                });
+            } catch (Exception e) { runOnUiThread(() -> {
+                if (alive() && version==generation) fail("No pude guardar la copia.");
+            }); }
+        });
+    }
+
+    private void reviewCopy(android.net.Uri uri, boolean profile) {
+        busy=true;
+        String bound=id;
+        int version=++generation;
+        status.setText("Leyendo…");
+        GoogleStore.IO.execute(() -> {
+            try {
+                GoogleStore.Snapshot state=GoogleStore.load(this,bound);
+                GoogleShelf incoming=new GoogleShelf(GoogleStore.device(this));
+                if (profile) ShelfMigration.fromProfile(this,incoming);
+                else try (InputStream in=getContentResolver().openInputStream(uri)) {
+                    incoming.merge(DriveVault.read(in));
+                }
+                int changes=state.shelf.copy().importMissing(incoming);
+                String details=(profile ? "TMDB · "+Store.s(this,"user",Store.s(this,"account")) : "Copia de MOVIE FILMS")
+                        +"\nGoogle · "+name+"\n\n"+"Pendientes"+" · "+incoming.rows(GoogleShelf.WATCH).size()
+                        +"\n"+"Historial"+" · "+incoming.rows(GoogleShelf.VIEW).size()
+                        +"\n"+"Favoritos"+" · "+incoming.rows(GoogleShelf.FAV).size()
+                        +"\n"+"Mis notas"+" · "+incoming.rows(GoogleShelf.SCORE).size()
+                        +"\n"+"Mis listas"+" · "+incoming.collections().size()
+                        +"\n\n"+"Datos nuevos"+" · "+changes+"\n"+"Se conservarán tus cambios y descartes de Google.";
+                runOnUiThread(() -> {
+                    if (!alive() || version!=generation || !bound.equals(GoogleStore.owner(this))) return;
+                    display(state);
+                    android.app.AlertDialog.Builder review=Ui.dialog(this,"Revisar importación").setMessage(details)
+                            .setNegativeButton("Cancelar",null);
+                    if (changes>0) review.setPositiveButton("Importar",(d,w) -> edit(s -> s.importMissing(incoming),true));
+                    review.show();
+                });
+            } catch (Exception e) { runOnUiThread(() -> {
+                if (alive() && version==generation) fail("No se pudo leer la copia completa. No se hicieron cambios.");
+            }); }
+        });
+    }
+
     private void menu() {
         if (busy) return;
         List<String> actions = new ArrayList<>(Arrays.asList("Sincronizar ahora","Importar vistas y notas","Importar pendientes",
-                "Recuperar una copia de Luma Cine","Cerrar sesión"));
-        actions.add("Cómo se usan tus datos");
-        if (Tmdb.connected(this)) actions.add("Traer mi biblioteca de este teléfono");
+                "Recuperar una copia de Luma Cine","Cerrar sesión","Cómo se usan tus datos",
+                "Exportar mi biblioteca","Recuperar copia de MOVIE FILMS"));
+        if (Tmdb.connected(this)) {
+            actions.add("Traer mi biblioteca de este teléfono");
+            actions.add(GoogleStore.preferred(this) ? "Usar TMDB al iniciar" : "Usar Google al iniciar");
+        }
         Ui.dialog(this,"Mi biblioteca").setItems(actions.toArray(new String[0]), (d,i) -> {
             if (i == 0) { if (library == null) load(); else { generation++; authorize(); } return; }
             if (i == 4) { logout(); return; }
             if (library == null) return;
             if (i == 5) { privacy(); return; }
             if (i == 6) {
-                Ui.dialog(this,"Traer mi biblioteca de este teléfono")
-                        .setMessage("Se copiarán a esta cuenta de Google el diario y los datos disponibles del perfil actual de TMDB, incluidas notas y listas. Comprueba que ambas cuentas sean tuyas.")
-                        .setPositiveButton("Importar",(dlg,n) -> edit(s -> ShelfMigration.fromProfile(this,s), true))
+                Ui.dialog(this,"Exportar mi biblioteca").setMessage("El archivo incluye tu historial, notas y listas. Elige un lugar privado.")
+                        .setPositiveButton("Guardar",(dlg,n) -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                            .putExtra(Intent.EXTRA_TITLE,"MovieFilms-"+LocalDate.now()+".json"),EXPORT))
                         .setNegativeButton("Cancelar",null).show();
+                return;
+            }
+            if (i == 7) {
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json"),RESTORE);
+                return;
+            }
+            if (i == 8) { reviewCopy(null,true); return; }
+            if (i == 9) {
+                Ui.dialog(this,actions.get(i)).setMessage("Cada perfil conserva sus datos. Los cambios en TMDB y Google se guardan por separado.")
+                        .setPositiveButton("Continuar",(dlg,n) -> {
+                            if (!alive() || !id.equals(GoogleStore.owner(this))) return;
+                            GoogleStore.prefer(this,!GoogleStore.preferred(this));
+                            startActivity(new Intent(this,HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
+                        }).setNegativeButton("Cancelar",null).show();
                 return;
             }
             watchImport = i == 2;

@@ -71,7 +71,20 @@ public final class ExploreActivity extends Base {
         TextView clear = button("×", false, () -> query.setText(""));
         clear.setContentDescription("Borrar búsqueda");
         line.addView(clear, dp(48), dp(50));
-        page.addView(line);
+        LinearLayout search = new LinearLayout(this);
+        search.addView(line,new LinearLayout.LayoutParams(0,-2,1));
+        ImageView ai = new ImageView(this);
+        ai.setImageResource(R.drawable.ic_sparkle);
+        ai.setColorFilter(Ui.LIVE);
+        ai.setPadding(dp(13),dp(13),dp(13),dp(13));
+        ai.setBackground(Ui.round(Ui.CARD,dp(25)));
+        ai.setFocusable(true);
+        ai.setContentDescription("¿Qué veo hoy?");
+        ai.setOnClickListener(v -> TodayActivity.start(this,true));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(50),dp(50));
+        lp.leftMargin=dp(8);
+        search.addView(ai,lp);
+        page.addView(search);
         status = label("", 15, Ui.SOFT);
         status.setPadding(0, dp(16), 0, dp(12));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -113,8 +126,11 @@ public final class ExploreActivity extends Base {
     }
 
     private void options() {
-        Ui.dialog(this, "MOVIE FILMS").setItems(new String[]{"Sincronizar con TMDB", "Idioma · Language", "Acerca de MOVIE FILMS"}, (d, k) -> {
-            if (k == 0) connect(null);
+        Ui.dialog(this, "MOVIE FILMS").setItems(new String[]{Tmdb.connected(this) ? "Abrir perfil de TMDB" : "Sincronizar con TMDB", "Idioma · Language", "Acerca de MOVIE FILMS"}, (d, k) -> {
+            if (k == 0 && Tmdb.connected(this)) {
+                GoogleStore.prefer(this,false);
+                startActivity(new Intent(this,HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
+            } else if (k == 0) connect(null);
             if (k == 1) Ui.choose(this, "Escoge el idioma", L.NAMES, L.get(this), lang -> {
                 if (!lang.equals(L.get(this))) L.set(this, lang);
             });
@@ -219,52 +235,8 @@ public final class ExploreActivity extends Base {
     }
 
     private void details(JSONObject item) {
-        LinearLayout box = column();
-        box.setPadding(dp(20), dp(16), dp(20), 0);
-        String year = item.optString("year");
-        String original = item.optString("orig");
-        if (!original.isEmpty() && !original.equalsIgnoreCase(item.optString("title"))) {
-            TextView other = label(original, 16, Ui.FG);
-            other.setPadding(0, 0, 0, dp(6));
-            box.addView(other);
-        }
-        TextView info = label(year, 15, Ui.SOFT);
-        box.addView(info);
-        TextView summary = label(item.optString("overview"), 16, Ui.FG);
-        summary.setPadding(0, dp(12), 0, dp(16));
-        box.addView(summary);
-        TextView trailer = button("Tráiler", false, () -> {});
-        trailer.setVisibility(View.GONE);
-        box.addView(trailer, -1, -2);
-        box.addView(button("Guardar en pendientes", true, () -> GoogleLibraryActivity.open(this,item,GoogleShelf.WATCH)), -1, -2);
-        box.addView(button("Ya la vi · Favoritos · Listas", false, () -> GoogleLibraryActivity.open(this,item,"manage")), -1, -2);
-        box.addView(button("Ver ficha en TMDB ↗", false, () -> open(movieUrl(item))), -1, -2);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(box);
-        AlertDialog dialog = Ui.dialog(this, item.optString("title")).setView(scroll).setNegativeButton("Volver", null).show();
-        if (!fromWeb) {
-            info.setText(year + "  ·  " + item.optInt("duration") + " min\n" + item.optString("director"));
-            return;
-        }
-        requests.submit(() -> {
-            try {
-                JSONObject extra = GuestCatalog.details(this, item);
-                String video = extra.optString("trailer");
-                int duration = extra.optInt("runtime");
-                String director = extra.optString("director");
-                ui.post(() -> {
-                    if (!dialog.isShowing() || isDestroyed()) return;
-                    info.setText(year + (duration > 0 ? "  ·  " + duration + " min" : "") + (director.isEmpty() ? "" : "\n" + director));
-                    if (video.matches("[a-zA-Z0-9_-]{11}")) {
-                        trailer.setVisibility(View.VISIBLE);
-                        trailer.setOnClickListener(v -> open("https://www.youtube.com/watch?v=" + video));
-                    }
-                });
-            } catch (Exception ignored) { /* Keep the search result and direct link available. */ }
-        });
+        GuestDetails.show(this,item,requests,() -> {});
     }
-
-    private String movieUrl(JSONObject item) { return "https://www.themoviedb.org/movie/" + item.optInt("id"); }
 
     private void connect(JSONObject item) {
         Intent i = new Intent(this, WelcomeActivity.class).putExtra("fromExplore", true);
