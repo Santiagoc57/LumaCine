@@ -61,16 +61,26 @@ public class AboutTest {
         }
     }
 
-    @Test public void headerShrinksLettersAndKeepsOriginalStarAndGap() {
+    @Test public void headerUsesWideTrackingAndPreservesOriginalStar() {
         // Bounds in the original artwork, including the transparent margin.
         float[] left = {40,298,546,786,850,1064,1384,1570,1634,1801,2059};
         float[] right = {276,524,764,828,1016,1336,1548,1612,1779,2037,2273};
         for (int i = 0; i < left.length; i++) {
             float a = MovieLogo.headerX(i, left[i]), b = MovieLogo.headerX(i, right[i]);
-            assertEquals((right[i] - left[i]) * (i == 5 ? 1f : .9f), b - a, .001f);
+            assertEquals((right[i] - left[i]) * (i == 5 ? 1f : .51f), b - a, .001f);
             if (i == 5) assertEquals(left[i], a, .001f);
-            if (i > 0) assertEquals(i == 5 || i == 6 ? 48f : 32f, a - MovieLogo.headerX(i-1, right[i-1]), .001f);
+            if (i > 0) assertEquals(i == 5 || i == 6 ? 76f : 97f, a - MovieLogo.headerX(i-1, right[i-1]), .001f);
             assertTrue(a > 0 && b < 2313);
+        }
+    }
+
+    @Test public void proportionsMatchTheApprovedHeaderAtPhoneScale() {
+        float unit = 155f / (MovieLogo.headerX(5,1336) - MovieLogo.headerX(5,1064));
+        float letterScale = (MovieLogo.headerX(0,276) - MovieLogo.headerX(0,40)) / 236f;
+        assertEquals(50f, 170f * letterScale * unit, 1f);
+        assertEquals(55f, (MovieLogo.headerX(1,298) - MovieLogo.headerX(0,276)) * unit, 1f);
+        for (int point : new int[]{1064,1200,1336}) {
+            assertEquals(point, MovieLogo.headerX(5,point), .001f);
         }
     }
 }

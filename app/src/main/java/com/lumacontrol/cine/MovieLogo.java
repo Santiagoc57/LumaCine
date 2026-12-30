@@ -29,7 +29,9 @@ final class MovieLogo extends ImageView {
     // Keep the star at its exact source location so its glints need no separate alignment.
     private static final float[] CUTS = {0,287,535,775,839,1040,1360,1559,1623,1790,2048,2313};
     private static final int STAR = 5;
-    static final float LETTER_SCALE = .9f, TRACKING = 32f;
+    // The chosen header has 50-unit capitals, 55-unit tracking and 43 units on
+    // either side of a 155-unit star. Map those proportions to our 272-unit star.
+    private static final float LETTER_SCALE = .51f, TRACKING = 97f, STAR_GAP = 76f;
     private final boolean header;
 
     static MovieLogo header(Activity a) { return new MovieLogo(a, true); }
@@ -78,9 +80,10 @@ final class MovieLogo extends ImageView {
     static float headerX(int glyph, float x) {
         if (glyph == STAR) return x;
         boolean left = glyph < STAR;
-        float anchor = left ? 1016f : 1384f;
+        float wordEdge = left ? 1016f : 1384f;
+        float targetEdge = left ? 1064f - STAR_GAP : 1336f + STAR_GAP;
         int gaps = glyph - (left ? STAR - 1 : STAR + 1);
-        return anchor + (x - anchor) * LETTER_SCALE + gaps * (TRACKING - 22f * LETTER_SCALE);
+        return targetEdge + (x - wordEdge) * LETTER_SCALE + gaps * (TRACKING - 22f * LETTER_SCALE);
     }
 
     private void drawHeader(Canvas canvas) {

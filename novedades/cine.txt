@@ -1,3 +1,2 @@
-• Top estrenos cambia de película automáticamente con un zoom suave en el fondo.
-• Desliza para elegir otra película o pulsa la pausa junto a «Ver todo».
-• Ajustamos las letras de MOVIE FILMS y conservamos la estrella del encabezado.
+• MOVIE FILMS estrena letras más pequeñas y espaciadas en Inicio y Explorar.
+• La estrella verde conserva su tamaño y sus destellos.

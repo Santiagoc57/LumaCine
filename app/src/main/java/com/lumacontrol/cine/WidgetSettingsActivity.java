@@ -180,7 +180,7 @@ public class WidgetSettingsActivity extends Base {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• Top estrenos cambia de película automáticamente con un zoom suave en el fondo.\n"
+    static final String NEWS = "• MOVIE FILMS estrena letras más pequeñas y espaciadas en Inicio y Explorar.\n"
             + "• Desliza para elegir otra película o pulsa la pausa junto a «Ver todo».\n"
             + "• Para llevar tus listas a otro teléfono, abre Mi biblioteca, entra con Google y pulsa Opciones → Traer mi biblioteca de este teléfono.\n"
             + "• Google está en pruebas para cuentas autorizadas.";
