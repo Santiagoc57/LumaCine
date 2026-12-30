@@ -57,7 +57,10 @@ public class AboutTest {
         assertTrue(Premieres.panAt(1)-Premieres.panAt(0)>.05f);
         for (int n=0; n<=100; n++) {
             float t=n/100f;
-            assertTrue(Math.abs(Premieres.panAt(t))<(Premieres.scaleAt(t)-1f)/2f);
+            float margin = (Premieres.scaleAt(t)-1f)/2f;
+            assertTrue(Math.abs(Premieres.panAt(t))<margin);
+            assertTrue(Premieres.verticalAt(t)>0 && Premieres.verticalAt(t)<margin);
+            assertTrue(margin-Premieres.verticalAt(t)<.02f);
         }
     }
 

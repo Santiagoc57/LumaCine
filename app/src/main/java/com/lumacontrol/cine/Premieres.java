@@ -26,6 +26,8 @@ final class Premieres extends LinearLayout {
     // A slow push and a horizontal pan. The latter stays within the enlarged crop.
     static float scaleAt(float progress) { return 1.03f + .16f * progress; }
     static float panAt(float progress) { return -.009f + .064f * progress; }
+    // Keep the upper part of the frame in view as the zoom grows, even for faces near the top.
+    static float verticalAt(float progress) { return (scaleAt(progress) - 1f) * .40f; }
     private final HomeActivity home;
     private final ExecutorService images;
     private final LinearLayout row;
@@ -277,6 +279,7 @@ final class Premieres extends LinearLayout {
             background.setScaleX(scale);
             background.setScaleY(scale);
             background.setTranslationX(width * panAt(t));
+            background.setTranslationY(height * verticalAt(t));
         }
 
         void drift() {
@@ -297,6 +300,7 @@ final class Premieres extends LinearLayout {
                 background.setScaleX(1f);
                 background.setScaleY(1f);
                 background.setTranslationX(0f);
+                background.setTranslationY(0f);
                 progress=0f;
             }
         }
