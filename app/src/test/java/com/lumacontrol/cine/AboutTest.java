@@ -61,7 +61,7 @@ public class AboutTest {
         }
     }
 
-    @Test public void headerUsesWideTrackingAndPreservesOriginalStar() {
+    @Test public void doubleGapKeepsTrackingStarAndBothWordsInsideHeader() {
         // Bounds in the original artwork, including the transparent margin.
         float[] left = {40,298,546,786,850,1064,1384,1570,1634,1801,2059};
         float[] right = {276,524,764,828,1016,1336,1548,1612,1779,2037,2273};
@@ -69,8 +69,8 @@ public class AboutTest {
             float a = MovieLogo.headerX(i, left[i]), b = MovieLogo.headerX(i, right[i]);
             assertEquals((right[i] - left[i]) * (i == 5 ? 1f : .51f), b - a, .001f);
             if (i == 5) assertEquals(left[i], a, .001f);
-            if (i > 0) assertEquals(i == 5 || i == 6 ? 76f : 97f, a - MovieLogo.headerX(i-1, right[i-1]), .001f);
-            assertTrue(a > 0 && b < 2313);
+            if (i > 0) assertEquals(i == 5 || i == 6 ? 152f : 97f, a - MovieLogo.headerX(i-1, right[i-1]), .001f);
+            assertTrue(a >= 28f && b <= 2313f - 28f);
         }
     }
 

@@ -29,9 +29,8 @@ final class MovieLogo extends ImageView {
     // Keep the star at its exact source location so its glints need no separate alignment.
     private static final float[] CUTS = {0,287,535,775,839,1040,1360,1559,1623,1790,2048,2313};
     private static final int STAR = 5;
-    // The chosen header has 50-unit capitals, 55-unit tracking and 43 units on
-    // either side of a 155-unit star. Map those proportions to our 272-unit star.
-    private static final float LETTER_SCALE = .51f, TRACKING = 97f, STAR_GAP = 76f;
+    // Doble: move each word 76 units outwards in the original SVG viewport.
+    private static final float LETTER_SCALE = .51f, TRACKING = 97f, STAR_GAP = 152f;
     private final boolean header;
 
     static MovieLogo header(Activity a) { return new MovieLogo(a, true); }

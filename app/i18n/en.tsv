@@ -1549,3 +1549,4 @@ WidgetSettingsActivity.java|• Toca los destellos junto al buscador para abrir 
 WidgetSettingsActivity.java|• Elige entre tres opciones como máximo. «Hoy no» se puede deshacer.\n	• Choose from up to three picks. You can undo “Not tonight”.\n
 WidgetSettingsActivity.java|• Ordena tu Watchlist por el orden en que guardaste los títulos.\n	• Sort your Watchlist by the order you saved titles in.\n
 WidgetSettingsActivity.java|• Mi biblioteca permite revisar importaciones y exportar una copia.\n	• Review imports and export a backup from My library.\n
+WidgetSettingsActivity.java|• El logo de Inicio y Explorar tiene el doble de espacio a cada lado de la estrella.\n	• The logo in Home and Explore has twice the space on either side of the star.\n

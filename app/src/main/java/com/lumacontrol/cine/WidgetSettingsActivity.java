@@ -180,7 +180,8 @@ public class WidgetSettingsActivity extends Base {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• Toca los destellos junto al buscador para abrir «¿Qué veo hoy?».\n"
+    static final String NEWS = "• El logo de Inicio y Explorar tiene el doble de espacio a cada lado de la estrella.\n"
+            + "• Toca los destellos junto al buscador para abrir «¿Qué veo hoy?».\n"
             + "• Elige entre tres opciones como máximo. «Hoy no» se puede deshacer.\n"
             + "• Ordena tu Watchlist por el orden en que guardaste los títulos.\n"
             + "• Mi biblioteca permite revisar importaciones y exportar una copia.\n"

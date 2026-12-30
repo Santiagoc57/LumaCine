@@ -1,3 +1,4 @@
+• El logo de Inicio y Explorar tiene el doble de espacio a cada lado de la estrella.
 • Abre «¿Qué veo hoy?» desde los destellos del buscador. Elige la duración y explora hasta tres opciones.
 • «Hoy no» se puede deshacer. Elegir una película mantiene intactos el historial y la Watchlist.
 • Ordena por el orden en que guardaste los títulos de tu Watchlist.
