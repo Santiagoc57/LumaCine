@@ -180,7 +180,8 @@ public class WidgetSettingsActivity extends Base {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• En Explorar, abre una película y toca el país en «Dónde ver».\n"
+    static final String NEWS = "• La estrella del icono de Movie Films ahora es más pequeña.\n"
+            + "• En Explorar, abre una película y toca el país en «Dónde ver».\n"
             + "• En «¿Qué veo hoy?» puedes elegir tus suscripciones sin iniciar sesión.\n"
             + "• Top estrenos avanza solo. Puedes desactivar el movimiento en Personalizar el inicio.\n"
             + "• Google está en pruebas para cuentas autorizadas.";

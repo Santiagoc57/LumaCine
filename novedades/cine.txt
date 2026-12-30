@@ -1,3 +1,4 @@
+• La estrella del icono de Movie Films ahora es más pequeña.
 • Consulta dónde ver cada película por país desde Explorar, sin iniciar sesión.
 • Filtra «¿Qué veo hoy?» por suscripciones. El alquiler y la compra aparecen por separado.
 • Top estrenos se desplaza solo y anima el fondo sin mover el título. Puedes desactivar el movimiento en Personalizar el inicio.

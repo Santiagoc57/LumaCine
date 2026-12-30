@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_name" translatable="false">Movie Films</string>
     <string name="widget_desc">Qué ver esta noche, de tus listas. Estíralo para verlo completo.</string>
     <string name="widget_grid_desc">Cuadrícula 3×3 de tus listas, con chips para filtrar.</string>
     <string name="l_settings">Ajustes</string>

@@ -6,7 +6,7 @@ Choose tonight’s film from your watchlist.
 
 **Try it.** Choose **Explore movies** without signing in. Search by title and year, or by director in the offline selection.
 
-**3.10.1 test build** · Formerly Luma Cine. Install over your existing app to keep your profile. Google access is limited to approved test accounts.
+**3.10.2 test build** · Formerly Luma Cine. Install over your existing app to keep your profile. Google access is limited to approved test accounts.
 
 GitHub Actions signs an APK on pushes to `main`. To offer an update to all users, run **Compilar APK** manually on `main` with **Publicar una actualización** checked.
 
