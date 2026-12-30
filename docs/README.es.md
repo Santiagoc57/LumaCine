@@ -6,7 +6,7 @@ Elige qué ver esta noche desde tu Watchlist.
 
 **Primera prueba.** Pulsa **Explorar películas** sin iniciar sesión. Busca por título y año o por director en la selección local.
 
-**Versión de prueba 3.9.0** · Antes Luma Cine. Para conservar tu perfil, actualiza sobre la instalación anterior sin desinstalarla. El acceso con Google está limitado a cuentas de prueba autorizadas.
+**Versión de prueba 3.9.1** · Antes Luma Cine. Para conservar tu perfil, actualiza sobre la instalación anterior sin desinstalarla. El acceso con Google está limitado a cuentas de prueba autorizadas.
 
 En GitHub Actions, los cambios en `main` generan un APK firmado. Para anunciar una versión a todos los usuarios, ejecuta **Compilar APK** en `main` manualmente y marca **Publicar una actualización**.
 

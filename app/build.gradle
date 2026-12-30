@@ -17,7 +17,7 @@ android {
     buildFeatures { buildConfig true }
     namespace 'com.lumacontrol.cine'
     compileSdk 34
-    defaultConfig { applicationId 'com.lumacontrol.cine'; minSdk 26; targetSdk 34; versionCode 34; versionName '3.9.0' }
+    defaultConfig { applicationId 'com.lumacontrol.cine'; minSdk 26; targetSdk 34; versionCode 35; versionName '3.9.1' }
     signingConfigs {
         luma {
             // Optional local release signing. CI signs its unsigned APK in a separate step.

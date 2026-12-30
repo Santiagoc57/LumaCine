@@ -50,8 +50,6 @@ public class TodayActivity extends Base {
         a.startActivity(new android.content.Intent(a,TodayActivity.class).putExtra("catalog",catalog));
     }
 
-    @Override boolean dark() { return getIntent().getBooleanExtra("catalog", false); }
-
     private int dp(int n) { return Ui.dp(this, n); }
 
     private LinearLayout column() {
@@ -88,7 +86,8 @@ public class TodayActivity extends Base {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        guest = dark();
+        // Android supplies the launch intent after attachBaseContext has selected the theme.
+        guest = getIntent().getBooleanExtra("catalog",false);
         owner = guest ? GoogleStore.owner(this) : "";
         screen = new ScrollView(this);
         screen.setBackgroundColor(Ui.BG);
