@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOVIE ★ FILMS, estrella del logotipo original. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,1.652L15.094,8.834L22.88,9.557L17.006,14.719L18.724,22.348L12,18.356L5.276,22.348L6.994,14.719L1.12,9.557L8.906,8.834Z"/>
+</vector>

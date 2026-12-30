@@ -27,7 +27,7 @@ public class WidgetSettingsActivity extends Base {
         setContentView(sv);
 
         String part = getIntent().getStringExtra("part");
-        box.addView(Ui.backBar(this, "data".equals(part) ? "Tus datos" : "help".equals(part) ? "Novedades y acerca de" : "how".equals(part) ? "Cómo se usa" : "privacy".equals(part) ? "Privacidad y créditos" : "night".equals(part) ? "Para esta noche" : "Widgets"));
+        box.addView(Ui.backBar(this, "data".equals(part) ? "Tus datos" : "help".equals(part) ? "Novedades y rendimiento" : "how".equals(part) ? "Cómo se usa" : "privacy".equals(part) ? "Privacidad y créditos" : "night".equals(part) ? "Para esta noche" : "Widgets"));
         Ui.jump(this);
         if ("data".equals(part)) { data(box); return; }
         if ("help".equals(part)) { about(box); return; }
@@ -81,6 +81,10 @@ public class WidgetSettingsActivity extends Base {
     }
 
     void data(LinearLayout box) {
+        Ui.option(this, Ui.card(this, box, "Mi biblioteca"), "Continuar con Google",
+                "Recupera tu historial y tus listas automáticamente", () -> GoogleLibraryActivity.open(this,null,""));
+        LinearLayout move = Ui.card(this, box, "¿Cambias de teléfono?");
+        move.addView(Ui.text(this, "Con la misma cuenta de TMDB recuperas las listas, los favoritos y las notas sincronizadas. Para llevarte el diario y los ajustes, guarda una copia en Drive antes de cambiar de teléfono. En el nuevo, pulsa «Restaurar una copia» y elige ese archivo.", 15, Ui.SOFT));
         LinearLayout card = Ui.card(this, box, "Copia de seguridad");
         boolean on = !Store.s(this, "auto_dir").isEmpty(), bad = !Store.s(this, "auto_err").isEmpty();
         TextView auto = Ui.option(this, card, "Copia automática cada semana", !on ? "Apagada. Toca para elegir una carpeta"
@@ -97,7 +101,7 @@ public class WidgetSettingsActivity extends Base {
                         .putExtra(Intent.EXTRA_TITLE, "luma-cine-" + java.time.LocalDate.now() + ".json"), 21));
         Ui.option(this, card, "Restaurar una copia", "", () -> startActivityForResult(
                 new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 22));
-        card.addView(Ui.text(this, "Guarda tu diario, emojis y opciones. Las claves no van en la copia.", 12, Ui.DIM));
+        card.addView(Ui.text(this, "La copia incluye tu diario, opciones y el identificador de tu cuenta. Es un archivo sin cifrar. Guárdalo en privado. Las claves y sesiones quedan fuera.", 12, Ui.DIM));
         Ui.option(this, Ui.card(this, box, "Traer tu historial"), "Importar historial", "Desde Letterboxd o IMDb", () -> startActivity(new Intent(this, ImportActivity.class)));
         Ui.option(this, Ui.card(this, box, "Empezar de cero"), "Borrar todo de este teléfono", "Diario, claves y opciones", () -> Session.wipe(this)).setTextColor(Ui.BAD);
     }
@@ -115,20 +119,12 @@ public class WidgetSettingsActivity extends Base {
     void folder() { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), 23); }
 
     void about(LinearLayout to) {
-        LinearLayout box = Ui.card(this, to, "Luma Cine " + BuildConfig.VERSION_NAME);
+        LinearLayout box = Ui.card(this, to, "MOVIE FILMS " + BuildConfig.VERSION_NAME);
         Ui.option(this, box, "Novedades de esta versión", "", () -> news(this));
         Ui.option(this, box, "Buscar versión nueva", "Tienes la " + BuildConfig.VERSION_NAME, () -> Update.now(this));
         Ui.option(this, box, "Qué tan rápida va", Pace.brief(this), () -> Ui.dialog(this, "Qué tan rápida va").setMessage(Pace.all(this)).setPositiveButton("Listo", null).show());
-        Ui.option(this, box, "Contar un problema", new java.io.File(getFilesDir(), "crash.txt").exists() ? "Va con el último error que hubo" : "", this::trouble);
+        Ui.option(this, box, "Reportar un problema", "", () -> startActivity(new Intent(this, AboutActivity.class).putExtra("part", "report")));
         Ui.option(this, box, "Privacidad y créditos", "", () -> startActivity(new Intent(this, WidgetSettingsActivity.class).putExtra("part", "privacy")));
-    }
-
-    /** You see the message and choose who gets it. */
-    void trouble() {
-        String e = "";
-        try { e = Store.read(new java.io.File(getFilesDir(), "crash.txt")); } catch (Exception ignored) { }
-        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Luma Cine: un problema")
-                .putExtra(Intent.EXTRA_TEXT, "Qué estaba haciendo y qué pasó:\n\n\n—\nLuma Cine " + BuildConfig.VERSION_NAME + " · Android " + android.os.Build.VERSION.RELEASE + " · " + android.os.Build.MODEL + (e.isEmpty() ? "" : "\n\n" + e.substring(0, Math.min(6000, e.length())))), "Contar un problema"));
     }
 
     /** A little picture and what to do, one per line. */
@@ -164,7 +160,8 @@ public class WidgetSettingsActivity extends Base {
 
     void privacy(LinearLayout to) {
         tips(to, "Qué pasa con tus datos", new String[][]{
-                {"📱", "Se quedan en tu teléfono", "Tu diario, tus emojis, tus claves y tus opciones. No hay un servidor de Luma Cine, ni anuncios, ni medición de uso."},
+                {"📱", "Se quedan en tu teléfono", "Tu diario y ajustes se quedan aquí salvo que elijas hacer una copia. El catálogo público recibe el título, idioma, año o identificador de la película para consultar TMDB."},
+                {"☁️", "Mi biblioteca", "Al elegir Google, tu biblioteca se sincroniza con el espacio privado de MOVIE FILMS en Drive."},
                 {"☁️", "En tu cuenta de TMDB", "Tus listas, favoritos y notas."},
                 {"✨", "A la IA, solo si la conectas", "Lo que le pides, títulos de tus listas y las fotos que busques. En el plan gratis, Google puede usarlo para mejorar sus productos."}});
         tips(to, "A quién le pregunta la app", new String[][]{
@@ -206,22 +203,50 @@ public class WidgetSettingsActivity extends Base {
                 Store.put(this, "auto_dir", data.getData().toString());
                 new Thread(() -> { boolean ok = Backup.auto(this, true); runOnUiThread(() -> { if (isDestroyed()) return; android.widget.Toast.makeText(this, ok ? "Copia guardada. Haré una cada semana" : "No pude guardar en esa carpeta", android.widget.Toast.LENGTH_LONG).show(); recreate(); }); }).start();
             } else if (req == 22) {
-                StringBuilder sb = new StringBuilder();
-                try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getContentResolver().openInputStream(data.getData()), "UTF-8"))) {
-                    String l; while ((l = r.readLine()) != null) sb.append(l);
-                }
-                org.json.JSONObject in = new org.json.JSONObject(sb.toString());
-                if (!"luma-cine".equals(in.optString("app"))) throw new Exception("no es una copia de Luma Cine");
-                android.content.SharedPreferences.Editor ed = Store.p(this).edit();
-                java.util.Iterator<String> it = in.keys();
-                while (it.hasNext()) { String k = it.next(); if (!Backup.SECRET.contains(k) && !k.equals("app") && !k.equals("version")) ed.putString(k, in.optString(k)); }
-                ed.putString("home_built", "").apply();
-                android.widget.Toast.makeText(this, "Copia restaurada", android.widget.Toast.LENGTH_SHORT).show();
-                recreate();
+                previewRestore(data.getData());
             }
         } catch (Exception e) {
             android.widget.Toast.makeText(this, "No se pudo: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void previewRestore(android.net.Uri uri) {
+        if (!Profiles.current(this) || !Tmdb.connected(this)) return;
+        new Thread(() -> {
+            try {
+                org.json.JSONObject file = Backup.inspect(this, uri);
+                int count = new org.json.JSONArray(file.optString("diary", "[]")).length();
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing() || !Profiles.current(this)) return;
+                    if (!Backup.accepts(file, Store.s(this, "account"))) {
+                        Remind.toast(this, "Esta copia pertenece a otra cuenta de TMDB.");
+                        return;
+                    }
+                    String warning = file.has("backupProfile") ? "" : "Copia antigua sin cuenta identificada. Comprueba que sea tuya." + "\n\n";
+                    String detail = warning + "Entradas en el diario" + " · " + count + "\n\n"
+                            + "Los datos incluidos reemplazarán los de este teléfono. Restaura solo archivos tuyos. No se modificará tu cuenta de TMDB.";
+                    Ui.dialog(this, "Restaurar una copia").setMessage(detail)
+                            .setNegativeButton("Cancelar", null)
+                            .setPositiveButton("Restaurar", (d, w) -> applyRestore(file)).show();
+                });
+            } catch (Exception invalid) {
+                runOnUiThread(() -> { if (!isDestroyed()) Remind.toast(this, "No pude abrir esta copia de Luma Cine."); });
+            }
+        }).start();
+    }
+
+    private void applyRestore(org.json.JSONObject file) {
+        new Thread(() -> {
+            boolean ok = Backup.restore(this, file);
+            runOnUiThread(() -> {
+                if (isDestroyed() || !Profiles.current(this)) return;
+                if (!ok) { Remind.toast(this, "No se pudo restaurar la copia."); return; }
+                Ui.loadSaved(this);
+                Ui.touched();
+                Remind.toast(this, "Copia restaurada");
+                recreate();
+            });
+        }).start();
     }
 
     @Override protected void onPause() { super.onPause(); Store.put(this, "mode", "one"); CineWidget.refresh(this); }

@@ -72,11 +72,11 @@ public class CineWidget extends AppWidgetProvider {
     static JSONObject widgetPick(Context c) {
         JSONObject pinned = null;
         try { if (!Store.s(c, "w_pinned_json").isEmpty()) pinned = new JSONObject(Store.s(c, "w_pinned_json")); } catch (Exception ignored) { }
-        if (pinned != null && Store.s(c, "w_pinned").equals(Store.s(c, "w_current"))) return pinned;
+        if (pinned != null && !Taste.no(c).contains(Store.key(pinned)) && !Ui.seen(pinned) && Store.s(c, "w_pinned").equals(Store.s(c, "w_current"))) return pinned;
         String src = Store.s(c, "w_source");
         if (src.isEmpty()) return Pick.tonight(c);
         JSONObject cur = Store.find(c, Store.s(c, "w_current"));
-        if (cur != null && Pick.chip(cur, src)) return cur;
+        if (cur != null && !Taste.no(c).contains(Store.key(cur)) && !Ui.seen(cur) && Pick.chip(cur, src)) return cur;
         return widgetNext(c);
     }
 
@@ -85,8 +85,12 @@ public class CineWidget extends AppWidgetProvider {
         if (src.isEmpty()) return Pick.next(c);
         java.util.List<JSONObject> l = new java.util.ArrayList<>();
         String now = Store.s(c, "w_current");
-        for (JSONObject it : Store.list(c)) if (Pick.chip(it, src) && !Store.key(it).equals(now)) l.add(it);
-        if (l.isEmpty()) return Store.find(c, now);
+        java.util.Set<String> skip = Taste.no(c);
+        JSONObject previous = null;
+        for (JSONObject it : Store.list(c)) if (Pick.chip(it, src) && !skip.contains(Store.key(it)) && !Ui.seen(it)) {
+            if (Store.key(it).equals(now)) previous = it; else l.add(it);
+        }
+        if (l.isEmpty()) return previous;
         JSONObject it = l.get(new java.util.Random().nextInt(l.size()));
         Store.put(c, "w_current", Store.key(it));
         Store.put(c, "w_current_json", it.toString());
@@ -95,7 +99,8 @@ public class CineWidget extends AppWidgetProvider {
 
     static boolean opt(Context c, String k, boolean def) { String v = Store.s(c, k); return v.isEmpty() ? def : v.equals("1"); }
 
-    static synchronized void render(Context c) {
+    static synchronized void render(Context context) {
+        Context c = Profiles.capture(context);
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] gridIds = m.getAppWidgetIds(new ComponentName(c, CineGridWidget.class));
         if (gridIds.length > 0) {
@@ -112,7 +117,7 @@ public class CineWidget extends AppWidgetProvider {
             for (int id : gridIds) {
                 RemoteViews v = in ? grid(c, id, cols, fresh) : new RemoteViews(c.getPackageName(), R.layout.widget_empty);
                 if (!in) v.setOnClickPendingIntent(R.id.w_root, open(c, null, false));
-                m.updateAppWidget(id, v);
+                if (Profiles.current(c)) m.updateAppWidget(id, v);
             }
             // only the columns whose titles changed: the others stay where you left them
             for (int i = 0; i < 3; i++) if (fresh[i]) m.notifyAppWidgetViewDataChanged(gridIds, COLS[i]);
@@ -144,7 +149,7 @@ public class CineWidget extends AppWidgetProvider {
                 else if (high >= 130) { if (two == null) two = one(c, it, false, true); v = two; }
                 else { if (small == null) small = one(c, it, false, false); v = small; }
             }
-            m.updateAppWidget(id, v);
+            if (Profiles.current(c)) m.updateAppWidget(id, v);
         }
     }
 

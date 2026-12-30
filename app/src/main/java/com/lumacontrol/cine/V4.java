@@ -77,7 +77,7 @@ final class V4 {
 
     /** When you scored each title ("movie:550" → "2024-03-01"). Only this API tells. The first time reads everything; then, just what's new. */
     static synchronized JSONObject ratedDates(Context c) {
-        java.io.File f = new java.io.File(c.getFilesDir(), "rated_at.json");
+        java.io.File f = new java.io.File(Profiles.files(c), "rated_at.json");
         JSONObject m;
         try { m = new JSONObject(Store.read(f)); } catch (Exception e) { m = new JSONObject(); }
         String who = who(Store.s(c, "v4access"));

@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** What the search shows while TMDB answers: the titles this phone already knows, best match first. */
 final class Suggest {
     /** A title with its names ready to be compared. */
-    static final class Known { final JSONObject it; final String name, orig; Known(JSONObject x) { it = x; name = plain(x.optString("title")); orig = plain(x.optString("orig")); } }
+    static final class Known { final JSONObject it; final String name, orig; Known(JSONObject x) { it = x; name = plain(x.optString("title")); orig = plain(original(x)); } }
 
     static final Map<String, Known> ALL = new ConcurrentHashMap<>();
     /** The last answers, whole: going back a letter costs nothing. */
@@ -19,16 +19,29 @@ final class Suggest {
         @Override protected boolean removeEldestEntry(Map.Entry<String, List<JSONObject>> e) { return size() > 60; }
     });
     private static boolean loaded;
+    static synchronized void reset() { loaded = false; ASKED.clear(); ALL.clear(); }
 
-    static void add(List<JSONObject> l) { for (JSONObject x : l) if (!x.optString("poster").isEmpty()) ALL.putIfAbsent(x.optString("type") + x.optInt("id"), new Known(x)); }
+    static String original(JSONObject x) {
+        String s = Tmdb.s(x, "orig");
+        if (s.isEmpty()) s = Tmdb.s(x, "original");
+        return s.isEmpty() ? Tmdb.s(x.optJSONObject("details"), "original") : s;
+    }
+
+    static void add(List<JSONObject> l) {
+        for (JSONObject x : l) if (x.optInt("id") > 0 && !Tmdb.s(x, "title").isEmpty()) {
+            String key = Store.key(x);
+            Known previous = ALL.get(key);
+            if (previous == null || previous.orig.isEmpty() && !original(x).isEmpty()) ALL.put(key, new Known(x));
+        }
+    }
 
     /** Your lists and every list and row kept on the phone. Takes a moment: not from the main thread. */
     static synchronized void load(Context c) {
-        if (loaded) return;
+        if (!Profiles.current(c) || loaded) return;
         loaded = true;
         add(Store.list(c));
         famous(c);
-        java.io.File[] fs = c.getCacheDir().listFiles((d, n) -> n.startsWith("sec_") && n.endsWith(".json"));
+        java.io.File[] fs = Profiles.cache(c).listFiles((d, n) -> n.startsWith("sec_") && n.endsWith(".json"));
         if (fs == null) return;
         java.util.Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         for (java.io.File f : fs) {
@@ -49,7 +62,7 @@ final class Suggest {
 
     /** The best known films and series of all time (some 700), so any of them comes out even mistyped. Asked once a month. */
     private static void famous(Context c) {
-        java.io.File f = new java.io.File(c.getCacheDir(), L.en ? "known_en.json" : "known_es.json");
+        java.io.File f = new java.io.File(Profiles.cache(c), L.en ? "known_en.json" : "known_es.json");
         try { if (f.exists()) add(items(new JSONArray(Store.read(f)))); } catch (Exception ignored) { }
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30 * 86400_000L || !App.online(c)) return;
         new Thread(() -> {
@@ -126,23 +139,50 @@ final class Suggest {
     /** The match counts most; between two that match alike (or nearly), the best known. */
     static double score(int tier, double pop) { return tier + 1.6 * Math.log10(1 + Math.max(0, pop)); }
 
-    private static double score(Known k, String q, int[] tier) { tier[0] = Math.max(tier(k.name, q), tier(k.orig, q)); return score(tier[0], k.it.optDouble("pop", 5)); }
+    /** A year is optional. Keep the literal reading too, e.g. "Wonder Woman 1984". */
+    static final class Query {
+        private static final java.util.regex.Pattern YEAR = java.util.regex.Pattern.compile(
+                "^(.+?)(?:\\s*\\(((?:18|19|20)\\d{2})\\)|[\\s,–-]+((?:18|19|20)\\d{2}))$");
+        final String full, title, year, terms, literal;
+        Query(String raw) {
+            full = raw.trim();
+            java.util.regex.Matcher m = YEAR.matcher(full);
+            boolean split = m.matches() && !plain(m.group(1)).isEmpty();
+            title = split ? m.group(1).trim() : full;
+            year = split ? m.group(2) == null ? m.group(3) : m.group(2) : "";
+            terms = plain(title);
+            literal = split ? plain(full) : terms;
+        }
+        boolean dated() { return !year.isEmpty(); }
+        boolean literal(Known k) { return literal.equals(k.name) || literal.equals(k.orig); }
+        boolean yearMatches(Known k) { return year.equals(k.it.optString("year")); }
+        double rank(Known k, boolean remote) {
+            if (dated() && literal(k)) return 200 + score(6, k.it.optDouble("pop", 5));
+            if (dated() && !yearMatches(k)) return -1;
+            int t = Math.max(tier(k.name, terms), tier(k.orig, terms));
+            // A server match can also be an alternative language absent from the two display names.
+            if (t == 0 && !remote) return -1;
+            return (t == 6 ? 50 : 0) + score(t, k.it.optDouble("pop", 5));
+        }
+    }
 
-    /** At once, from memory. */
     static List<JSONObject> now(String typed, int max) {
-        String q = plain(typed);
+        Query q = new Query(typed);
         List<Object[]> l = new ArrayList<>();
-        int[] t = {0};
-        for (Known k : ALL.values()) { double s = score(k, q, t); if (t[0] > 0) l.add(new Object[]{s, k.it}); }
+        for (Known k : ALL.values()) {
+            double s = q.rank(k, false);
+            if (s >= 0) l.add(new Object[]{s, k.it});
+        }
         return best(l, max);
     }
 
-    /** TMDB's answer in our order: it finds more names, but puts anything famous first. */
     static List<JSONObject> sort(List<JSONObject> in, String typed) {
-        String q = plain(typed);
+        Query q = new Query(typed);
         List<Object[]> l = new ArrayList<>();
-        int[] t = {0};
-        for (JSONObject x : in) l.add(new Object[]{score(new Known(x), q, t), x});
+        for (JSONObject x : in) {
+            double s = q.rank(new Known(x), true);
+            if (s >= 0) l.add(new Object[]{s, x});
+        }
         return best(l, in.size());
     }
 

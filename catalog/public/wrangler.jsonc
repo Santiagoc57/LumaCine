@@ -1,0 +1,12 @@
+{
+  "name": "luma-cine-catalogo",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "ratelimits": [
+    { "name": "PER_CLIENT", "namespace_id": "8271", "simple": { "limit": 60, "period": 60 } },
+    { "name": "BUDGET", "namespace_id": "8272", "simple": { "limit": 150, "period": 10 } }
+  ]
+}

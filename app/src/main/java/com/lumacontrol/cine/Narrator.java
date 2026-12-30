@@ -106,7 +106,7 @@ final class Narrator {
 
     /** A phrase in that voice, to choose it by ear; recorded once and kept. */
     static File sample(Context c, String voice) throws Exception {
-        File dir = new File(c.getFilesDir(), "voz"), f = new File(dir, "muestra_" + voice.replaceAll("[^a-z]", "") + ".mp3");
+        File dir = new File(Profiles.files(c), "voz"), f = new File(dir, "muestra_" + voice.replaceAll("[^a-z]", "") + ".mp3");
         dir.mkdirs();
         if (f.length() > 0) return f;
         JSONObject body = new JSONObject().put("model", "gpt-4o-mini-tts").put("voice", voice).put("input", "Hay películas que se ven, y otras que se quedan contigo. ¿Cuál vemos esta noche?")
@@ -117,7 +117,7 @@ final class Narrator {
 
     /** The recommendation is the same for everybody, so its audio is made once per title, language and voice, and kept. */
     static File audioFile(Context c, JSONObject it, String model) {
-        File dir = new File(c.getFilesDir(), "voz");
+        File dir = new File(Profiles.files(c), "voz");
         dir.mkdirs();
         return new File(dir, (model + "_" + LANG + "_" + voice(c) + "_" + Store.key(it)).replaceAll("[^A-Za-z0-9._-]", "_") + ".mp3");
     }
@@ -185,7 +185,7 @@ final class Narrator {
 
     /** A biography that only exists in English, in Spanish; done once and kept. The same text if there's no AI. */
     static String bio(Context c, int id, String text) {
-        File f = new File(c.getFilesDir(), "bio_" + id + ".txt");
+        File f = new File(Profiles.files(c), "bio_" + id + ".txt");
         if (f.exists()) try { String t = Store.read(f); if (!t.isEmpty()) return t; } catch (Exception ignored) { }
         if (L.en || !on(c)) return text;
         try {
@@ -256,7 +256,7 @@ final class Narrator {
             } catch (Exception e) { last = e; }
         }
         if (png == null) throw new Exception(last != null && String.valueOf(last.getMessage()).contains("verif") ? "tu cuenta de OpenAI debe verificarse para generar imágenes" : "tu cuenta de OpenAI no tiene un modelo de imágenes disponible");
-        File f = new File(c.getFilesDir(), "cover_" + id + ".png");
+        File f = new File(Profiles.files(c), "cover_" + id + ".png");
         Store.write(f, png);
         android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
         o.inSampleSize = 2;

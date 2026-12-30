@@ -11,7 +11,7 @@ import java.util.List;
 
 /** Settings (keys, widget state) in prefs; the watchlist as JSON in a file. Everything stays on the phone. */
 final class Store {
-    static SharedPreferences p(Context c) { return c.getSharedPreferences("cine", Context.MODE_PRIVATE); }
+    static SharedPreferences p(Context c) { return Profiles.data(c); }
 
     static String s(Context c, String k) { return p(c).getString(k, ""); }
 
@@ -28,10 +28,12 @@ final class Store {
     static List<JSONObject> mem;
     static java.util.Map<String, JSONObject> idx = new java.util.HashMap<>();
     static long memMod = -1;
+    private static File memFile;
 
     static synchronized void ensure(Context c) {
-        File f = new File(c.getFilesDir(), "list.json");
-        if (mem != null && f.lastModified() == memMod) return;
+        File f = new File(Profiles.files(c), "list.json");
+        if (mem != null && f.equals(memFile) && f.lastModified() == memMod) return;
+        memFile = f;
         List<JSONObject> out = new ArrayList<>();
         try {
             JSONArray a = new JSONArray(read(f));
@@ -56,15 +58,59 @@ final class Store {
     static synchronized void saveList(Context c, List<JSONObject> l) {
         JSONArray a = new JSONArray();
         for (JSONObject o : l) a.put(o);
-        File f = new File(c.getFilesDir(), "list.json");
+        File f = new File(Profiles.files(c), "list.json");
         write(f, a.toString());
+        memFile = f;
         remember(l, f.lastModified());
+    }
+
+    static synchronized void pending(Context c, JSONObject it, boolean include, JSONArray origins) {
+        List<JSONObject> rows = list(c);
+        boolean removed = rows.removeIf(x -> key(it).equals(key(x)));
+        if (include) try {
+            JSONObject copy = new JSONObject(it.toString());
+            copy.put("lists", origins == null ? new JSONArray() : origins);
+            rows.add(0, copy);
+        } catch (Exception e) { return; }
+        if (include || removed) saveList(c, rows);
+    }
+
+    /** Removing Watchlist must leave any other selected sources intact. */
+    static synchronized void watchSource(Context c, JSONObject it, boolean on) {
+        if (on && (!Tmdb.sources(c).contains("w") || Ui.seen(it))) return;
+        JSONObject old = find(c, key(it));
+        JSONArray sources = old == null ? null : old.optJSONArray("lists");
+        JSONArray keep = new JSONArray();
+        for (int i = 0; sources != null && i < sources.length(); i++)
+            if (!"w".equals(sources.optString(i))) keep.put(sources.optString(i));
+        if (on) keep.put("w");
+        if (old != null || on) pending(c, old == null ? it : old, keep.length() > 0, keep);
     }
 
     static synchronized void saveItem(Context c, JSONObject item) {
         List<JSONObject> l = list(c);
-        for (int i = 0; i < l.size(); i++) if (key(l.get(i)).equals(key(item))) l.set(i, item);
-        saveList(c, l);
+        for (int i = 0; i < l.size(); i++) if (key(l.get(i)).equals(key(item))) {
+            JSONArray sources = l.get(i).optJSONArray("lists");
+            if (sources != null) try { item.put("lists", sources); } catch (Exception ignored) { }
+            l.set(i, item);
+            saveList(c, l);
+            return;
+        }
+    }
+
+    /** Only refresh metadata. A queued lookup must not restore a removed row or overwrite membership. */
+    static synchronized void mergeDetails(Context c, List<JSONObject> refreshed) {
+        if (refreshed.isEmpty()) return;
+        List<JSONObject> rows = list(c);
+        boolean changed = false;
+        for (JSONObject it : refreshed) {
+            JSONObject row = idx.get(key(it)), d = it.optJSONObject("details");
+            if (row == null || d == null || !country(c).equals(d.optString("cc"))) continue;
+            JSONObject prior = row.optJSONObject("details");
+            if (prior != null && prior.optLong("checkedAt") >= d.optLong("checkedAt")) continue;
+            try { row.put("details", d); changed = true; } catch (Exception ignored) { }
+        }
+        if (changed) saveList(c, rows);
     }
 
     static synchronized JSONObject find(Context c, String key) {
@@ -107,13 +153,42 @@ final class Store {
         try { return new org.json.JSONArray(s(c, "diary", "[]")); } catch (Exception e) { return new org.json.JSONArray(); }
     }
 
+    static synchronized void updateDiaryScore(Context c, String key, double value) {
+        JSONArray rows = diary(c);
+        for (int i = rows.length() - 1; i >= 0; i--) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row != null && key.equals(row.optString("key"))) {
+                try { row.put("score", value); put(c, "diary", rows.toString()); } catch (Exception ignored) { }
+                break;
+            }
+        }
+    }
+
+    static synchronized void undoDiary(Context c, String key, String date) {
+        if (date.isEmpty()) return; // No local transaction: leave historical entries alone.
+        JSONArray rows = diary(c);
+        for (int i = rows.length() - 1; i >= 0; i--) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row != null && key.equals(row.optString("key")) && date.equals(row.optString("date"))) {
+                rows.remove(i);
+                put(c, "diary", rows.toString());
+                return;
+            }
+        }
+    }
+
     static synchronized void logSeen(Context c, JSONObject it, double score) {
+        logSeen(c, it, score, java.time.LocalDate.now().toString());
+    }
+
+    static synchronized void logSeen(Context c, JSONObject it, double score, String date) {
+        if (date.isEmpty()) return;
         try {
             JSONObject d = it.optJSONObject("details");
             JSONObject e = new JSONObject().put("key", key(it)).put("type", it.optString("type")).put("id", it.optInt("id"))
                     .put("title", it.optString("title")).put("year", it.optString("year")).put("poster", it.optString("poster"))
                     .put("backdrop", it.optString("backdrop")).put("genres", it.optJSONArray("genres") == null ? new org.json.JSONArray() : it.optJSONArray("genres"))
-                    .put("date", java.time.LocalDate.now().toString()).put("score", score).put("mood", mood(c, it))
+                    .put("date", date).put("score", score).put("mood", mood(c, it))
                     .put("runtime", d == null ? 0 : d.optInt("runtime")).put("director", d == null ? "" : d.optString("director"));
             org.json.JSONArray a = diary(c);
             // marked and scored the same day is one entry

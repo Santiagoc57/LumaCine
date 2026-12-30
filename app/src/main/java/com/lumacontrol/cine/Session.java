@@ -7,23 +7,18 @@ import org.json.JSONObject;
 
 /** Leaving: only the account, or everything there is on this phone. */
 final class Session {
-    /** What belongs to the account and not to the phone. */
-    static final String[] MINE = {"session", "account", "user", "avatar", "v4access", "v4req", "req_token", "tmdb_bad", "v4_bad", "lists_json", "synced", "seen_at", "cache_mine", "cache_watch",
-            "current", "w_current", "w_current_json", "w_shown_json", "w_pinned_json", "ai_ids"};
-
     static void out(Activity a) {
-        Ui.dialog(a, "¿Cerrar sesión?").setMessage("Tus listas y notas siguen guardadas en TMDB. En este teléfono quedan tu diario, tus claves y tus opciones.")
+        Ui.dialog(a, "¿Cerrar sesión?").setMessage("Tu diario y opciones quedan en este teléfono, separados por cuenta. Al volver a entrar tendrás que configurar tus claves de nuevo. Tus listas y notas de TMDB se conservan.")
                 .setPositiveButton("Cerrar sesión", (d, w) -> {
                     Remind.toast(a, "Cerrando…");
                     Context c = a.getApplicationContext();
                     new Thread(() -> {
-                        revoke(c);
-                        for (String k : MINE) Store.put(c, k, "");
-                        for (String f : new String[]{"list.json", "rated.json", "rated_at.json", "recommended2.json", "watched.json"}) new File(c.getFilesDir(), f).delete();
-                        drop(c.getCacheDir(), "sec_");
-                        Ui.MINE.clear();
-                        Ui.WATCH.clear();
-                        Store.put(c, "home_built", "");
+                        revoke(a);
+                        try { Profiles.logout(a); }
+                        catch (Exception e) { a.runOnUiThread(() -> Remind.toast(a, "No se pudo cerrar la sesión.")); return; }
+                        c.getSystemService(android.app.NotificationManager.class).cancelAll();
+                        c.getSystemService(android.app.job.JobScheduler.class).cancel(NotifyJob.JOB);
+                        Cloud.start(c);
                         CineWidget.refresh(c);
                         a.runOnUiThread(() -> WelcomeActivity.start(a, true));
                     }).start();
@@ -46,8 +41,8 @@ final class Session {
 
     /** Another language: titles, synopses and lists come again from TMDB in that one. */
     static void relang(Context c) {
-        for (String f : new String[]{"rated.json", "recommended2.json", "watched.json"}) new File(c.getFilesDir(), f).delete();
-        for (String s : new String[]{"sec_", "popb_", "popc_"}) drop(c.getCacheDir(), s);
+        for (String f : new String[]{"rated.json", "recommended2.json", "watched.json"}) new File(Profiles.files(c), f).delete();
+        for (String s : new String[]{"sec_", "popb_", "popc_"}) drop(Profiles.cache(c), s);
         java.util.List<JSONObject> l = Store.list(c);
         for (JSONObject o : l) { o.remove("details"); o.remove("why"); }
         Store.saveList(c, l);

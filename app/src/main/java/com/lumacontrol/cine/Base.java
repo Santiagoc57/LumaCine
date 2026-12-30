@@ -9,12 +9,14 @@ import android.view.View;
 /** Every screen: light or dark as chosen in Personalizar, and drawn again when that changes. */
 abstract class Base extends Activity {
     private int drawn;
+    volatile String profile;
 
     /** The welcome is always dark: its text goes over a wall of posters. */
     boolean dark() { return false; }
 
     @Override protected void attachBaseContext(Context c) {
         super.attachBaseContext(c);
+        profile = Profiles.scope(c);
         boolean light = !dark() && Ui.wantsLight(c);
         Ui.paint(light);
         drawn = Ui.painted;
@@ -36,6 +38,7 @@ abstract class Base extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (!Profiles.current(this)) { finish(); return; }
         if (drawn != Ui.painted) recreate();
     }
 }

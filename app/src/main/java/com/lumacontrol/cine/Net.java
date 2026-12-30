@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 
 /** Tiny HTTP helper (no libraries, like the other Luma apps). */
 final class Net {
+    // Internal route, never handed to an external app or written to a request URL.
+    static final String CATALOG = "luma-catalog:";
     static final String UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
 
     /** GETs are tried again once (after a short pause) if the network hiccups or the server is busy. */
@@ -23,7 +25,22 @@ final class Net {
     }
 
     static byte[] once(String method, String url, String body, String... headers) throws IOException {
+        boolean relay = url.startsWith(CATALOG);
+        if (relay) {
+            if (BuildConfig.CATALOG_ORIGIN.isEmpty()) throw new IOException("HTTP 503: catalog unavailable");
+            try {
+                body = new org.json.JSONObject().put("method", method).put("path", url.substring(CATALOG.length()))
+                        .put("body", body == null ? org.json.JSONObject.NULL : new org.json.JSONObject(body)).toString();
+            } catch (org.json.JSONException e) { throw new IOException("Invalid catalog request"); }
+            method = "POST";
+            url = BuildConfig.CATALOG_ORIGIN + "/catalog";
+        }
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        boolean publicMovies = !BuildConfig.GUEST_ORIGIN.isEmpty() && url.equals(BuildConfig.GUEST_ORIGIN + "/movies");
+        if (relay || publicMovies) {
+            c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+        }
         boolean slow = url.contains("openai.com") || url.contains("generativelanguage");
         c.setConnectTimeout(10000);
         c.setReadTimeout(slow ? 120000 : 20000);
@@ -37,6 +54,10 @@ final class Net {
         }
         int code;
         try { code = c.getResponseCode(); } catch (IOException e) { c.disconnect(); throw e; }
+        if ((relay || publicMovies) && code >= 300) {
+            c.disconnect();
+            throw new IOException("HTTP " + code);
+        }
         InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
         if (in != null) {

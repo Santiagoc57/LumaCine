@@ -1,6 +1,6 @@
 package com.lumacontrol.cine;
 
-import android.app.Activity;
+import org.json.JSONObject;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -17,9 +17,25 @@ import java.util.List;
 public class ImportActivity extends Base {
     TextView log;
     String mode = "rate";
+    boolean busy;
+    volatile boolean closed;
+    Thread task;
+
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        b.putString("mode", mode);
+    }
+
+    @Override protected void onDestroy() {
+        closed = true;
+        if (task != null) task.interrupt();
+        super.onDestroy();
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (!Tmdb.connected(this) || !Profiles.current(this)) { finish(); return; }
+        if (b != null) mode = b.getString("mode", "rate");
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.BG);
         LinearLayout box = new LinearLayout(this);
@@ -29,7 +45,7 @@ public class ImportActivity extends Base {
         sv.addView(box);
         setContentView(sv);
         box.addView(Ui.backBar(this, "Importar historial"));
-        TextView what = Ui.text(this, "Escoge el archivo .csv de Letterboxd o IMDb. Todo se guarda en tu cuenta de TMDB.", 14, Ui.SOFT);
+        TextView what = Ui.text(this, "Elige un CSV de Letterboxd o IMDb. Podrás revisarlo antes de guardar. Las notas y pendientes se sincronizan con TMDB. El diario se guarda en este teléfono.", 14, Ui.SOFT);
         what.setPadding(0, Ui.dp(this, 14), 0, 0);
         box.addView(what);
         box.addView(button("Importar calificaciones (y vistas)", "rate"));
@@ -52,6 +68,7 @@ public class ImportActivity extends Base {
         v.setBackground(Ui.round(Ui.FG, Ui.dp(this, 22)));
         v.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
         v.setOnClickListener(x -> {
+            if (busy) return;
             mode = m;
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1);
         });
@@ -63,10 +80,13 @@ public class ImportActivity extends Base {
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (res != RESULT_OK || data == null || data.getData() == null) return;
+        if (req != 1 || busy || res != RESULT_OK || data == null || data.getData() == null) return;
         Uri u = data.getData();
         log.setText("Leyendo…");
-        new Thread(() -> run(u)).start();
+        busy = true;
+        boolean watch = mode.equals("watch");
+        task = new Thread(() -> review(u, watch));
+        task.start();
     }
 
     static List<String> split(String line) {
@@ -83,44 +103,81 @@ public class ImportActivity extends Base {
         return out;
     }
 
-    void say(String s) { runOnUiThread(() -> log.setText(s)); }
+    private boolean active() { return !closed && !Thread.currentThread().isInterrupted() && Profiles.current(this) && Tmdb.connected(this); }
 
-    void run(Uri u) {
-        int ok = 0, miss = 0, n = 0;
-        StringBuilder missed = new StringBuilder();
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(getContentResolver().openInputStream(u), "UTF-8"))) {
-            List<String> head = split(r.readLine().replace("\uFEFF", ""));
-            int iConst = head.indexOf("Const"), iTitle = head.indexOf("Title"), iName = head.indexOf("Name"), iYear = head.indexOf("Year"),
-                    iMy = head.indexOf("Your Rating"), iRating = head.indexOf("Rating");
-            if (iTitle < 0) iTitle = iName;
-            String line;
-            while ((line = r.readLine()) != null) {
-                List<String> f = split(line);
-                n++;
-                String imdb = iConst >= 0 && iConst < f.size() ? f.get(iConst) : "";
-                String title = iTitle >= 0 && iTitle < f.size() ? f.get(iTitle) : "";
-                String year = iYear >= 0 && iYear < f.size() ? f.get(iYear) : "";
-                double score = 0;
-                try {
-                    if (iMy >= 0 && iMy < f.size() && !f.get(iMy).isEmpty()) score = Double.parseDouble(f.get(iMy));
-                    else if (iRating >= 0 && iRating < f.size() && !f.get(iRating).isEmpty()) score = Double.parseDouble(f.get(iRating)) * 2;
-                } catch (NumberFormatException ignored) { }
-                org.json.JSONObject it = imdb.startsWith("tt") ? Tmdb.byImdb(this, imdb) : null;
-                if (it == null && !title.isEmpty()) it = Tmdb.byTitle(this, title, year);
-                if (it == null) { miss++; if (missed.length() < 600) missed.append(title).append(", "); continue; }
-                try {
-                    String type = it.optString("type");
-                    if (mode.equals("watch")) Tmdb.watchlist(this, it, true);
-                    else if (score > 0) Tmdb.rate(this, type, it.optInt("id"), Math.max(0.5, Math.min(10, Math.round(score * 2) / 2.0)));
-                    else Tmdb.markSeen(this, it, 0);
-                    ok++;
-                } catch (Exception e) { miss++; }
-                if (n % 5 == 0) say("Importando… " + ok + " listas · " + miss + " sin encontrar · fila " + n);
+    void report(String message, boolean done) {
+        runOnUiThread(() -> {
+            if (!active()) return;
+            log.setText(message);
+            if (done) busy = false;
+        });
+    }
+
+    void review(Uri file, boolean watch) {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(getContentResolver().openInputStream(file), "UTF-8"))) {
+            HistoryCsv parsed = HistoryCsv.read(r, watch);
+            if (parsed.entries.isEmpty()) { report("No encontré filas válidas en el CSV.", true); return; }
+            StringBuilder preview = new StringBuilder(watch ? "Se añadirán a Watchlist." :
+                    "Se marcarán como vistas. Las notas pueden reemplazar las de TMDB y se quitarán pendientes ya vistos. Solo se añadirá al diario lo que tenga fecha de visionado.");
+            preview.append("\n\n").append("Filas para revisar").append(" · ").append(parsed.entries.size())
+                    .append("\n").append("Filas omitidas").append(" · ").append(parsed.skipped).append("\n");
+            for (int i = 0; i < Math.min(parsed.entries.size(), 5); i++) {
+                HistoryCsv.Entry item = parsed.entries.get(i);
+                preview.append("\n").append(item.label());
+                if (item.score > 0) preview.append("  ★ ").append((int)item.score).append("/10");
             }
-            say("Listo: " + ok + " importadas, " + miss + " sin encontrar." + (missed.length() > 0 ? "\nNo encontré: " + missed : ""));
-            Store.put(this, "home_built", "");
-        } catch (Exception e) {
-            say("No pude leer el archivo: " + e.getMessage());
+            if (parsed.entries.size() > 5) preview.append("\n…");
+            preview.append("\n\n").append("Las coincidencias dudosas se omitirán. Puedes cancelar sin cambiar tu biblioteca.");
+            runOnUiThread(() -> {
+                if (!active()) return;
+                log.setText("");
+                busy = false;
+                Ui.dialog(this, "Revisar importación").setMessage(preview.toString())
+                        .setNegativeButton("Cancelar", null)
+                        .setPositiveButton("Importar historial", (d, v) -> {
+                            if (busy || !active()) return;
+                            busy = true;
+                            task = new Thread(() -> apply(parsed, watch));
+                            task.start();
+                        }).show();
+            });
+        } catch (Exception e) { report("No pude leer el CSV. Usa el archivo descomprimido en UTF-8.", true); }
+    }
+
+    private JSONObject resolve(HistoryCsv.Entry row) throws Exception {
+        // A failed IMDb lookup must not fall through to an unrelated title match.
+        if (!row.imdb.isEmpty()) return Tmdb.byImdb(this, row.imdb);
+        JSONObject response = Tmdb.get(this, "/search/movie?include_adult=false&query=" + Net.enc(row.title)
+                + "&primary_release_year=" + row.year);
+        if (response.optInt("total_pages") > 1) return null;
+        return HistoryCsv.match(row, response.getJSONArray("results"));
+    }
+
+    void apply(HistoryCsv file, boolean watch) {
+        int ok = 0, omitted = file.skipped, n = 0, partial = 0;
+        java.util.Set<String> imported = new java.util.HashSet<>();
+        StringBuilder missed = new StringBuilder();
+        for (HistoryCsv.Entry entry : file.entries) {
+            if (!active()) return;
+            if (n++ % 5 == 0) report("Importando…" + " " + n + " / " + file.entries.size(), false);
+            try {
+                JSONObject it = resolve(entry);
+                if (!active()) return;
+                if (it == null || it.optInt("id") <= 0) {
+                    omitted++;
+                    if (missed.length() < 600) missed.append("\n").append(entry.label());
+                    continue;
+                }
+                String key = Store.key(it) + "/" + entry.watched;
+                if (!imported.add(key)) { omitted++; continue; }
+                if (watch) Tmdb.watchlist(this, it, true);
+                else if (!Tmdb.importSeen(this, it, entry.score, entry.watched).isEmpty()) { partial++; continue; }
+                ok++;
+            } catch (Exception e) { partial++; }
         }
+        if (!active()) return;
+        Store.put(this, "home_built", "");
+        report("Importadas" + " · " + ok + "\n" + "Filas omitidas" + " · " + omitted
+                + (partial == 0 ? "" : "\n" + "Sincronización incompleta en" + " " + partial) + missed, true);
     }
 }

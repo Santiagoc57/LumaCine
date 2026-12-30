@@ -4,7 +4,7 @@ import android.app.Application;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
-/** Keeps the last crash (time, screen, stack) in files/crash.txt so it can be sent from Opciones. */
+/** Keeps the last crash (time, screen, stack) in files/crash.txt for local debugging only. Reports never attach it. */
 public class App extends Application {
     @Override protected void attachBaseContext(android.content.Context c) { super.attachBaseContext(c); L.init(this); }
 
@@ -15,6 +15,8 @@ public class App extends Application {
     @Override public void onCreate() {
         super.onCreate();
         began = android.os.SystemClock.elapsedRealtime();
+        Profiles.init(this);
+        GoogleStore.schedule(this);
         Ui.loadSaved(this);
         Ui.tell(this);
         // the first versions only had this cinema: whoever was already using them keeps it
@@ -28,7 +30,7 @@ public class App extends Application {
             try {
                 StringWriter sw = new StringWriter();
                 e.printStackTrace(new PrintWriter(sw));
-                String head = "Luma Cine " + BuildConfig.VERSION_NAME + " · " + new java.util.Date() + " · Android " + android.os.Build.VERSION.RELEASE + " · " + android.os.Build.MODEL + "\n\n";
+                String head = "MOVIE FILMS " + BuildConfig.VERSION_NAME + " · " + new java.util.Date() + " · Android " + android.os.Build.VERSION.RELEASE + " · " + android.os.Build.MODEL + "\n\n";
                 Store.write(new java.io.File(getFilesDir(), "crash.txt"), head + sw);
             } catch (Throwable ignored) { }
             if (prev != null) prev.uncaughtException(t, e);

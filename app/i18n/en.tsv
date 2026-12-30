@@ -239,7 +239,6 @@ Cambia tus gustos o mira tu entrada	Change your tastes or look at your ticket
 Cambiar a…	Change to…
 Cambiar de carpeta	Change folder
 Cambiar el nombre	Change the name
-Cambiar la clave o la invitación	Change the key or the invitation
 Cambiar lista	Change list
 Cambiar nota	Change rating
 Cambiar o quitar el aviso	Change or remove the alert
@@ -302,7 +301,6 @@ Conectar	Connect
 conectar sesion usuario	connect session user account
 conectar token v4	connect token v4
 Conservar	Keep
-Contar un problema	Report a problem
 Continuar	Continue
 Convierte el nombre de una lista de películas en una descripción visual corta (en inglés) para generar su portada. 	Turn the name of a movie list into a short visual description (in English) to generate its cover. 
 Copia automática	Automatic backup
@@ -310,7 +308,6 @@ Copia automática cada semana	Automatic backup every week
 Copia de seguridad	Backup
 copia de seguridad backup exportar guardar restaurar	backup copy export save restore
 Copia de seguridad e importar	Backup and import
-Copia el mensaje completo que te llegó y toca el botón verde de abajo.	Copy the whole message you received and tap the green button below.
 Copia guardada	Copy saved
 Copia guardada. Haré una cada semana	Copy saved. I'll make one every week
 Copia restaurada	Copy restored
@@ -434,7 +431,7 @@ Entre semana: series o películas de menos de 2 horas, de tus listas, con buena 
 Enviar	Send
 Enviar invitación	Send invitation
 Enviar la invitación	Send the invitation
-Enviar Luma Cine	Send Luma Cine
+Enviar MOVIE FILMS	Send MOVIE FILMS
 Episodios	Episodes
 Equipo	Crew
 Eres un experto en cine. Arma una lista de 	You are a film expert. Build a list of 
@@ -535,7 +532,7 @@ Hace «¿Qué veo hoy?», buscar con foto, listas inteligentes y traducir reseñ
 Hay películas que se ven, y otras que se quedan contigo. ¿Cuál vemos esta noche?	Some movies you watch, and others stay with you. Which one do we watch tonight?
 Historia	History
 historial vistas cuando vi	history watched when did i see diary
-Hola, esto es	Hi, this is
+Te damos la bienvenida a	Welcome to
 Hora	Time
 Hora de los avisos	Alert time
 Horarios	Showtimes
@@ -612,7 +609,6 @@ Listas unidas en «	Lists merged into “
 Listo	Done
 Listo, pueden volver a salir	Done, they can show up again
 Listo: 	Done: 
-Lleva tu clave de TMDB, para que esa persona no tenga que sacar la suya. Entra con su propia cuenta: no ve la tuya, tus listas ni tus notas.\n\nMándala solo a alguien de confianza.	It carries your TMDB key, so that person doesn't have to get one. They sign in with their own account: they can't see yours, your lists or your ratings.\n\nOnly send it to someone you trust.
 Lo básico	The basics
 Lo guardas, lo calificas, lo marcas como visto o pides que te avise. Toca otros y lo haces con varios a la vez.	You save it, rate it, mark it as watched or ask for an alert. Tap others and do it with several at once.
 Lo mejor del año	Best of the year
@@ -623,7 +619,6 @@ Lo que ya tengo	What I already have
 Lo tuyo: 	Your thing: 
 Los que menos le gustan: 	The ones they like least: 
 Los que pides al mantener presionado un póster	The ones you ask for by holding a poster
-Luma Cine: un problema	Luma Cine: a problem
 Lunes	Monday
 Marcar como visto	Mark as watched
 Martes	Tuesday
@@ -741,7 +736,6 @@ No se pudo reproducir	Couldn't play it
 No se pudo sincronizar: 	Couldn't sync: 
 No se pudo traer la muestra	Couldn't get the sample
 No se pudo: 	Couldn't do it: 
-No tengo invitación	I don't have an invitation
 No tienes nada de ese género en tu Watchlist.	You have nothing of that genre in your Watchlist.
 Nombre (ej: Navidad, Harry Potter)	Name (e.g. Christmas, Harry Potter)
 Nombre cambiado también en TMDB	Name changed on TMDB too
@@ -765,7 +759,6 @@ notificaciones peliculas	notifications movies
 notificaciones seguir personas	notifications follow people
 notificaciones series capitulos	notifications shows episodes
 Novedades de esta versión	What's new in this version
-Novedades y acerca de	What's new and about
 Novedades · 	What's new · 
 Novela	Novel
 Noviembre	November
@@ -803,7 +796,6 @@ Paso 	Step
 País	Country
 País de las plataformas	Country for platforms
 Pegar aquí	Paste here
-Pegar invitación	Paste invitation
 Pegar la clave aquí	Paste the key here
 Pelis	Movies
 Película	Movie
@@ -885,7 +877,6 @@ Quitar los avisos	Remove the alerts
 Quitar nota	Remove rating
 Quitar plataforma	Remove platform
 Quitar plataforma: 	Remove platform: 
-Qué estaba haciendo y qué pasó:\n\n\n—\nLuma Cine 	What I was doing and what happened:\n\n\n—\nLuma Cine 
 Qué pasa con tus datos	What happens with your data
 Qué recomienda	What it recommends
 Qué recomiendan y qué muestran	What they recommend and show
@@ -974,7 +965,6 @@ Solo se marca, sin guardarla en una lista	Only marked, not saved in a list
 Solo una	Only one
 Solo una está	Only one is
 Solo vista	Just watched
-Son 5 pasos y casi todos se pueden saltar.	It's 5 steps and almost all of them can be skipped.
 Su cartelera pública, si eliges un cine.	Their public listings, if you choose a cinema.
 Su propio criterio	Their own judgment
 Sueco	Swedish
@@ -999,7 +989,6 @@ Te dan un tema y los títulos que una persona ya tiene en sus listas. Escoge TOD
 Te digo qué ver esta noche y en qué plataforma está	I tell you what to watch tonight and where it's streaming
 Te faltan 	Still to choose: 
 Te gusta: 	You like: 
-Te invito a Luma Cine 🎬\n\n1. Instala la app que te mandé.\n2. Copia este mensaje completo.\n3. En la app toca «Pegar invitación».\n\n	I'm inviting you to Luma Cine 🎬\n\n1. Install the app I sent you.\n2. Copy this whole message.\n3. In the app, tap “Paste invitation”.\n\n
 Te llegan a las 	They arrive at 
 Telenovela	Soap
 Tema o persona	Topic or person
@@ -1078,8 +1067,6 @@ Tus directores	Your directors
 Tus favoritas de siempre	Your all-time favorites
 Tus géneros	Your genres
 Tus listas elegidas	Your chosen lists
-Tus listas y notas se guardan en TMDB, una base de datos de cine gratuita. Si cambias de celular, todo sigue ahí.	Your lists and ratings are saved on TMDB, a free movie database. If you change phones, everything's still there.
-Tus listas y notas siguen guardadas en TMDB. En este teléfono quedan tu diario, tus claves y tus opciones.	Your lists and ratings stay saved on TMDB. Your diary, keys and options stay on this phone.
 Tus listas, favoritos y notas.	Your lists, favorites and ratings.
 tutorial guia onboarding inicio generos favoritos	tutorial guide onboarding start genres favorites
 título	title
@@ -1101,7 +1088,6 @@ Unir listas	Merge lists
 unos 	about 
 Unos 	About 
 Usar esta clave	Use this key
-Va con el último error que hubo	Includes the last error there was
 Valoración	Rating
 Ve en	Watches on
 Ver horarios	See showtimes
@@ -1194,7 +1180,6 @@ YouTube e iTunes	YouTube and iTunes
 ¿Qué te gusta?	What do you like?
 ¿Qué veo hoy?	What do I watch?
 ¿Qué veo hoy? (IA)	What do I watch? (AI)
-¿Te mandaron una invitación?	Did you get an invitation?
 ¿Vienes de Letterboxd o IMDb? Importa tu historial ›	Coming from Letterboxd or IMDb? Import your history ›
 ¿Volver al orden original?	Back to the original order?
 Ánimo	Mood
@@ -1208,13 +1193,11 @@ YouTube e iTunes	YouTube and iTunes
 ✓ En «	✓ In “
 ✓ Todo conectado	✓ All connected
 ✓ Ya tiene clave	✓ Already has a key
-✕ Esta invitación ya no sirve. Pide que te manden una nueva.	✕ This invitation no longer works. Ask for a new one.
 ✕ Hay que volver a conectar	✕ You need to connect again
 ✕ Hay una clave por revisar	✕ There's a key to check
 ✕ La copia automática falló	✕ The automatic backup failed
 ✕ No aceptan esa clave. Si la acabas de crear, espera un minuto.	✕ That key isn't accepted. If you just created it, wait a minute.
 ✕ No aprobaste el acceso en TMDB. Inténtalo otra vez.	✕ You didn't approve access on TMDB. Try again.
-✕ No encontré la invitación en lo que copiaste. Copia el mensaje completo.	✕ I didn't find the invitation in what you copied. Copy the whole message.
 ✕ No pude guardar en «	✕ I couldn't save in “
 ✕ No se pudo abrir TMDB. Revisa tu internet.	✕ Couldn't open TMDB. Check your internet.
 ✕ No se pudo comprobar. Revisa tu internet.	✕ Couldn't check. Look at your internet.
@@ -1296,3 +1279,211 @@ Tu teléfono no tiene una app de archivos	Your phone has no files app
 • Letra más pequeña y franjas grises entre secciones y actores	• Smaller letters and grey bands between sections and actors
 Mejor calificadas	Top rated
 Películas, series o actores	Movies, series or actors
+
+# Inicio, búsqueda y perfiles
+Reanudar estrenos	Resume highlights
+Pausar estrenos	Pause highlights
+Quitar año	Remove year
+Conecta tu cuenta de TMDB	Connect your TMDB account
+Cambiar la clave	Change key
+Pega la clave corta de TMDB.	Paste your short TMDB key.
+Sesión cerrada	Signed out
+Sincronización incompleta en	Partially synced items:
+Suscripción	Subscription
+Cierra sesión antes de cambiar de cuenta.	Sign out before switching accounts.
+Tu diario y opciones quedan en este teléfono, separados por cuenta. Al volver a entrar tendrás que configurar tus claves de nuevo. Tus listas y notas de TMDB se conservan.	Your diary and settings stay on this device, separate for each account. You will need to enter your keys again when you sign in. Your TMDB lists and ratings stay intact.
+No se pudo cerrar la sesión.	Could not sign out.
+Se marcará como vista y saldrá de Watchlist. Se conservan tus colecciones.	This will mark the title as watched and remove it from Watchlist. Your collections will stay intact.
+Hasta tres opciones para el tiempo que tienes.	Up to three picks for the time you have.
+Solo en las seleccionadas. Sin selección se aceptan todas.	Only selected services. Clear them to include all services.
+Ánimo o petición especial · IA opcional	Mood or special request · Optional AI
+La IA recibe tu petición, títulos pendientes y gustos. Para elegir sin IA, deja este apartado vacío.	AI receives your request, watchlist and tastes. Leave this section blank to choose without AI.
+Activa la IA en Perfil o quita la petición y el ánimo para elegir sin IA.	Enable AI in Profile or clear your request and mood to choose without AI.
+Buscando opciones…	Finding options…
+Solo pendientes. 	Only titles from the watchlist.
+Solo títulos fuera de los pendientes. 	Only titles outside the watchlist.
+Máximo	No more than
+ minutos por película o episodio. 	 minutes per movie or episode.
+Tu lista está vacía. Prueba con Cosas nuevas.	Your list is empty. Try New things.
+No encontré más coincidencias. Prueba a cambiar el tiempo o las plataformas.	No more matches found. Try changing the time or streaming services.
+No se pudo completar la búsqueda. Vuelve a intentarlo.	Could not complete the search. Please try again.
+Una opción que encaja	One match
+Opciones que encajan	Your matches
+Suscripción sin confirmar	Subscription availability unknown
+De tus pendientes	From your watchlist
+Cabe en tu tiempo	Fits your time
+Una alternativa para descubrir	Something new to discover
+Puedes pedir otras opciones.	You can request other options.
+Mi nota	My rating
+ votos	 votes
+Sin puntuación	Unrated
+Elegir plataformas	Choose services
+Ver todas	See all
+
+# Acerca de y reportes
+Novedades y rendimiento	What's new and performance
+ayuda actualizar cambios velocidad	help update changes speed
+contacto correo colaboracion soporte error problema reportar licencias creditos	contact email collaboration support error problem report licenses credits
+Desarrollado por El TOPO Gráfico	Developed by El TOPO Gráfico
+¿Colaboramos?	Let's work together
+Correo copiado	Email address copied
+Reportar un problema	Report a problem
+Licencias	Licenses
+La app se cierra	The app crashes
+Algo no responde	Something is unresponsive
+Búsqueda	Search
+Ficha o puntuación	Details or rating
+AboutActivity.java|Otro	Other
+AboutActivity.java|Motivo	Reason
+AboutActivity.java|Motivos	Reasons
+AboutActivity.java|Nota	Note
+¿Qué pasó?	What happened?
+Elige uno o varios motivos.	Choose one or more reasons.
+Nota (opcional)	Note (optional)
+Tú eliges dónde compartir la versión, los motivos y tu nota. No incluyas claves ni datos personales.	You choose where to share the version, reasons and your note. Leave out keys and personal information.
+No se pudo abrir el menú para compartir.	Couldn’t open the share menu.
+Las puntuaciones externas dependen de las claves configuradas. FilmAffinity llega a través de RapidAPI.	External ratings depend on the configured keys. FilmAffinity ratings come through RapidAPI.
+El icono de la claqueta pertenece a Material Icons. Se usa con la licencia Apache 2.0.	The clapperboard icon is from Material Icons, used under the Apache 2.0 license.
+Leer licencia Apache 2.0	Read the Apache 2.0 license
+Ocultar licencia	Hide license
+No se pudo leer la licencia.	Couldn’t read the license.
+Una gatica juega en el borde de la ventana	A kitten plays on the edge of the window
+Acariciar a la gatica	Pet the kitten
+# Distribución
+Te invito a MOVIE FILMS.	Join me on MOVIE FILMS.
+Descarga oficial	Official download
+Te invito a probar MOVIE FILMS. Este APK de prueba se instala por separado.	Try MOVIE FILMS with me. This test APK installs separately.
+1. Enviar el APK de prueba	1. Send the test APK
+Las versiones de prueba se actualizan por separado.	Test builds are updated separately.
+No encontré una versión publicada de MOVIE FILMS.	I couldn’t find a published release of MOVIE FILMS.
+Welcome.java|Español	Español
+Conectar TMDB	Connect TMDB
+Tu cuenta de TMDB ya está conectada.	Your TMDB account is already connected.
+Tus listas y valoraciones de TMDB están vinculadas a esta cuenta. Tu diario y tus ajustes se guardan en el teléfono.	Your TMDB lists and ratings are linked to this account. Your diary and settings are saved on your phone.
+Usa la cuenta de TMDB donde guardas tus películas. Si ya tienes una Watchlist, la app la consulta al conectar.	Use the TMDB account where you save your movies. The app checks your Watchlist when you connect.
+¿Ya tienes un historial?	Already have a viewing history?
+Al terminar, abre Perfil → Importar historial para traer archivos CSV de Letterboxd o IMDb. Si tienes una copia de Luma Cine, ve a Perfil → Tus datos → Restaurar una copia.	Once you finish, open Profile → Import history to bring in CSV files from Letterboxd or IMDb. For a Luma Cine backup, go to Profile → Your data → Restore a copy.
+Clave de API de TMDB	TMDB API key
+Obtener mi clave de API en TMDB ›	Get my API key on TMDB ›
+No se pudo sincronizar. Toca para reintentar.	Sync failed. Tap to try again.
+Sin pendientes. Añade una película desde Inicio.	No pending titles. Add a movie from Home.
+Pendientes sincronizados	Pending titles synced
+
+# Explorar sin cuenta
+Explorar películas	Explore movies
+Explora sin cuenta. Solo te pediremos iniciar sesión si decides guardar o sincronizar.	Browse without an account. We’ll only ask you to sign in when you save or sync.
+Explora sin cuenta. Para guardar o sincronizar, inicia sesión en TMDB.	Browse without an account. Sign in to TMDB to save or sync.
+Esta versión local necesita una clave personal para sincronizar dentro de la app. Puedes explorar sin ella o guardar desde la web de TMDB.	This local build needs a personal key for in-app sync. Browse without a key or save movies on the TMDB website.
+La conexión pasa por el servicio de MOVIE FILMS. No necesitas una clave de API personal.	MOVIE FILMS handles the connection. You won’t need a personal API key.
+Autoriza MOVIE FILMS en TMDB. No necesitas una clave personal.	Authorize MOVIE FILMS on TMDB. You won’t need a personal key.
+Idioma, sincronización y créditos	Language, sync and credits
+Título o título y año	Title or title and year
+Borrar búsqueda	Clear search
+Buscar en TMDB ↗	Search TMDB ↗
+Sincronizar con TMDB	Sync with TMDB
+Sin acceso al catálogo en línea	Online catalog unavailable
+Tendencias de la semana	Trending this week
+Resultados de TMDB	TMDB results
+Sin resultados. Prueba con otro título o año.	No results. Try another title or year.
+No está en esta selección. Prueba en TMDB.	Not in this selection. Try TMDB.
+Explorar más en TMDB ↗	Explore more on TMDB ↗
+Guardar en Watchlist	Save to Watchlist
+Ver ficha en TMDB ↗	Movie details on TMDB ↗
+Abre la película en TMDB, inicia sesión y añádela a tu Watchlist. No necesitas una clave de API para hacerlo en la web.	Open the movie on TMDB, sign in and add it to your Watchlist. No API key is needed on the website.
+Abrir TMDB	Open TMDB
+Sincronizar en la app	Sync in the app
+No se pudo abrir la ficha.	Couldn’t open movie details.
+Continuar sin guardar	Continue without saving
+Personalizar mis recomendaciones	Personalize my recommendations
+Ir a Inicio	Go to Home
+Guardada en Watchlist	Saved to Watchlist
+No se pudo guardar la película. Inténtalo otra vez.	Couldn’t save the movie. Try again.
+Reintentar	Retry
+Cargar más películas	Load more movies
+No se pudo cargar la siguiente página.	Couldn’t load the next page.
+Acorta el título para buscar.	Shorten the title to search.
+Traer mi historial	Import my history
+Espera a que termine la sincronización.	Wait for the sync to finish.
+Puedes traer un CSV de Letterboxd o IMDb. Para empezar de cero, continúa y marca las películas que ya viste.	Bring a CSV from Letterboxd or IMDb. To start fresh, continue and mark the movies you’ve seen.
+Elige un CSV de Letterboxd o IMDb. Podrás revisarlo antes de guardar. Las notas y pendientes se sincronizan con TMDB. El diario se guarda en este teléfono.	Choose a CSV from Letterboxd or IMDb. You can review it before saving. Ratings and watchlist sync with TMDB. Your diary stays on this phone.
+No encontré filas válidas en el CSV.	No valid rows in the CSV.
+Se añadirán a Watchlist.	These titles will be added to your Watchlist.
+Se marcarán como vistas. Las notas pueden reemplazar las de TMDB y se quitarán pendientes ya vistos. Solo se añadirá al diario lo que tenga fecha de visionado.	These titles will be marked watched. Ratings may replace those on TMDB and watched titles will leave your watchlist. Only entries with a viewing date will go into the diary.
+Filas para revisar	Rows to review
+Filas omitidas	Skipped rows
+Las coincidencias dudosas se omitirán. Puedes cancelar sin cambiar tu biblioteca.	Ambiguous matches will be skipped. You can cancel without changing your library.
+Revisar importación	Review import
+No pude leer el CSV. Usa el archivo descomprimido en UTF-8.	Couldn’t read the CSV. Use an unzipped UTF-8 file.
+Importando…	Importing…
+Importadas	Imported
+Copia de seguridad o cambio de teléfono	Back up or switch phones
+¿Cambias de teléfono?	Switching phones?
+Con la misma cuenta de TMDB recuperas las listas, los favoritos y las notas sincronizadas. Para llevarte el diario y los ajustes, guarda una copia en Drive antes de cambiar de teléfono. En el nuevo, pulsa «Restaurar una copia» y elige ese archivo.	Use the same TMDB account to recover synced lists, favorites and ratings. Back up your diary and settings to Drive before switching phones. On the new phone, tap “Restore a backup” and choose the file.
+La copia incluye tu diario, opciones y el identificador de tu cuenta. Es un archivo sin cifrar. Guárdalo en privado. Las claves y sesiones quedan fuera.	The backup includes your diary, settings and account ID. The file is unencrypted. Keep it private. It excludes keys and sessions.
+Tu diario y ajustes se quedan aquí salvo que elijas hacer una copia. El catálogo público recibe el título, idioma, año o identificador de la película para consultar TMDB.	Your diary and settings stay here unless you choose to make a backup. The public catalog receives the title, language, year or movie ID to query TMDB.
+Esta copia pertenece a otra cuenta de TMDB.	This backup belongs to another TMDB account.
+Copia antigua sin cuenta identificada. Comprueba que sea tuya.	Older backup without an account ID. Make sure it belongs to you.
+Entradas en el diario	Diary entries
+Los datos incluidos reemplazarán los de este teléfono. Restaura solo archivos tuyos. No se modificará tu cuenta de TMDB.	Included data will replace the corresponding data on this phone. Only restore your own files. Your TMDB account will stay unchanged.
+Restaurar	Restore
+No pude abrir esta copia de Luma Cine.	Couldn’t open this Luma Cine backup.
+No se pudo restaurar la copia.	Couldn’t restore the backup.
++ Lista	+ List
+Añadir a favoritos	Add to favorites
+Busca una película y elige qué quieres guardar. También puedes importar tu historial desde Opciones.	Find a movie and choose what to save. You can also import your history from Options.
+Buscar en el catálogo	Search the catalog
+Cancelado. No se hicieron cambios.	Canceled. Nothing changed.
+Conectando con Google…	Connecting to Google…
+Continuar con Google	Continue with Google
+Elegir archivo	Choose file
+Elegir fecha	Choose date
+Elige un CSV de Letterboxd o IMDb. El archivo se lee aquí. Solo se enviarán a tu Drive los títulos y datos de la biblioteca.	Choose a Letterboxd or IMDb CSV. The file is read locally. Only titles and library data go to your Drive.
+Elige una cuenta de Google.	Choose a Google account.
+Google te pedirá acceso al espacio privado de MOVIE FILMS en Drive. La app no puede leer tus otros archivos con este permiso. No necesitas cuenta ni clave de TMDB.	Google will request access to the private MOVIE FILMS space in Drive. This permission cannot read your other files. You don’t need a TMDB account or key.
+Guarda tu historial, pendientes, favoritos y listas. Al entrar con la misma cuenta en otro teléfono, aparecerán automáticamente.	Save your history, watchlist, favorites and lists. Sign in with the same account on another phone to get them back automatically.
+Guardado en el teléfono · Sincronización pendiente	Saved on this phone · Sync pending
+Guardar en pendientes	Add to watchlist
+Historial	History
+Importar	Import
+Importar pendientes	Import watchlist
+Importar vistas y notas	Import watched titles and ratings
+Mi biblioteca	My library
+Mis notas	My ratings
+Necesitas Google Play Services y una cuenta de Google en el teléfono.	Google Play services and a Google account are required on this phone.
+No encontré datos válidos en el archivo.	No valid data in the file.
+No pude abrir los datos locales. Conserva tu copia.	Can’t open local data. Keep your backup.
+No recuerdo cuándo	I don’t remember when
+No se guardó el cambio. Revisa el espacio disponible.	Could not save. Check your available storage.
+No se pudo cerrar sesión.	Couldn’t sign out.
+No se pudo conectar con Google. Comprueba el permiso de Drive y vuelve a intentarlo.	Couldn’t connect to Google. Check your Drive permission and try again.
+Opciones	Options
+Pendientes	Watchlist
+Quedan cambios en este teléfono. Sincroniza antes de cambiar de dispositivo.	This phone has unsynced changes. Sync before switching devices.
+Quitar de favoritos	Remove from favorites
+Quitar de pendientes	Remove from watchlist
+Quitar esta vista del historial	Remove this viewing
+Recuperando tu biblioteca…	Restoring your library…
+Recuperar una copia de Luma Cine	Restore a Luma Cine backup
+Se copiarán a esta cuenta de Google el diario y los datos disponibles del perfil actual de TMDB, incluidas notas y listas. Comprueba que ambas cuentas sean tuyas.	Your diary and available data from the current TMDB profile, including ratings and lists, will be copied to this Google account. Make sure both accounts are yours.
+Se guardará en Google Drive	Save to Google Drive
+Seguir explorando	Keep exploring
+Selecciona una copia JSON propia. Se recuperará el diario disponible, sin claves ni sesiones.	Select your own JSON backup. Only the diary will be imported, without keys or sessions.
+Sin conexión a Drive. Reintenta desde Opciones.	Drive is offline. Retry from Options.
+Sin fecha	Unknown date
+Sin nota	Not rated
+Sincronizado con Google Drive	Synced with Google Drive
+Sincronizando…	Syncing…
+Traer mi biblioteca de este teléfono	Import my library from this phone
+Tu cine, también en tu próximo teléfono	Your movies, even on your next phone
+Tus listas e historial seguirán disponibles en tu cuenta de Google.	Your lists and history will stay available in your Google account.
+Recupera tu historial y tus listas automáticamente	Automatically restore your history and lists
+Ya la vi · Favoritos · Listas	Watched · Favorites · Lists
+Explora sin cuenta. Para recuperar tus listas, entra con Google. No necesitas una clave de TMDB.	Browse without signing in. Sign in with Google to recover your lists. No TMDB key required.
+Acerca de MOVIE FILMS	About MOVIE FILMS
+Selección de MOVIE FILMS	MOVIE FILMS picks
+Cómo se usan tus datos	How your data is used
+Tu dirección de Google identifica la cuenta en este teléfono. Guardamos el historial, las fechas, las notas y las listas en el teléfono y en el espacio privado de MOVIE FILMS en tu Drive. Solo usamos esos datos para mostrar y sincronizar tu biblioteca.	Your Google address identifies the account on this phone. We save your history, dates, ratings and lists on the phone and in the private MOVIE FILMS space in your Drive. We use this data only to display and sync your library.
+Tus listas no se envían al catálogo. Al buscar, el servicio recibe el título, año, idioma o identificador para consultar TMDB. Importar un CSV no sube el archivo original.	The catalog does not receive your lists. When you search, it receives the title, year, language or ID to query TMDB. Importing a CSV does not upload the original file.
+Cerrar sesión oculta la copia local. Para eliminarla, borra los datos de la app en Android. Puedes revocar el acceso en tu cuenta de Google y eliminar los datos de la aplicación en los ajustes de Drive. Si los eliminas, un teléfono nuevo no podrá recuperarlos.	Signing out hides the local copy. To remove it, clear the app data in Android. Revoke access in your Google account or delete the app data in Drive settings. Once deleted, a new phone cannot recover it.
+Al elegir Google, tu biblioteca se sincroniza con el espacio privado de MOVIE FILMS en Drive.	If you choose Google, your library syncs with the private MOVIE FILMS space in Drive.
+Entendido	Got it

@@ -16,14 +16,18 @@ import org.json.JSONObject;
 
 /** These apps aren't in a store: once a day this looks at the project's public releases on GitHub and offers the new version. Nothing about you or the phone is sent. */
 final class Update {
-    private static final String OWNER = "Santiagoc57", REPO = "LumaCine", TAG = "cine", NAME = "Luma Cine";
+    private static final String OWNER = "Santiagoc57", REPO = "LumaCine", TAG = "cine", NAME = "MOVIE FILMS";
+    static final String RELEASES = "https://github.com/" + OWNER + "/" + REPO + "/releases";
     private static final long DAY = 86400_000L;
     private Update() { }
+
+    static boolean preview() { return !"com.lumacontrol.cine".equals(BuildConfig.APPLICATION_ID); }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("luma_update", Context.MODE_PRIVATE); }
 
     /** On opening the app: quiet, at most once a day, and silent for three days after «Después». */
     static void auto(Activity a) {
+        if (preview()) return;
         long now = System.currentTimeMillis(), last = prefs(a).getLong("checked", 0);
         if (now >= last && now - last < DAY) return;
         new Thread(() -> {
@@ -38,6 +42,10 @@ final class Update {
 
     /** «Buscar versión nueva»: always answers. */
     static void now(Activity a) {
+        if (preview()) {
+            Toast.makeText(a, "Las versiones de prueba se actualizan por separado.", Toast.LENGTH_LONG).show();
+            return;
+        }
         Toast.makeText(a, "Buscando…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             String[] n = null; boolean ok = true;
@@ -46,7 +54,7 @@ final class Update {
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || a.isDestroyed()) return;
                 if (r != null && newer(r[0], BuildConfig.VERSION_NAME)) show(a, r);
-                else Toast.makeText(a, fine ? "Ya tienes la última versión" : "No pude mirar. Revisa tu conexión", Toast.LENGTH_LONG).show();
+                else Toast.makeText(a, !fine ? "No pude mirar. Revisa tu conexión" : r == null ? "No encontré una versión publicada de MOVIE FILMS." : "Ya tienes la última versión", Toast.LENGTH_LONG).show();
             });
         }).start();
     }
@@ -61,31 +69,43 @@ final class Update {
 
     private static String[] latest() throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL("https://api.github.com/repos/" + OWNER + "/" + REPO + "/releases?per_page=100").openConnection();
+        c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(10000); c.setReadTimeout(15000);
         c.setRequestProperty("User-Agent", "Luma"); c.setRequestProperty("Accept", "application/vnd.github+json");
         try {
             if (c.getResponseCode() != 200) throw new java.io.IOException("HTTP " + c.getResponseCode());
             ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int r;
-            try (InputStream in = c.getInputStream()) { while ((r = in.read(b)) > 0) o.write(b, 0, r); }
-            return pick(o.toString("UTF-8"), TAG);
+            try (InputStream in = c.getInputStream()) {
+                while ((r = in.read(b)) > 0) {
+                    if (o.size() + r > (4 << 20)) throw new java.io.IOException("Release metadata too large");
+                    o.write(b, 0, r);
+                }
+            }
+            return pick(o.toString("UTF-8"));
         } finally { c.disconnect(); }
     }
 
-    /** The highest version of this app among the releases: {version, apk address, what's new}; null if there is none. Only files of this same project count. */
-    static String[] pick(String json, String tag) throws Exception {
-        JSONArray l = new JSONArray(json);
+    /** Accept only the exact path and asset name produced by our release workflow. */
+    static String[] pick(String json) throws Exception {
+        JSONArray releases = new JSONArray(json);
         String[] best = null;
-        for (int i = 0; i < l.length(); i++) {
-            JSONObject x = l.getJSONObject(i);
-            String t = x.optString("tag_name");
-            if (!t.startsWith(tag + "-v") || x.optBoolean("draft") || x.optBoolean("prerelease")) continue;
-            String v = t.substring(tag.length() + 2), url = "";
-            JSONArray f = x.optJSONArray("assets");
-            for (int k = 0; f != null && k < f.length(); k++) {
-                String u = f.getJSONObject(k).optString("browser_download_url");
-                if (u.startsWith("https://github.com/" + OWNER + "/") && u.endsWith(".apk")) url = u;
+        for (int i = 0; i < releases.length(); i++) {
+            JSONObject x = releases.optJSONObject(i);
+            if (x == null || x.optBoolean("draft", true) || x.optBoolean("prerelease", true)) continue;
+            String tag = x.optString("tag_name");
+            if (!tag.startsWith(TAG + "-v")) continue;
+            String v = tag.substring(TAG.length() + 2);
+            if (!v.matches("[0-9]{1,9}([.][0-9]{1,9}){1,2}") || best != null && !newer(v, best[0])) continue;
+            String file = "LumaCine-" + v + ".apk";
+            String expected = RELEASES + "/download/" + tag + "/" + file;
+            JSONArray assets = x.optJSONArray("assets");
+            for (int k = 0; assets != null && k < assets.length(); k++) {
+                JSONObject a = assets.optJSONObject(k);
+                if (a == null || !"uploaded".equals(a.optString("state")) || !file.equals(a.optString("name"))
+                        || !expected.equals(a.optString("browser_download_url"))) continue;
+                best = new String[]{v, expected, x.isNull("body") ? "" : x.optString("body").trim()};
+                break;
             }
-            if (!url.isEmpty() && (best == null || newer(v, best[0]))) best = new String[]{v, url, x.isNull("body") ? "" : x.optString("body").trim()};
         }
         return best;
     }

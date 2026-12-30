@@ -152,7 +152,7 @@ public class NotifyJob extends JobService {
         PendingIntent pi = PendingIntent.getActivity(c, -it.optInt("id"), new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("item", it.toString()).putExtra("seen", true),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try {
-            c.getSystemService(NotificationManager.class).notify(it.optInt("id"), new Notification.Builder(c, Remind.MINE).setSmallIcon(R.drawable.ic_film).setColor(0xFF22C55E)
+            c.getSystemService(NotificationManager.class).notify(it.optInt("id"), new Notification.Builder(c, Remind.MINE).setSmallIcon(R.drawable.ic_notification).setColor(0xFF22C55E)
                     .setContentTitle(it.optString("title")).setContentText(text).setContentIntent(pi).setAutoCancel(true).setOnlyAlertOnce(true).build());
         } catch (SecurityException ignored) { }
     }
@@ -164,7 +164,7 @@ public class NotifyJob extends JobService {
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("item", it.toString());
         PendingIntent pi = PendingIntent.getActivity(c, it.optInt("id"), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = new Notification.Builder(c, ch)
-                .setSmallIcon(R.drawable.ic_film)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setColor(0xFF22C55E)
                 .setContentTitle(title)
                 .setContentText(text)

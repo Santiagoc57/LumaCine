@@ -22,8 +22,9 @@ final class Logos {
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static final Map<String, JSONObject> MAP = new ConcurrentHashMap<>();
     private static boolean read;
+    static synchronized void detach() { read = false; MAP.clear(); }
 
-    private static java.io.File file(Context c) { return new java.io.File(c.getFilesDir(), "logos.json"); }
+    private static java.io.File file(Context c) { return new java.io.File(Profiles.files(c), "logos.json"); }
 
     private static synchronized void open(Context c) {
         if (read) return;
@@ -46,8 +47,9 @@ final class Logos {
 
     /** Finds out the ones not known yet; «done» runs on the screen's thread, also at once if nothing was missing. */
     static void fill(Context ctx, List<JSONObject> l, Runnable done) {
-        Context c = ctx.getApplicationContext();
+        Context c = Profiles.capture(ctx);
         POOL.submit(() -> {
+            if (!Profiles.current(c)) return;
             open(c);
             List<JSONObject> miss = new ArrayList<>();
             for (JSONObject it : l) { JSONObject x = MAP.get(Store.key(it)); if (x == null || !fresh(x)) miss.add(it); }
@@ -63,9 +65,11 @@ final class Logos {
                         if (x.optString("provider_name").toLowerCase().contains("channel")) continue;
                         out.put(new JSONObject().put("n", Plat.clean(x.optString("provider_name"))).put("l", x.optString("logo_path")).put("i", x.optInt("provider_id")));
                     }
+                    if (!Profiles.current(c) || !region.equals(Store.country(c))) return;
                     MAP.put(Store.key(it), new JSONObject().put("t", System.currentTimeMillis()).put("p", out));
                 } catch (Exception ignored) { }
                 int n = left.decrementAndGet();
+                if (!Profiles.current(c)) return;
                 if (n == 0) { save(c); H.post(done); } else if (n % 15 == 0) H.post(done);
             });
         });

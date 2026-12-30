@@ -34,6 +34,12 @@ public class HomeActivity extends Base {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (!Tmdb.connected(this)) {
+            Class<?> target = Store.s(this, "explored").isEmpty() && !GoogleStore.connected(this) ? WelcomeActivity.class : ExploreActivity.class;
+            startActivity(new Intent(this, target));
+            finish();
+            return;
+        }
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.BG);
         box = new LinearLayout(this);
@@ -58,7 +64,7 @@ public class HomeActivity extends Base {
         } else new Handler(Looper.getMainLooper()).postDelayed(() -> Update.auto(this), 1500);
         Ui.pullToRefresh(this, sv, () -> {
             if (App.online(this)) {
-                java.io.File[] fs = getCacheDir().listFiles();
+                java.io.File[] fs = Profiles.cache(this).listFiles();
                 if (fs != null) for (java.io.File f : fs) if (f.getName().startsWith("sec_") && System.currentTimeMillis() - f.lastModified() > 5 * 60_000L) f.delete();
             }
             build();
@@ -75,6 +81,7 @@ public class HomeActivity extends Base {
 
     @Override protected void onResume() {
         super.onResume();
+        if (isFinishing()) return;
         if (!Tmdb.connected(this) || !Store.s(this, "welcome").isEmpty()) { WelcomeActivity.start(this, false); finish(); return; }
         Ui.live = redraw;
         if (marks != Ui.changes) redraw();
@@ -93,7 +100,7 @@ public class HomeActivity extends Base {
 
     /** Every home section: id, name, how to add it. Order and visibility come from «Personalizar el inicio». */
     static final String[][] SECTIONS = {
-            {"top", "Top estrenos"}, {"ask", "¿Qué veo hoy? (IA)"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
+            {"top", "Top estrenos"}, {"ask", "¿Qué veo hoy?"}, {"tonight", "Para esta noche"}, {"lists", "Tus listas elegidas"},
             {"pending", "Watchlist"}, {"foryou", "Recomendados para ti"},
             {"newplat", "Estrenos en plataformas"}, {"rated", "Visto"},
             {"bestmv", "Mejor calificadas"}};
@@ -367,6 +374,11 @@ public class HomeActivity extends Base {
 
     /** The search pill and, apart from it, the search by photo and «¿Qué veo hoy?». */
     void topBar() {
+        FrameLayout masthead = new FrameLayout(this);
+        masthead.setBackgroundColor(Ui.light ? 0xff090d0b : Ui.BG);
+        masthead.addView(new MovieLogo(this), new FrameLayout.LayoutParams(
+                Ui.dp(this, Math.max(128, Math.min(242, getResources().getConfiguration().screenWidthDp - 32))), -1, Gravity.CENTER));
+        box.addView(masthead, -1, Ui.dp(this, 60));
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 24)));
@@ -384,10 +396,11 @@ public class HomeActivity extends Base {
         LinearLayout top = new LinearLayout(this);
         top.addView(bar, new LinearLayout.LayoutParams(0, -1, 1));
         ImageView ph = icon(R.drawable.ic_photo, "Buscar con una foto", v -> startActivity(new Intent(this, ListActivity.class).putExtra("src", "search").putExtra("photo", true)));
-        ImageView ai = icon(R.drawable.ic_sparkle, "¿Qué veo hoy? (IA)", v -> startActivity(new Intent(this, TodayActivity.class)));
+        ImageView ai = icon(R.drawable.ic_sparkle, "¿Qué veo hoy?", v -> startActivity(new Intent(this, TodayActivity.class)));
         ai.setColorFilter(Ui.LIVE);
         int pp = Ui.dp(this, 13);
         for (ImageView i : new ImageView[]{ph, ai}) {
+            if (i == ai && hidden(this, "ask")) continue;
             i.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 24)));
             i.setPadding(pp, pp, pp, pp);
             LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(this, 48), -1);
@@ -395,7 +408,7 @@ public class HomeActivity extends Base {
             top.addView(i, pl);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 48));
-        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), 0);
+        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, Ui.light ? 12 : 4), Ui.dp(this, 16), 0);
         box.addView(top, lp);
     }
 
@@ -415,8 +428,10 @@ public class HomeActivity extends Base {
     void carousel(String name, String[][] tabs, String[] modes) {
         String[] flat = new String[tabs.length];
         for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
-        int cw = getResources().getDisplayMetrics().widthPixels * 82 / 100;
-        LinearLayout sec = open(name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat).putExtra("modes", modes), shape(cw, cw * 9 / 16));
+        int cw = Premieres.width(this);
+        View placeholder = shape(cw, Premieres.height(this, cw));
+        placeholder.setPadding(placeholder.getPaddingLeft(), 0, 0, Ui.dp(this, 48));
+        LinearLayout sec = open(name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat).putExtra("modes", modes), placeholder);
         work.submit(() -> {
             List<List<JSONObject>> all = new ArrayList<>();
             for (String[] t : tabs) all.add(Tmdb.section(this, "s" + Integer.toHexString(t[1].hashCode()), t[1], t[2]));
@@ -426,59 +441,7 @@ public class HomeActivity extends Base {
             if (l.isEmpty()) { h.post(() -> fill(sec, name, null, false)); return; }
             List<JSONObject> top = new ArrayList<>(l.subList(0, Math.min(16, l.size())));
             h.post(() -> {
-                if (isDestroyed()) return;
-                android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
-                hs.setHorizontalScrollBarEnabled(false);
-                LinearLayout row = new LinearLayout(this);
-                row.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 6), 0);
-                hs.addView(row);
-                int w = getResources().getDisplayMetrics().widthPixels * 82 / 100, hh = w * 9 / 16;
-                for (int i = 0; i < top.size(); i++) {
-                    JSONObject it = top.get(i);
-                    FrameLayout card = new FrameLayout(this);
-                    ImageView bd = new ImageView(this);
-                    bd.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    bd.setBackground(Ui.round(Ui.HOLE, Ui.dp(this, 12)));
-                    bd.setClipToOutline(true);
-                    card.addView(bd, new FrameLayout.LayoutParams(w, hh));
-                    ImageView fade = new ImageView(this);
-                    fade.setImageResource(R.drawable.fade);
-                    fade.setScaleType(ImageView.ScaleType.FIT_XY);
-                    fade.setBackground(Ui.round(0, Ui.dp(this, 12)));
-                    fade.setClipToOutline(true);
-                    card.addView(fade, new FrameLayout.LayoutParams(w, hh));
-                    LinearLayout txt = new LinearLayout(this);
-                    txt.setOrientation(LinearLayout.VERTICAL);
-                    txt.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 12), Ui.dp(this, 12));
-                    boolean coming = it.optString("date").compareTo(LocalDate.now().toString()) > 0;
-                    if (coming) {
-                        TextView tag = Ui.bold(this, "Próximamente", 11);
-                        tag.setTextColor(Ui.INK);
-                        tag.setBackground(Ui.round(Ui.LIVE, Ui.dp(this, 10)));
-                        tag.setPadding(Ui.dp(this, 9), Ui.dp(this, 3), Ui.dp(this, 9), Ui.dp(this, 3));
-                        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-                        tl.bottomMargin = Ui.dp(this, 6);
-                        txt.addView(tag, tl);
-                    }
-                    TextView t = Ui.over(Ui.bold(this, it.optString("title"), 17));
-                    t.setMaxLines(1);
-                    t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                    txt.addView(t);
-                    TextView sub = Ui.text(this, coming ? LibraryActivity.dayLabel(it.optString("date")) : it.optString("year"), 12, Ui.HAZE);
-                    txt.addView(sub);
-                    // the score is already in the corner; here, how long it is
-                    if (!coming) imgs.submit(() -> { int m = Tmdb.minutes(this, it.optInt("id")); if (m > 0) h.post(() -> sub.setText(it.optString("year") + "  ·  " + m + " min")); });
-                    card.addView(txt, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-                    card.setTag(it);
-                    Ui.decorate(this, card, it);
-                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, hh);
-                    lp.rightMargin = Ui.dp(this, 10);
-                    row.addView(card, lp);
-                    card.setOnClickListener(v -> Ui.open(this, it));
-                    String bp = it.optString("backdrop").isEmpty() ? it.optString("poster") : it.optString("backdrop");
-                    imgs.submit(() -> { android.graphics.Bitmap bm = Img.get(this, bp, "w780", w); h.post(() -> { if (bm != null) bd.setImageBitmap(bm); }); });
-                }
-                fill(sec, name, hs, true);
+                if (!isDestroyed() && sec.getParent() == box) fill(sec, name, new Premieres(this, top, imgs), true);
             });
         });
     }
@@ -488,14 +451,34 @@ public class HomeActivity extends Base {
         List<JSONObject> picks = Pick.three(this);
         if (!Store.s(this, "rowtypes_" + "Para esta noche").isEmpty() || !Store.s(this, "rowgen_" + "Para esta noche").isEmpty()) {
             List<JSONObject> cand = applySort(this, "Para esta noche", Store.list(this));
+            java.util.Set<String> refused = Taste.no(this);
+            cand.removeIf(it -> Ui.seen(it) || refused.contains(Store.key(it)));
             if (Store.s(this, "rowsort_" + "Para esta noche", "0").equals("0")) Collections.shuffle(cand, new Random(LocalDate.now().toEpochDay()));
             picks = cand.subList(0, Math.min(3, cand.size()));
         }
-        if (picks.isEmpty()) return;
+        if (picks.isEmpty()) {
+            if (!hidden(this, "ask")) {
+                TextView choose = Ui.bold(this, "¿Qué veo hoy?", 17);
+                choose.setTextColor(Ui.LIVE);
+                choose.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
+                choose.setGravity(Gravity.CENTER);
+                choose.setMinHeight(Ui.dp(this, 48));
+                choose.setOnClickListener(v -> startActivity(new Intent(this, TodayActivity.class)));
+                LinearLayout.LayoutParams option = new LinearLayout.LayoutParams(-1, -2);
+                option.setMargins(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), 0);
+                box.addView(choose, option);
+            }
+            return;
+        }
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.VERTICAL);
         box.addView(sec);
         header(sec, "Para esta noche", null);
+        LinearLayout heading = (LinearLayout) ((LinearLayout) sec.getChildAt(0)).getChildAt(1);
+        TextView choose = Ui.bold(this, "¿Qué veo hoy?", 16);
+        choose.setTextColor(Ui.LIVE);
+        choose.setOnClickListener(v -> startActivity(new Intent(this, TodayActivity.class)));
+        if (!hidden(this, "ask")) heading.addView(choose);
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this);
@@ -652,7 +635,9 @@ public class HomeActivity extends Base {
         // nothing above the first one to keep apart
         if (box.indexOfChild(sec) == first) top.getChildAt(0).setVisibility(View.GONE);
         ((Bands.Head) top).plain = "Para esta noche".equals(name);
-        View t = hd.getChildAt(0);
+        TextView t = (TextView) hd.getChildAt(0);
+        t.setTextColor(Ui.light ? Ui.FG : android.graphics.Color.WHITE);
+        t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         // tap the name: sort and filter this row
         t.setOnClickListener(v -> editRow(name));
         // keep it pressed to sort or filter this row

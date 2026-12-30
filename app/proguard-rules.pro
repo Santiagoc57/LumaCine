@@ -1,3 +1,3 @@
-# No reflection in the app; keep names readable in crash reports.
+# Keep source positions for R8 retrace. Retain mapping.txt in a private location per build.
 -keepattributes SourceFile,LineNumberTable
--dontobfuscate
+-renamesourcefileattribute SourceFile

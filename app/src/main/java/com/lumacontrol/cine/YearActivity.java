@@ -12,7 +12,7 @@ public class YearActivity extends Wrapped {
     static final int[][] COLORS = {{0xFF15803D, 0xFF052E16}, {0xFFCA8A04, 0xFF9A3412}, {0xFF0F766E, 0xFF1E3A8A}, {0xFFBE123C, 0xFF4C0519}, {0xFF16A34A, 0xFF0F766E}, {0xFF7C3AED, 0xFF1E1B4B}, {0xFFEA580C, 0xFF9F1239}};
     static final String[] DAYS = {"Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"};
 
-    @Override String brand() { return "Luma Cine"; }
+    @Override String brand() { return "MOVIE FILMS"; }
     @Override Typeface face(boolean bold) { return Typeface.create(bold ? "sans-serif-black" : "sans-serif", Typeface.NORMAL); }
     @Override String authority() { return ShareProvider.AUTH; }
 
@@ -27,7 +27,7 @@ public class YearActivity extends Wrapped {
 
     @Override List<Slide> make() {
         int year = getIntent().getIntExtra("year", year());
-        List<JSONObject> rated = DiaryActivity.dated(this, Smart.saved(Tmdb.ratedFile(this)), !new File(getFilesDir(), "rated_at.json").exists());
+        List<JSONObject> rated = DiaryActivity.dated(this, Smart.saved(Tmdb.ratedFile(this)), !new File(Profiles.files(this), "rated_at.json").exists());
         DiaryActivity.Stats y = DiaryActivity.compute(DiaryActivity.entries(Store.diary(this)), rated, year, false), all = DiaryActivity.compute(DiaryActivity.entries(Store.diary(this)), rated, year, true);
         List<Slide> l = new ArrayList<>();
         if (all.all == 0) return l;

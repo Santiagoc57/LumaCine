@@ -16,7 +16,7 @@ public class Cloud extends android.app.job.JobService {
     static final int JOB = 91;
     private static final int RW = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
 
-    static SharedPreferences p(Context c) { return c.getSharedPreferences("cloud", MODE_PRIVATE); }
+    static SharedPreferences p(Context c) { return c.getSharedPreferences("cloud" + Profiles.scope(c), MODE_PRIVATE); }
     static boolean on(Context c) { return !p(c).getString("file", "").isEmpty(); }
     static boolean bad(Context c) { return p(c).getBoolean("err", false); }
     /** Only Drive counts: a file of the phone is lost with the phone. */
@@ -30,12 +30,14 @@ public class Cloud extends android.app.job.JobService {
     }
 
     @Override public boolean onStartJob(JobParameters j) {
-        new Thread(() -> { save(getApplicationContext(), false); jobFinished(j, false); }, "cloud").start();
+        Context owner = Profiles.capture(this);
+        new Thread(() -> { save(owner, false); jobFinished(j, false); }, "cloud").start();
         return true;
     }
     @Override public boolean onStopJob(JobParameters j) { return false; }
 
     static synchronized boolean save(Context c, boolean now) {
+        if (!Profiles.current(c) || !Tmdb.connected(c)) return false;
         SharedPreferences p = p(c);
         String f = p.getString("file", "");
         if (f.isEmpty() || !now && !bad(c) && !Backup.due(p.getLong("last", 0), System.currentTimeMillis()) || !Backup.free()) return false;

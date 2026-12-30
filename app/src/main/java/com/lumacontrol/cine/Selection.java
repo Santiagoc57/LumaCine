@@ -108,12 +108,12 @@ final class Selection {
             bar.addView(acts);
             if (!list.isEmpty()) {
                 act(acts, R.drawable.ic_move, "Mover a otra lista", () -> Lists.pick(a, "Mover a…", new java.util.HashSet<>(java.util.Arrays.asList(list)), to -> { List<JSONObject> l = new ArrayList<>(picked.values()); clear(); Lists.run(a, l, list, to, true, after); }));
-                act(acts, R.drawable.ic_check, "Marcar como visto", () -> run(() -> each(it -> Tmdb.markSeen(a, it, 0)), "Agregadas a Visto"));
+                act(acts, R.drawable.ic_check, "Marcar como visto", () -> run(() -> markSelected(), "Agregadas a Visto"));
                 act(acts, R.drawable.ic_trash, "Quitar de la lista", () -> run(() -> each(it -> Tmdb.removeFromList(a, list, it)), "Quitadas de la lista"));
             } else {
                 act(acts, R.drawable.ic_eye, "Añadir a la Watchlist", () -> run(() -> each(it -> { Tmdb.watchlist(a, it, true); Ui.WATCH.add(Store.key(it)); }), "Agregadas a tu Watchlist"));
                 act(acts, R.drawable.ic_list, "Añadir a una lista", () -> Lists.pick(a, "Añadir a…", new java.util.HashSet<>(), to -> { List<JSONObject> l = new ArrayList<>(picked.values()); clear(); Lists.run(a, l, "", to, false, () -> { }); }));
-                act(acts, R.drawable.ic_check, "Marcar como visto", () -> run(() -> each(it -> Tmdb.markSeen(a, it, 0)), "Agregadas a Visto"));
+                act(acts, R.drawable.ic_check, "Marcar como visto", () -> run(() -> markSelected(), "Agregadas a Visto"));
                 act(acts, R.drawable.ic_trash, "Quitar de la Watchlist", () -> run(() -> each(it -> { Tmdb.watchlist(a, it, false); Ui.WATCH.remove(Store.key(it)); }), "Quitadas de tu Watchlist"));
             }
             act(acts, R.drawable.ic_bell, "Avisarme", () -> { List<JSONObject> l = new ArrayList<>(picked.values()); clear(); Remind.ask(a, l); });
@@ -128,6 +128,12 @@ final class Selection {
     interface Each { void run(JSONObject it) throws Exception; }
 
     void each(Each e) throws Exception { for (JSONObject it : new ArrayList<>(picked.values())) e.run(it); }
+
+    void markSelected() throws Exception {
+        int partial = 0;
+        for (JSONObject it : new ArrayList<>(picked.values())) if (!Tmdb.markSeen(a, it, 0).isEmpty()) partial++;
+        if (partial > 0) throw new Exception("Sincronización incompleta en" + " " + partial);
+    }
 
     interface Job { void run() throws Exception; }
 
@@ -145,11 +151,11 @@ final class Selection {
 
     void run(Job job, String done) {
         Handler h = new Handler(Looper.getMainLooper());
-        Ui.pool(1).submit(() -> {
+        new Thread(() -> {
             String msg;
             try { job.run(); msg = done; } catch (Exception e) { msg = "No se pudo: " + e.getMessage(); }
             String m = msg;
             h.post(() -> { JSONObject one = picked.size() == 1 ? picked.values().iterator().next() : null; clear(); Ui.redecorate(root); if (after != null) after.run(); Notice.show(a, one, one == null ? m : m.replaceFirst("das ", "da "));  });
-        });
+        }, "selection").start();
     }
 }

@@ -165,7 +165,7 @@ final class ShareCard {
         Canvas c = new Canvas(out);
         c.drawColor(0xFF0B0B0C);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        File ai = new File(a.getFilesDir(), "cover_" + id + ".png");
+        File ai = new File(Profiles.files(a), "cover_" + id + ".png");
         Bitmap cov = ai.exists() ? BitmapFactory.decodeFile(ai.getPath()) : null;
         if (cov == null) for (JSONObject x : l) if (!x.optString("backdrop").isEmpty()) { cov = Img.load(a, x.optString("backdrop"), "w1280", 1280); if (cov != null) break; }
         int ch = 520;
@@ -218,7 +218,7 @@ final class ShareCard {
         t.setTextSize(28);
         t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         t.setLetterSpacing(0.3f);
-        c.drawText("LUMA CINE", 64, H - 46, t);
+        c.drawText("MOVIE FILMS", 64, H - 46, t);
         if (l.size() > 8) {
             t.setLetterSpacing(0f);
             t.setTypeface(Typeface.DEFAULT);
@@ -351,7 +351,7 @@ final class ShareCard {
         t.setColor(0xFF22C55E);
         t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         t.setLetterSpacing(0.3f);
-        c.drawText("LUMA CINE", 64, foot + 50, t);
+        c.drawText("MOVIE FILMS", 64, foot + 50, t);
         return out;
     }
 

@@ -25,7 +25,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Base {
-    final Handler h = new Handler(Looper.getMainLooper());
+    final Handler h = new Handler(Looper.getMainLooper()) {
+        @Override public void dispatchMessage(android.os.Message msg) {
+            if (!isDestroyed()) super.dispatchMessage(msg);
+        }
+    };
+    // Confirmed writes finish in order, independently of a particular detail screen.
+    static final ExecutorService WRITES = Ui.pool(1);
     final ExecutorService work = Ui.pool(1), imgs = Ui.pool(3), voice = Ui.pool(1);
     JSONObject cur;
     MediaPlayer player;
@@ -229,7 +235,19 @@ public class MainActivity extends Base {
         if (Tmdb.stale(this) || Store.list(this).isEmpty()) sync();
     }
 
-    @Override protected void onDestroy() { stopVoice(); stopClip(); if (tts != null) tts.shutdown(); cineWork.shutdownNow(); if (cineWeb != null) cineWeb.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        stopVoice();
+        stopClip();
+        h.removeCallbacksAndMessages(null);
+        work.shutdownNow();
+        imgs.shutdownNow();
+        extra.shutdownNow();
+        voice.shutdownNow();
+        cineWork.shutdownNow();
+        if (tts != null) tts.shutdown();
+        if (cineWeb != null) cineWeb.destroy();
+        super.onDestroy();
+    }
 
     void sync() {
         status.setText("Sincronizando tu lista…");
@@ -251,6 +269,7 @@ public class MainActivity extends Base {
 
     void select(JSONObject it) {
         cur = it;
+        overview.setMaxLines(4);
         ((TextView) findViewById(R.id.tab_rev)).setText(it != null && Pick.tv(it) ? "EPISODIOS" : "IMÁGENES");
         state = null;
         clearCine();
@@ -265,7 +284,7 @@ public class MainActivity extends Base {
         if (it == null) return;
         final JSONObject item = it;
         work.submit(() -> {
-            try { Tmdb.details(this, item); } catch (Exception e) { h.post(() -> status.setText("Sin detalles: " + e.getMessage())); }
+            try { Tmdb.details(this, item); } catch (Exception e) { h.post(() -> { if (item == cur) status.setText("Sin detalles: " + e.getMessage()); }); }
             h.post(() -> { if (item == cur) show(); });
             // the rest in parallel, each paints when it arrives
             extra.submit(() -> {
@@ -318,7 +337,6 @@ public class MainActivity extends Base {
         meta.setOnClickListener(v -> infoSheet());
         providers.removeAllViews();
         overview.setText(cur.optString("overview"));
-        overview.setMaxLines(4);
         overview.setEllipsize(android.text.TextUtils.TruncateAt.END);
         overview.setOnClickListener(v -> overview.setMaxLines(overview.getMaxLines() == 4 ? 100 : 4));
         ratings.removeAllViews();
@@ -329,7 +347,7 @@ public class MainActivity extends Base {
             if (rated instanceof JSONObject) mine = String.valueOf(((JSONObject) rated).optDouble("value")).replace(".0", "");
         }
         double tv = cur.optDouble("tmdbVote", 0);
-        String[] vals = {mine, tv > 0 ? Ui.num(tv) : "—", r[0], r[1], r[2], r[3]};
+        String[] vals = {mine, Ratings.hasVote(cur) ? Ui.num(tv) : "—", r[0], r[1], r[2], r[3]};
         String[] kinds = {"mine", "tmdb", "imdb", "rt", "meta", "fa"};
         for (int i = 0; i < vals.length; i++)
         {
@@ -342,6 +360,12 @@ public class MainActivity extends Base {
             }
             ratings.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             final String k = kinds[i];
+            String source = new String[]{"Mi nota", "TMDB", "IMDb", "Rotten Tomatoes", "Metacritic", "FilmAffinity"}[i];
+            String scale = k.equals("rt") ? "" : k.equals("meta") ? "/100" : "/10";
+            String voters = k.equals("tmdb") && cur.optInt("tmdbVotes") > 0 ? " · " + cur.optInt("tmdbVotes") + " votos" : "";
+            String label = source + " · " + (vals[i].equals("—") ? "Sin puntuación" : vals[i] + scale + voters);
+            col.setContentDescription(label);
+            col.setTooltipText(label);
             col.setOnClickListener(v -> openRating(k));
         }
         renderFacts(cur.optJSONObject("details"));
@@ -384,7 +408,8 @@ public class MainActivity extends Base {
         if (cur == null) return;
         JSONObject d = cur.optJSONObject("details");
         String u = null;
-        if (k.equals("fa") || k.equals("tmdb")) { JSONObject fa = cur.optJSONObject("fa"); u = fa != null && !fa.optString("url").isEmpty() ? fa.optString("url") : Ratings.searchUrl(cur); }
+        if (k.equals("tmdb")) u = Ratings.tmdbUrl(cur);
+        else if (k.equals("fa")) u = Ratings.searchUrl(cur);
         else if (k.equals("imdb") && d != null && !d.optString("imdb").isEmpty()) u = "https://www.imdb.com/title/" + d.optString("imdb") + "/";
         else if (k.equals("rt")) u = "https://www.rottentomatoes.com/search?search=" + Uri.encode(original());
         else if (k.equals("meta")) u = "https://www.metacritic.com/search/" + Uri.encode(original()) + "/";
@@ -800,12 +825,14 @@ public class MainActivity extends Base {
             t.setPadding(0, 0, 0, dp(4));
             facts.addView(t);
         }
-        org.json.JSONArray prov = d.optJSONArray("providers");
+        org.json.JSONArray prov = Tmdb.freshOffers(cur, Store.country(this)) ? d.optJSONArray("providers") : null;
         boolean any = false;
         // «channels» are left out below: with nothing else, no empty heading
         for (int i = 0; prov != null && i < prov.length(); i++) if (!prov.optJSONObject(i).optString("name").toLowerCase().contains("channel")) any = true;
         if (any) {
             facts.addView(head("Dónde ver"));
+            String checked = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(new java.util.Date(d.optLong("checkedAt")));
+            facts.addView(Ui.text(this, "Suscripción" + " · " + Store.country(this) + " · JustWatch · " + checked, 13, Ui.DIM));
             HorizontalScrollView hs = new HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
             LinearLayout row = new LinearLayout(this);
@@ -1211,15 +1238,18 @@ public class MainActivity extends Base {
         JSONObject r = state == null ? null : state.optJSONObject("rated");
         Double known = Ui.MINE.get(Store.key(item));
         double now = r != null ? r.optDouble("value", 0) : known == null ? 0 : known;
+        boolean wasSeen = seenNow() || now > 0;
         RateSheet.show(this, item.optString("title"), now, score -> {
             askMood(item);
             stopVoice();
-            work.submit(() -> {
+            WRITES.submit(() -> {
                 String p = Tmdb.markSeen(this, item, score);
                 h.post(() -> {
                     status.setText("");
-                    Notice.show(this, item, p.isEmpty() ? (score > 0 ? "Agregada a Visto con " + RateSheet.num(score) : "Agregada a Visto") : "Guardada en Visto, pero falló:" + " " + p, "Cambiar nota", (Runnable) () -> { if (item == cur) askSeen(); });
-                    try { if (item == cur && state != null) state.put("watchlist", false); } catch (Exception ignored) { }
+                    String message = p.isEmpty() ? (score > 0 ? "Agregada a Visto con " + RateSheet.num(score) : "Agregada a Visto") : "Guardada en Visto, pero falló:" + " " + p;
+                    if (!wasSeen) Notice.show(this, item, message, "Deshacer", (Runnable) () -> undo(item, true));
+                    else Notice.show(this, item, message, "Cambiar nota", (Runnable) () -> { if (item == cur) askSeen(); });
+                    try { if (item == cur && state != null) state.put("watchlist", Ui.WATCH.contains(Store.key(item))); } catch (Exception ignored) { }
                     // stay on the film you just rated
                     if (item == cur) { show(); extra.submit(() -> loadState(item)); }
                     renderGrid();
@@ -1231,11 +1261,15 @@ public class MainActivity extends Base {
 
     /** Takes back the score, or also that you've seen it. */
     private void undo(JSONObject item, boolean seen) {
-        work.submit(() -> {
+        WRITES.submit(() -> {
             String msg = seen ? "Quitada de Visto" : "Nota eliminada; sigue en Visto";
             try { if (seen) Tmdb.unsee(this, item); else { Ui.SEEN.add(Store.key(item)); Tmdb.unrate(this, item); } } catch (Exception e) { msg = "No se pudo: " + e.getMessage(); }
             String m = msg;
-            h.post(() -> { Notice.show(this, item, m); if (item == cur) extra.submit(() -> loadState(item)); });
+            h.post(() -> {
+                Notice.show(this, item, m);
+                if (item == cur) { state = null; show(); extra.submit(() -> loadState(item)); }
+            });
+            CineWidget.refresh(this);
         });
     }
 

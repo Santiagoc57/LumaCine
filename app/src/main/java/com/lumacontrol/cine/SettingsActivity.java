@@ -123,9 +123,16 @@ public class SettingsActivity extends Base {
         r1.setPadding(dp(52), dp(12), 0, 0);
         tmdb.quick = r1;
         tmdb.box.addView(r1, 1);
-        steps(tmdb.more, "1. Toca «Abrir la página» y copia tu «Clave de la API» (la corta).\n2. Pégala aquí.\n3. Toca «Conectar» y aprueba en TMDB.");
-        field(tmdb.more, "tmdb");
-        buttons(tmdb.more, TMDB, "Conectar", this::connect);
+        if (Tmdb.managed(this)) {
+            steps(tmdb.more, "Autoriza MOVIE FILMS en TMDB. No necesitas una clave personal.");
+            TextView connect = pill("Conectar", true);
+            connect.setOnClickListener(v -> connect());
+            tmdb.more.addView(connect);
+        } else {
+            steps(tmdb.more, "1. Toca «Abrir la página» y copia tu «Clave de la API» (la corta).\n2. Pégala aquí.\n3. Toca «Conectar» y aprueba en TMDB.");
+            field(tmdb.more, "tmdb");
+            buttons(tmdb.more, TMDB, "Conectar", this::connect);
+        }
 
         series = new Conn(col, "Series en tus listas", 12);
         steps(series.more, "Hace que las series que guardas aquí también queden en TMDB, y trae la fecha de tus notas para tu año en cine.\n\n1. Toca «Abrir la página» y copia el «Token de acceso de lectura a la API» (el largo, empieza por eyJ).\n2. Pégalo aquí.\n3. Toca «Conectar» y aprueba en TMDB.");
@@ -292,7 +299,7 @@ public class SettingsActivity extends Base {
         Ui.choose(a, "¿En qué país estás?", COUNTRIES, Store.country(a), x -> {
             if (!x.equals(Store.country(a))) {
                 Store.put(a, "country", x);
-                Session.drop(a.getCacheDir(), "sec_");
+                Session.drop(Profiles.cache(a), "sec_");
                 Logos.reset(a);
                 Store.put(a, "home_built", "");
                 Cartelera.arm(a);
@@ -373,7 +380,7 @@ public class SettingsActivity extends Base {
     }
 
     void connect() {
-        if (Store.s(this, "tmdb").isEmpty()) { tmdb.set(BAD, "Falta pegar la clave de la API"); return; }
+        if (!Tmdb.available(this)) { tmdb.set(BAD, "Falta pegar la clave de la API"); return; }
         tmdb.set(BUSY, "Abriendo TMDB…");
         new Thread(() -> {
             try {
@@ -403,6 +410,7 @@ public class SettingsActivity extends Base {
     @Override protected void onPause() { save(); quiet(); super.onPause(); }
 
     void save() {
+        if (!Profiles.current(this)) return;
         for (int i = 0; i < FIELDS.length; i++) if (edits[i] != null) {
             String now = edits[i].getText().toString().trim(), id = FIELDS[i][0];
             if (now.equals(Store.s(this, id))) continue;

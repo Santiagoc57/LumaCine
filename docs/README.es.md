@@ -1,23 +1,25 @@
-# Luma Cine
+# MOVIE FILMS
 
 Elige qué ver esta noche desde tu lista de TMDB.
 
-**[Cómo empezar](#instalar)** · [English](../README.md) · [Contacto](https://github.com/Santiagoc57/LumaCine/issues/new?title=Contacto%20%7C%20Luma%20Cine) · [![CI](https://github.com/Santiagoc57/LumaCine/actions/workflows/build.yml/badge.svg)](https://github.com/Santiagoc57/LumaCine/actions/workflows/build.yml)
+**[Cómo empezar](#instalar)** · [English](../README.md) · [Contacto](https://github.com/Santiagoc57/LumaCine/issues/new?title=Contacto%20%7C%20MOVIE%20FILMS) · [![CI](https://github.com/Santiagoc57/LumaCine/actions/workflows/build.yml/badge.svg)](https://github.com/Santiagoc57/LumaCine/actions/workflows/build.yml)
 
-**Primera prueba.** Conecta tu cuenta de TMDB y añade el widget a la pantalla de inicio de Android. Pulsa **Explorar** para ver nueve afiches a la vez.
+**Primera prueba.** Pulsa **Explorar películas** sin iniciar sesión. Busca por título y año o por director en la selección local.
 
-<img src="assets/social-preview.png" width="480" alt="Luma Cine · Android · Watchlist">
+**Versión de prueba 3.8.0** · Antes Luma Cine. Para conservar tu perfil, actualiza sobre la instalación anterior sin desinstalarla. El acceso con Google está limitado a cuentas de prueba autorizadas.
+
+En GitHub Actions, los cambios en `main` generan un APK firmado. Para anunciar una versión a todos los usuarios, ejecuta **Compilar APK** en `main` manualmente y marca **Publicar una actualización**.
 
 ## Instalar
 
-Necesitas Android 8 o posterior, conexión para consultar el catálogo y tus propias credenciales. La interfaz está en español.
+Necesitas Android 8 o posterior. Puedes elegir español o inglés. La selección editorial funciona sin conexión. Los pósters y las consultas en vivo requieren internet.
 
 1. En [GitHub Actions](https://github.com/Santiagoc57/LumaCine/actions/workflows/build.yml) abre una compilación exitosa. Con la sesión iniciada, descarga el artefacto `LumaCine-APK` si sigue disponible.
 2. Descomprime el archivo e instala el APK en un dispositivo de prueba. Si el artefacto caducó, puedes compilar desde el código.
 
 ## Elegir una película
 
-1. Añade una película a tu lista en TMDB. En **Tu cuenta**, configura tu clave de API v3 de TMDB y pulsa **Conectar** para autorizar el acceso.
+1. En **Explorar películas** puedes buscar por título y año, ver tendencias y cargar más resultados sin registrarte. Las 16 películas de la selección local están disponibles si falla el catálogo en línea. Desde **Mi biblioteca → Continuar con Google** puedes guardar y recuperar tus datos sin clave de TMDB. Consulta el [acceso en pruebas y la migración](Google-Drive.md).
 2. Añade el widget a la pantalla de inicio. Amplíalo para ver sinopsis, puntuaciones y plataformas cuando haya datos.
 3. En **Explorar** filtra la cuadrícula 3 × 3 con la lupa. Si la lista está vacía, comprueba que conectaste la misma cuenta de TMDB.
 
@@ -35,11 +37,11 @@ Usa JDK 21, Gradle 8.7 y Android SDK 34 desde la raíz del proyecto.
 gradle :app:testDebugUnitTest :app:assembleDebug
 ```
 
-El APK de prueba queda en `app/build/outputs/apk/debug/app-debug.apk`. El flujo de Actions usa una firma de depuración si falta la clave de publicación.
+El APK de prueba queda en `app/build/outputs/apk/debug/app-debug.apk`. El flujo de publicación exige la firma de distribución y se detiene si falta la clave.
 
 ## Contacto y colaboración
 
-¿Te interesa Luma Cine o quieres colaborar? [No dudes en contactarme por GitHub](https://github.com/Santiagoc57/LumaCine/issues/new?title=Contacto%20%7C%20Luma%20Cine).
+¿Te interesa MOVIE FILMS o quieres colaborar? [No dudes en contactarme por GitHub](https://github.com/Santiagoc57/LumaCine/issues/new?title=Contacto%20%7C%20MOVIE%20FILMS).
 
 [Reporta un error](https://github.com/Santiagoc57/LumaCine/issues/new?template=bug.md) o [propón una mejora](https://github.com/Santiagoc57/LumaCine/issues/new?template=feature.md). Para empezar, prueba la guía y envía una corrección con el paso que te generó dudas.
 

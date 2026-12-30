@@ -10,3 +10,12 @@ apk/
 *.jks
 *.keystore
 *.p12
+
+# Local service credentials
+.env
+.env.*
+
+# Private Wrangler state and local secrets
+.wrangler/
+.dev.vars
+.dev.vars.*

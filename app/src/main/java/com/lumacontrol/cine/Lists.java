@@ -129,7 +129,7 @@ final class Lists {
 
     private static void remove(Context c, String id) throws Exception {
         if (Smart.is(id)) Smart.delete(c, id); else Tmdb.deleteList(c, id);
-        new java.io.File(c.getFilesDir(), "cover_" + id + ".png").delete();
+        new java.io.File(Profiles.files(c), "cover_" + id + ".png").delete();
         Set<String> home = new LinkedHashSet<>(Arrays.asList(Store.s(c, "home_lists").split(",")));
         if (home.remove(id)) Store.put(c, "home_lists", android.text.TextUtils.join(",", home));
         List<String> src = Tmdb.sources(c);

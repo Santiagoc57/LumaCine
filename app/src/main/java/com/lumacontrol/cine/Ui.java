@@ -329,17 +329,24 @@ final class Ui {
         }
     }
 
-    static void loadMine(Context c) {
-        try { for (JSONObject x : Tmdb.rated(c)) MINE.put(Store.key(x), x.optDouble("mine")); } catch (Exception ignored) { }
+    static void loadMine(Context context) {
+        Context c = Profiles.capture(context);
+        if (!Profiles.current(c)) return;
+        try { for (JSONObject x : Tmdb.rated(c)) {
+            if (!Profiles.current(c)) return;
+            MINE.put(Store.key(x), x.optDouble("mine"));
+        } } catch (Exception ignored) { }
         try {
             java.util.Set<String> now = new java.util.HashSet<>();
             for (JSONObject x : Tmdb.account(c, "watchlist")) now.add(Store.key(x));
             // what was taken out in Cinematics leaves here too (nothing came: no connection, keep what we knew)
+            if (!Profiles.current(c)) return;
             if (!now.isEmpty()) { WATCH.retainAll(now); WATCH.addAll(now); }
         } catch (Exception ignored) { }
         try {
             java.util.Set<String> now = new java.util.HashSet<>();
             for (JSONObject x : Tmdb.account(c, "favorite")) now.add(Store.key(x));
+            if (!Profiles.current(c)) return;
             if (!now.isEmpty()) { FAVS.retainAll(now); FAVS.addAll(now); }
             Store.put(c, "cache_favs", android.text.TextUtils.join(",", FAVS));
         } catch (Exception ignored) { }
@@ -349,7 +356,7 @@ final class Ui {
                 Store.put(c, "seen_at", String.valueOf(System.currentTimeMillis()));
                 for (String type : new String[]{"movie", "tv"}) {
                     String id = Tmdb.seenList(c, type);
-                    if (!id.isEmpty()) for (JSONObject x : Tmdb.listAll(c, id)) SEEN.add(Store.key(x));
+                    if (!id.isEmpty()) for (JSONObject x : Tmdb.listAll(c, id)) { if (!Profiles.current(c)) return; SEEN.add(Store.key(x)); }
                 }
                 Store.put(c, "cache_seen", android.text.TextUtils.join(",", SEEN));
             }
@@ -367,7 +374,7 @@ final class Ui {
         if ("person".equals(it.optString("type"))) return;
         double tv = it.optDouble("tmdbVote", 0);
         Double mine = it.has("mine") ? Double.valueOf(it.optDouble("mine")) : MINE.get(Store.key(it));
-        if (tv > 0) { View c1 = chip(a, num(tv), GREEN); c1.setTag("deco"); fr.addView(c1, corner(a, Gravity.TOP | Gravity.LEFT)); }
+        if (Ratings.hasVote(it)) { View c1 = chip(a, num(tv), GREEN); c1.setContentDescription("TMDB " + num(tv) + "/10"); c1.setTag("deco"); fr.addView(c1, corner(a, Gravity.TOP | Gravity.LEFT)); }
         if (mine != null && mine > 0) { View c2 = chip(a, "★ " + num(mine), YELLOW); c2.setTag("deco"); fr.addView(c2, corner(a, Gravity.TOP | Gravity.RIGHT)); }
         if (pending(a, it)) {
             ImageView eye = new ImageView(a);

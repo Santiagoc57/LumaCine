@@ -1,10 +1,23 @@
 name: Compilar APK
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar una actualización para todos los usuarios desde main'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -16,27 +29,42 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.7"
-      - name: Clave de firma (opcional)
+      - name: Probar y compilar sin credenciales de firma
+        env:
+          LUMA_GUEST_ORIGIN: ${{ vars.LUMA_GUEST_ORIGIN }}
+          LUMA_CATALOG_ORIGIN: ${{ vars.LUMA_CATALOG_ORIGIN }}
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - name: Firmar y verificar el APK de distribución
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           LUMA_KEYSTORE_B64: ${{ secrets.LUMA_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$LUMA_KEYSTORE_B64" ]; then
-            echo "$LUMA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/luma.p12"
-            echo "LUMA_KEYSTORE_FILE=$RUNNER_TEMP/luma.p12" >> "$GITHUB_ENV"
-          else
-            echo "Sin secreto: se firma con la clave de depuración."
-          fi
-      - run: gradle :app:testDebugUnitTest :app:assembleRelease
-        env:
           LUMA_KEYSTORE_PASSWORD: ${{ secrets.LUMA_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${LUMA_KEYSTORE_B64:?Falta el archivo de firma de Luma Cine}"
+          : "${LUMA_KEYSTORE_PASSWORD:?Falta la contraseña de firma}"
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/luma.XXXXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$LUMA_KEYSTORE_B64" | base64 --decode > "$key"
+          unset LUMA_KEYSTORE_B64
+          dir=app/build/outputs/apk/release
+          export LUMA_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          "$LUMA_BUILD_TOOLS/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias luma \
+            --ks-pass env:LUMA_KEYSTORE_PASSWORD --key-pass env:LUMA_KEYSTORE_PASSWORD \
+            --out "$dir/app-release.apk" "$dir/app-release-unsigned.apk"
+          unset LUMA_KEYSTORE_PASSWORD
+          version=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
+          bash scripts/verificar-apk.sh "$dir/app-release.apk" "$version"
       - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           name: LumaCine-APK
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
 
   publicar:
-    # Cada versión nueva en main queda como «release»: de ahí la bajan las apps cuando avisan.
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publicar
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -44,19 +72,26 @@ jobs:
     concurrency: publicar
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
+          name: LumaCine-APK
           path: apks
-      - name: Publicar las versiones que falten
+      - name: Validar el archivo descargado y su versión
+        run: |
+          set -euo pipefail
+          v=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" app/build.gradle)
+          [[ "$v" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]
+          bash scripts/verificar-apk.sh apks/app-release.apk "$v"
+          mv apks/app-release.apk "LumaCine-$v.apk"
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Publicar solo una versión nueva
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          publicar() { # carpeta, etiqueta, nombre, artefacto, archivo
-            v=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" "$1/build.gradle" | head -1)
-            [ -n "$v" ] || { echo "Sin versión en $1"; exit 1; }
-            if gh release view "$2-v$v" >/dev/null 2>&1; then echo "$2 $v ya está"; return; fi
-            f=$(ls apks/"$4"/*.apk 2>/dev/null || ls apks/*.apk) # con un solo artefacto no se crea su carpeta
-            cp "$f" "$5-$v.apk"
-            gh release create "$2-v$v" "$5-$v.apk" --target "$GITHUB_SHA" --title "$3 $v" --notes-file "novedades/$2.txt"
-          }
-          publicar app cine "Luma Cine" LumaCine-APK LumaCine
+          set -euo pipefail
+          if gh release view "cine-v$VERSION" >/dev/null 2>&1; then echo "La versión ya existe"; exit 0; fi
+          gh release create "cine-v$VERSION" "LumaCine-$VERSION.apk" --target "$GITHUB_SHA" \
+            --title "MOVIE FILMS $VERSION" --notes-file novedades/cine.txt

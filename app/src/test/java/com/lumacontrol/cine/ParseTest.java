@@ -12,6 +12,42 @@ public class ParseTest {
         assertEquals(Arrays.asList("a \"b\"", ""), ImportActivity.split("\"a \"\"b\"\"\","));
     }
 
+    @Test public void letterboxdAndImdbUseDifferentScalesAndDates() throws Exception {
+        HistoryCsv diary = HistoryCsv.read(new java.io.StringReader("\uFEFFDate,Name,Year,Rating,Watched Date,Tags\r\n"
+                + "2023-12-31,\"Dune\",1984,4.5,2021-10-11,\"test,\nfilm\"\n"
+                + "2023-01-02,Dune,2021,5,,\n"), false);
+        assertEquals(2, diary.entries.size());
+        assertEquals(9, diary.entries.get(0).score, 0);
+        assertEquals("2021-10-11", diary.entries.get(0).watched);
+        assertEquals("", diary.entries.get(1).watched);
+        String imdb = "Const,Title,Year,Your Rating,Date Rated\ntt0087182,Dune,1984,8,2021-10-16\n";
+        HistoryCsv.Entry row = HistoryCsv.read(new java.io.StringReader(imdb), false).entries.get(0);
+        assertEquals(8, row.score, 0);
+        assertEquals("tt0087182", row.imdb);
+        assertEquals("", row.watched);
+        assertEquals(0, HistoryCsv.read(new java.io.StringReader(imdb), true).entries.get(0).score, 0);
+    }
+
+    @Test public void malformedHistoryIsNotSilentlyImported() throws Exception {
+        HistoryCsv rows = HistoryCsv.read(new java.io.StringReader("Const,Title,Year,Your Rating\n"
+                + "tt1111111,Dune,1984,15\ntt1,Dune,1984,7\ntt1111111,Dune,1984,NaN\n"), false);
+        assertEquals(3, rows.skipped);
+        assertTrue(rows.entries.isEmpty());
+        for (String s : new String[]{"", "my,data\nmore,data", "Name,Year\n\"bad quote,1999"}) {
+            assertThrows(java.io.IOException.class, () -> HistoryCsv.read(new java.io.StringReader(s), false));
+        }
+    }
+
+    @Test public void ambiguousTitlesAndWrongRemakesAreNotGuessed() throws Exception {
+        HistoryCsv.Entry row = HistoryCsv.read(new java.io.StringReader("Name,Year\nDune,1984\n"), false).entries.get(0);
+        org.json.JSONArray movies = new org.json.JSONArray("[{id:438631,title:'Dune',release_date:'2021-01-01'}]");
+        assertNull(HistoryCsv.match(row, movies));
+        movies.put(new org.json.JSONObject("{id:841,title:'Duna',original_title:'Dune',release_date:'1984-01-01'}"));
+        assertEquals(841, HistoryCsv.match(row, movies).getInt("id"));
+        movies.put(new org.json.JSONObject("{id:999,title:'Dune',release_date:'1984-12-01'}"));
+        assertNull(HistoryCsv.match(row, movies));
+    }
+
     @Test public void listNameDropsPendingPrefix() {
         assertEquals("WWII", ListActivity.niceName("Por ver - WWII"));
         assertEquals("Navidad", ListActivity.niceName("por ver: Navidad"));
@@ -74,7 +110,9 @@ public class ParseTest {
     }
 
     @Test public void todayFitsYourTime() {
-        assertEquals(true, TodayActivity.fits(94, 90));
+        assertTrue(TodayActivity.fits(90, 90));
+        assertFalse(TodayActivity.fits(91, 90));
+        assertFalse(TodayActivity.fits(94, 90));
         assertEquals(false, TodayActivity.fits(130, 120));
         assertEquals(false, TodayActivity.fits(0, 90));
         assertEquals(true, TodayActivity.fits(0, 0));
@@ -225,13 +263,11 @@ public class ParseTest {
         assertEquals("time travel", Pop.english("viajes en el tiempo"));
     }
 
-    @Test public void invitationsCarryOnlyTheKey() {
-        String k = "0123456789abcdef0123456789abcdef";
-        assertEquals(k, Invite.read("Te invito a Luma Cine\n\n" + Invite.code(k)));
-        assertEquals("", Invite.read("hola"));
-        assertEquals("", Invite.read(null));
-        assertEquals("", Invite.read(Invite.code("otra cosa")));
-        assertFalse(Invite.code(k).contains(k));
+    @Test public void invitationsContainNoCredentials() {
+        String message = Invite.message();
+        assertFalse(message.contains("LUMACINE:"));
+        assertFalse(message.matches("(?s).*[A-Za-z0-9_-]{32,}.*"));
+        assertTrue(message.contains("TMDB"));
     }
 
     @Test public void cinemasOfEveryCity() {
@@ -299,4 +335,17 @@ public class ParseTest {
         assertFalse("the start of a word isn't a surname", Suggest.surname(l, "nola"));
     }
     @Test public void greyInTurns() { assertFalse(Bands.grey(0, 1)); assertTrue(Bands.grey(1, 1)); assertFalse(Bands.grey(2, 1)); assertTrue(Bands.grey(0, 0)); }
+
+    @Test public void newBackupsMatchTheSignedInAccountAndNeverReplaceSessions() throws Exception {
+        org.json.JSONObject f = new org.json.JSONObject().put("app", "luma-cine");
+        assertTrue(Backup.accepts(f, "17"));
+        assertFalse(Backup.accepts(f, ""));
+        f.put("backupProfile", "tmdb-17");
+        assertTrue(Backup.accepts(f, "17"));
+        assertFalse(Backup.accepts(f, "18"));
+        assertFalse(Backup.accepts(f.put("app", "other"), "17"));
+        assertTrue(Backup.portable("diary"));
+        for (String key : Arrays.asList("session", "account", "user", "tmdb", "cache_watch", "backupProfile", "auto_dir", "v4access"))
+            assertFalse(Backup.portable(key));
+    }
 }

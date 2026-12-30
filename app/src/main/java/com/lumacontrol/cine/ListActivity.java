@@ -45,7 +45,8 @@ public class ListActivity extends Base {
     LinearLayout sorts, loneFilter;
     int cols = 3; TextView sortLabel; EditText qField;
     List<JSONObject> items = new ArrayList<>();
-    int sort = 0, gen = 0;
+    int sort = 0;
+    volatile int gen = 0;
     static final String[] SORTS = {"Aleatorio", "Mejor nota", "Más nuevas", "Más antiguas", "Más cortas", "A–Z"};
 
     static Intent of(Context c, String title, String src, String path, String type) {
@@ -153,7 +154,7 @@ public class ListActivity extends Base {
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
             if ("foryou".equals(src)) {
                 ImageView ai = icon(R.drawable.ic_sparkle, true, v -> startActivity(new Intent(this, TodayActivity.class)));
-                ai.setContentDescription("¿Qué veo hoy? (IA)");
+                ai.setContentDescription("¿Qué veo hoy?");
                 bar.addView(ai);
             }
         }
@@ -252,6 +253,7 @@ public class ListActivity extends Base {
 
     /** Other people's lists: the best known, or the ones about what's typed. */
     void popLists() {
+        clearYearAction();
         String q = qField.getText().toString().trim(), t = q.length() < 2 ? "" : q;
         if (t.equals(listsFor)) { render(); return; }
         listsFor = t;
@@ -315,7 +317,15 @@ public class ListActivity extends Base {
     }
 
     /** Nothing typed yet: your last search, then what people are watching this week. */
+    private void clearYearAction() {
+        count.setOnClickListener(null);
+        count.setClickable(false);
+        count.setMinimumHeight(0);
+        count.setTextColor(Ui.SOFT);
+    }
+
     void idle() {
+        clearYearAction();
         int my = ++gen;
         idling = true;
         items = new ArrayList<>();
@@ -453,9 +463,17 @@ public class ListActivity extends Base {
 
     void rate(JSONObject it) {
         Double now = Ui.MINE.get(Store.key(it));
-        RateSheet.show(this, it.optString("title"), now == null ? it.optDouble("mine", 0) : now, score -> work.submit(() -> {
+        boolean wasSeen = Ui.seen(it);
+        RateSheet.show(this, it.optString("title"), now == null ? it.optDouble("mine", 0) : now, score -> MainActivity.WRITES.submit(() -> {
             String p = Tmdb.markSeen(this, it, score);
-            h.post(() -> { if (isDestroyed()) return; Notice.show(this, it, p.isEmpty() ? (score > 0 ? "Agregada a Visto con " + RateSheet.num(score) : "Agregada a Visto") : "Guardada en Visto, pero falló: " + p, "Cambiar nota", (Runnable) () -> rate(it)); again(); });
+            h.post(() -> {
+                if (isDestroyed()) return;
+                String message = p.isEmpty() ? (score > 0 ? "Agregada a Visto con " + RateSheet.num(score) : "Agregada a Visto") : "Guardada en Visto, pero falló: " + p;
+                if (!wasSeen) Notice.show(this, it, message, "Deshacer", (Runnable) () -> unmark(it, true));
+                else Notice.show(this, it, message, "Cambiar nota", (Runnable) () -> rate(it));
+                again();
+            });
+            CineWidget.refresh(this);
         }), () -> unmark(it, false), Ui.seen(it) ? () -> unmark(it, true) : null);
     }
 
@@ -476,11 +494,12 @@ public class ListActivity extends Base {
     @Override protected void onPause() { super.onPause(); if (Ui.live == redraw) Ui.live = null; }
 
     private void unmark(JSONObject it, boolean seen) {
-        work.submit(() -> {
+        MainActivity.WRITES.submit(() -> {
             String m = seen ? "Quitada de Visto" : "Nota eliminada; sigue en Visto";
             try { if (seen) Tmdb.unsee(this, it); else { Ui.SEEN.add(Store.key(it)); Tmdb.unrate(this, it); } } catch (Exception e) { m = "No se pudo: " + e.getMessage(); }
             String fm = m;
             h.post(() -> { if (isDestroyed()) return; Notice.show(this, it, fm); again(); });
+            CineWidget.refresh(this);
         });
     }
 
@@ -600,7 +619,7 @@ public class ListActivity extends Base {
 
     /** Draws only if it isn't what's already there. */
     private void found(List<JSONObject> l) {
-        StringBuilder k = new StringBuilder().append(kind).append(style);
+        StringBuilder k = new StringBuilder().append(kind).append(style).append(qField == null ? "" : qField.getText().toString());
         for (JSONObject x : l) k.append(' ').append(x.optString("type")).append(x.optInt("id"));
         boolean same = k.toString().equals(onScreen) && items.size() == l.size() && grid.getChildCount() > 0;
         onScreen = k.toString();
@@ -626,6 +645,14 @@ public class ListActivity extends Base {
             List<JSONObject> world = Tmdb.searchAll(this, q), out = new ArrayList<>(world);
             if (asked && !world.isEmpty()) Pace.put(this, "find", android.os.SystemClock.elapsedRealtime() - t0);
             if (my != gen) return;
+            if (new Suggest.Query(q).dated()) {
+                java.util.Set<String> keys = new java.util.HashSet<>();
+                for (JSONObject x : world) keys.add(Store.key(x));
+                for (JSONObject x : Suggest.now(q, 24)) if (keys.add(Store.key(x))) out.add(x);
+                List<JSONObject> ranked = Suggest.sort(out, q);
+                h.post(() -> answer(my, ranked, false, ""));
+                return;
+            }
             // smart: if what you typed is a person's name (and not a title), show people
             String qn = Suggest.plain(q);
             boolean title = false, person = false, anyTitle = false;
@@ -1146,7 +1173,7 @@ public class ListActivity extends Base {
         if (getIntent().getBooleanExtra("make_cover", false)) { getIntent().removeExtra("make_cover"); h.post(() -> make.accept("")); }
         if (smart) {
             work.submit(() -> {
-                java.io.File ai = new java.io.File(getFilesDir(), "cover_" + id + ".png");
+                java.io.File ai = new java.io.File(Profiles.files(this), "cover_" + id + ".png");
                 android.graphics.Bitmap b = ai.exists() ? android.graphics.BitmapFactory.decodeFile(ai.getPath()) : null;
                 if (b == null) for (JSONObject x : Smart.items(this, Smart.get(this, id), false)) if (!x.optString("backdrop").isEmpty()) { b = Img.get(this, x.optString("backdrop"), "w1280", 1080); break; }
                 android.graphics.Bitmap fb = b;
@@ -1160,7 +1187,7 @@ public class ListActivity extends Base {
             org.json.JSONArray it = info.optJSONArray("items");
             if ("null".equals(bd)) bd = "";
             if (bd.isEmpty() && it != null) for (int i = 0; i < it.length() && bd.isEmpty(); i++) { bd = it.optJSONObject(i).optString("backdrop_path"); if ("null".equals(bd)) bd = ""; }
-            java.io.File ai = new java.io.File(getFilesDir(), "cover_" + id + ".png");
+            java.io.File ai = new java.io.File(Profiles.files(this), "cover_" + id + ".png");
             android.graphics.Bitmap b0 = null;
             android.graphics.Bitmap b = ai.exists() ? android.graphics.BitmapFactory.decodeFile(ai.getPath()) : null;
             if (b == null && bd.isEmpty()) for (JSONObject x : Tmdb.listItems(this, id, 1)) if (bd.isEmpty()) bd = x.optString("backdrop");
@@ -1304,8 +1331,23 @@ public class ListActivity extends Base {
         String src = getIntent().getStringExtra("src");
         int who = 0;
         for (JSONObject x : l) if ("person".equals(x.optString("type"))) who++;
+        if (search) {
+            Suggest.Query typed = new Suggest.Query(qField.getText().toString());
+            boolean canRemoveYear = typed.dated() && !idling;
+            count.setOnClickListener(canRemoveYear ? v -> {
+                qField.setText(typed.title);
+                qField.setSelection(typed.title.length());
+            } : null);
+            count.setClickable(canRemoveYear);
+            count.setTextColor(canRemoveYear ? Ui.LIVE : Ui.SOFT);
+        }
         if (search) count.setText(l.isEmpty() ? ("Sin resultados") : idling ? "Populares esta semana" : kind == PEOPLE ? who + (who == 1 ? " persona" : " personas") : Lists.titles(l.size() - who) + (studio.isEmpty() ? "" : " · " + studio));
         else count.setText((("rated".equals(src) || "mine".equals(src) || "acct".equals(src)) && l.size() == items.size() || credits() && !l.isEmpty() ? split(l) : Lists.titles(l.size())) + (mode > 0 ? " · " + modes()[mode].split("\n")[0] : platName.isEmpty() ? "" : " · " + platName));
+        if (search && count.isClickable()) {
+            count.append("  ·  " + "Quitar año");
+            count.setMinimumHeight(Ui.dp(this, 48));
+            count.setGravity(Gravity.CENTER_VERTICAL);
+        } else if (search) count.setMinimumHeight(0);
         paint(l);
     }
 

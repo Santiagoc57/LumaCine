@@ -32,6 +32,8 @@ public class WelcomeActivity extends Welcome {
     /** Posters for the pass: your favourites. */
     final List<String> lovedArt = new ArrayList<>();
     volatile boolean busy;
+    private boolean fromExplore;
+    private JSONObject pendingMovie;
 
     static void start(Activity a, boolean fresh) {
         Intent i = new Intent(a, WelcomeActivity.class);
@@ -44,12 +46,17 @@ public class WelcomeActivity extends Welcome {
     @Override int accent() { return Ui.LIVE; }
     @Override int ink() { return 0xFF052E16; }
     @Override Backdrop backdrop() { return new Wall(this); }
-    @Override boolean skippable(int p) { return p != ACCOUNT || Tmdb.connected(this); }
+    @Override boolean skippable(int p) { return p != ACCOUNT || (!fromExplore && Tmdb.connected(this)); }
     @Override View make(int p) { return p == HELLO ? hello() : p == ACCOUNT ? account() : p == GENRES ? genres() : p == SEEN ? seen() : p == PLACES ? places() : p == AI ? ai() : done(); }
     /** Connected but the app was closed halfway: straight to what's left. */
-    @Override int first() { return Tmdb.connected(this) && !Store.s(this, "welcome").isEmpty() ? GENRES : HELLO; }
+    @Override int first() { return fromExplore ? ACCOUNT : Tmdb.connected(this) && !Store.s(this, "welcome").isEmpty() ? GENRES : HELLO; }
 
     @Override protected void onCreate(Bundle b) {
+        fromExplore = getIntent().getBooleanExtra("fromExplore", false);
+        if (fromExplore && getIntent().hasExtra("pending")) {
+            try { pendingMovie = GuestCatalog.pending(new JSONObject(getIntent().getStringExtra("pending"))); }
+            catch (Exception ignored) { }
+        }
         if (!Tmdb.connected(this)) Store.put(this, "welcome", "1");
         if (Store.s(this, "country").isEmpty()) guessCountry();
         // someone new doesn't need to know what changed
@@ -70,18 +77,32 @@ public class WelcomeActivity extends Welcome {
 
     // ---------- 0: hello ----------
     View hello() {
-        next("Empezar", true, () -> show(ACCOUNT));
-        return cover("Luma Cine", new String[][]{{"🍿", "Guarda lo que quieres ver y califica lo que viste"}, {"✨", "Te digo qué ver esta noche y en qué plataforma está"}, {"🔔", "Te aviso de estrenos y capítulos nuevos"}},
-                "Son 5 pasos y casi todos se pueden saltar.");
+        boolean on = Tmdb.connected(this);
+        next(on ? "Continuar" : "Explorar películas", true, () -> {
+            if (on) show(ACCOUNT);
+            else {
+                startActivity(new Intent(this, ExploreActivity.class));
+                finish();
+            }
+        });
+        View intro = cover("MOVIE FILMS", new String[][]{{"🍿", "Guarda lo que quieres ver y califica lo que viste"}, {"✨", "Te digo qué ver esta noche y en qué plataforma está"}, {"🔔", "Te aviso de estrenos y capítulos nuevos"}},
+                on ? "Tu cuenta de TMDB ya está conectada." : "Explora sin cuenta. Para recuperar tus listas, entra con Google. No necesitas una clave de TMDB.");
+        if (!on) link((LinearLayout)intro.findViewWithTag("in"),"Mi biblioteca",() -> GoogleLibraryActivity.open(this,null,""));
+        return intro;
     }
 
     // ---------- 1: the account ----------
-    TextView accState;
+    TextView accState, syncStatus;
+    private boolean syncing;
+    private int syncedCount = -1;
+    private boolean syncFailed;
 
     View account() {
         View[] out = new View[1];
-        boolean on = Tmdb.connected(this), key = !Store.s(this, "tmdb").isEmpty();
-        LinearLayout in = page("Tu cuenta", "Tus listas y notas se guardan en TMDB, una base de datos de cine gratuita. Si cambias de celular, todo sigue ahí.", true, out);
+        boolean on = Tmdb.connected(this), key = Tmdb.available(this);
+        LinearLayout in = page("Tu cuenta", on
+                ? "Tus listas y valoraciones de TMDB están vinculadas a esta cuenta. Tu diario y tus ajustes se guardan en el teléfono."
+                : "Usa la cuenta de TMDB donde guardas tus películas. Si ya tienes una Watchlist, la app la consulta al conectar.", true, out);
         if (on) {
             LinearLayout c = box(in);
             c.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -95,34 +116,44 @@ public class WelcomeActivity extends Welcome {
             TextView who = Ui.text(this, "Entraste como " + Store.s(this, "user"), 14, Ui.DIM);
             c.addView(who);
             for (TextView x : new TextView[]{t, who}) x.setGravity(Gravity.CENTER_HORIZONTAL);
-            next("Continuar", true, () -> show(GENRES));
+            syncStatus = link(c, "", () -> { if (syncFailed) syncLibrary(); });
+            syncStatus.setGravity(Gravity.CENTER);
+            showSync();
+            LinearLayout history = box(in);
+            history.addView(bold("¿Ya tienes un historial?", 17, FG));
+            TextView help = text("Puedes traer un CSV de Letterboxd o IMDb. Para empezar de cero, continúa y marca las películas que ya viste.", 15, SOFT);
+            help.setPadding(0, dp(8), 0, 0);
+            history.addView(help);
+            link(history, "Traer mi historial", () -> {
+                if (!syncing && !busy) startActivity(new Intent(this, ImportActivity.class));
+                else Remind.toast(this, "Espera a que termine la sincronización.");
+            });
+            link(history, "Copia de seguridad o cambio de teléfono", () -> {
+                if (!syncing && !busy) startActivity(new Intent(this, WidgetSettingsActivity.class).putExtra("part", "data"));
+                else Remind.toast(this, "Espera a que termine la sincronización.");
+            });
+            if (fromExplore && pendingMovie != null) {
+                link(in, "Continuar sin guardar", () -> { if (!busy) end(); });
+                next("Guardar en Watchlist" + " · " + pendingMovie.optString("title"), true, this::savePending);
+            } else if (fromExplore) {
+                link(in, "Personalizar mis recomendaciones", () -> show(GENRES));
+                next("Ir a Inicio", true, this::end);
+            } else next("Continuar", true, () -> show(GENRES));
             return out[0];
         }
         LinearLayout c = box(in);
         if (!key) {
-            c.addView(Ui.bold(this, "¿Te mandaron una invitación?", 17));
-            TextView t = Ui.text(this, "Copia el mensaje completo que te llegó y toca el botón verde de abajo.", 14, Ui.SOFT);
-            t.setPadding(0, dp(4), 0, 0);
-            c.addView(t);
+            c.addView(Ui.bold(this, "Clave de API de TMDB", 17));
+            c.addView(Ui.text(this, "Esta versión local necesita una clave personal para sincronizar dentro de la app. Puedes explorar sin ella o guardar desde la web de TMDB.", 14, Ui.SOFT));
+            link(c, "Crear cuenta en TMDB ›", () -> web("https://www.themoviedb.org/signup"));
+            link(c, "Obtener mi clave de API en TMDB ›", () -> web(SettingsActivity.TMDB));
+            EditText e = field(c, "Pegar la clave aquí", true);
             accState = state(c);
-            LinearLayout o = box(in), more = new LinearLayout(this);
-            more.setOrientation(LinearLayout.VERTICAL);
-            more.setVisibility(View.GONE);
-            link(o, "No tengo invitación", () -> more.setVisibility(more.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
-            o.addView(more);
-            more.addView(Ui.text(this, "Saca tu propia clave, es gratis:\n\n1. Crea tu cuenta en TMDB y entra.\n2. Toca «Abrir la página» y pide una clave de API para uso personal.\n3. Copia la «Clave de la API» (la corta) y pégala aquí.", 14, Ui.SOFT));
-            link(more, "Crear cuenta en TMDB ›", () -> web("https://www.themoviedb.org/signup"));
-            link(more, "Abrir la página ›", () -> web(SettingsActivity.TMDB));
-            EditText e = field(more, "Pegar la clave aquí", true);
-            link(more, "Usar esta clave", () -> tryKey(e.getText().toString().trim(), false));
-            next("Pegar invitación", true, () -> {
-                android.content.ClipData d = getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
-                String k = Invite.read(d == null || d.getItemCount() == 0 ? "" : String.valueOf(d.getItemAt(0).coerceToText(this)));
-                if (k.isEmpty()) say(accState, "✕ No encontré la invitación en lo que copiaste. Copia el mensaje completo.", WRONG); else tryKey(k, true);
-            });
+            next("Usar esta clave", true, () -> tryKey(e.getText().toString().trim()));
             return out[0];
         }
         c.addView(Ui.bold(this, "Ya casi", 17));
+        if (Tmdb.managed(this)) c.addView(Ui.text(this, "La conexión pasa por el servicio de MOVIE FILMS. No necesitas una clave de API personal.", 14, Ui.SOFT));
         TextView t = Ui.text(this, "Se abre TMDB en el navegador: entra con tu cuenta, toca «Aprobar» y vuelves aquí solo.", 14, Ui.SOFT);
         t.setPadding(0, dp(4), 0, 0);
         c.addView(t);
@@ -133,14 +164,15 @@ public class WelcomeActivity extends Welcome {
         t2.setPadding(0, dp(4), 0, 0);
         o.addView(t2);
         link(o, "Crear mi cuenta gratis ›", () -> web("https://www.themoviedb.org/signup"));
-        link(in, "Cambiar la clave o la invitación", () -> { Store.put(this, "tmdb", ""); show(ACCOUNT); });
+        if (!Tmdb.managed(this)) link(in, "Cambiar la clave", () -> { Store.put(this, "tmdb", ""); show(ACCOUNT); });
         next("Entrar con TMDB", true, this::login);
         return out[0];
     }
 
     /** Kept only if TMDB knows it. */
-    void tryKey(String k, boolean invited) {
-        if (k.isEmpty() || busy) return;
+    void tryKey(String k) {
+        if (busy) return;
+        if (!k.matches("[0-9a-fA-F]{32}")) { say(accState, "Pega la clave corta de TMDB.", WRONG); return; }
         busy = true;
         say(accState, "Comprobando…", SOFT);
         work.submit(() -> {
@@ -150,7 +182,7 @@ public class WelcomeActivity extends Welcome {
             h.post(() -> {
                 busy = false;
                 if (fe == null) { Store.put(this, "tmdb", k); if (step == ACCOUNT) show(ACCOUNT); }
-                else say(accState, SettingsActivity.refused(fe) ? invited ? "✕ Esta invitación ya no sirve. Pide que te manden una nueva." : "✕ TMDB no reconoce esa clave. Revísala." : "✕ No se pudo comprobar. Revisa tu internet.", WRONG);
+                else say(accState, SettingsActivity.refused(fe) ? "✕ TMDB no reconoce esa clave. Revísala." : "✕ No se pudo comprobar. Revisa tu internet.", WRONG);
             });
         });
     }
@@ -173,9 +205,14 @@ public class WelcomeActivity extends Welcome {
     /** Back from TMDB. */
     void auth(Intent i) {
         Uri u = i == null ? null : i.getData();
-        if (u == null || !"lumacine".equals(u.getScheme())) return;
+        if (u == null || !"lumacine".equals(u.getScheme()) || !"auth".equals(u.getHost()) || Tmdb.connected(this)) return;
         i.setData(null);
         if (step != ACCOUNT) show(ACCOUNT);
+        String returned = u.getQueryParameter("request_token");
+        if (returned != null && !returned.equals(Store.s(this, "req_token"))) {
+            say(accState, "No se pudo conectar. Inténtalo otra vez", WRONG);
+            return;
+        }
         if (!"true".equals(u.getQueryParameter("approved"))) { say(accState, "✕ No aprobaste el acceso en TMDB. Inténtalo otra vez.", WRONG); return; }
         finishLogin(true);
     }
@@ -187,7 +224,7 @@ public class WelcomeActivity extends Welcome {
     }
 
     void finishLogin(boolean loud) {
-        if (busy || Tmdb.connected(this)) return;
+        if (busy || Tmdb.connected(this) || Store.s(this, "req_token").isEmpty()) return;
         busy = true;
         if (loud) say(accState, "Conectando…", SOFT);
         work.submit(() -> {
@@ -195,11 +232,92 @@ public class WelcomeActivity extends Welcome {
                 Tmdb.finishLogin(this, Store.s(this, "req_token"));
                 Store.put(this, "req_token", "");
                 Store.put(this, "tmdb_bad", "");
-                Context c = getApplicationContext();
-                SAVE.submit(() -> { try { Tmdb.sync(c); Ui.loadMine(c); } catch (Exception ignored) { } });
-                h.post(() -> { busy = false; if (step == ACCOUNT) show(ACCOUNT); });
+                h.post(() -> {
+                    busy = false;
+                    if (isDestroyed() || isFinishing() || !Profiles.current(this)) return;
+                    syncLibrary();
+                    if (step == ACCOUNT) show(ACCOUNT);
+                });
             } catch (Exception e) { h.post(() -> { busy = false; if (loud) say(accState, "✕ No se pudo conectar. Inténtalo otra vez.", WRONG); }); }
         });
+    }
+
+    @Override public void onBackPressed() {
+        if (fromExplore && step == ACCOUNT) {
+            if (busy) return;
+            if (Tmdb.connected(this)) end();
+            else {
+                Store.put(this, "welcome", "");
+                Store.put(this, "req_token", "");
+                finish();
+            }
+        } else super.onBackPressed();
+    }
+
+    /** Sending a second tap is safe: set Watchlist to true, never toggle an existing entry. */
+    private void savePending() {
+        if (busy || pendingMovie == null || !Tmdb.connected(this)) return;
+        busy = true;
+        JSONObject item = pendingMovie;
+        Context owner = Profiles.capture(this);
+        next("Guardando…", false, () -> {});
+        SAVE.submit(() -> {
+            try {
+                if (!Profiles.current(owner)) return;
+                Tmdb.watchlist(owner, item, true);
+                h.post(() -> {
+                    if (isDestroyed() || isFinishing() || !Profiles.current(owner)) return;
+                    busy = false;
+                    Remind.toast(this, "Guardada en Watchlist");
+                    Store.put(this, "welcome", "");
+                    Intent home = new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    Intent film = new Intent(this, MainActivity.class).putExtra("item", item.toString());
+                    startActivities(new Intent[]{home, film});
+                    finish();
+                });
+            } catch (Exception e) {
+                h.post(() -> {
+                    if (isDestroyed() || isFinishing() || !Profiles.current(owner)) return;
+                    busy = false;
+                    Remind.toast(this, "No se pudo guardar la película. Inténtalo otra vez.");
+                    next("Reintentar", true, this::savePending);
+                });
+            }
+        });
+    }
+
+    /** Start the first sync once per login. Moving on does not cancel it or block the other steps. */
+    private void syncLibrary() {
+        if (syncing || !Tmdb.connected(this)) return;
+        Context c = Profiles.capture(this);
+        syncing = true;
+        syncFailed = false;
+        showSync();
+        SAVE.submit(() -> {
+            int count = -1;
+            try { count = Tmdb.sync(c); } catch (Exception ignored) { }
+            int result = count;
+            h.post(() -> {
+                if (isDestroyed() || isFinishing() || !Profiles.current(c)) return;
+                syncing = false;
+                syncedCount = result;
+                syncFailed = result < 0;
+                if (step == ACCOUNT) showSync();
+            });
+            if (result >= 0 && pendingMovie == null && Profiles.current(c)) Ui.loadMine(c);
+        });
+    }
+
+    private void showSync() {
+        if (syncStatus == null) return;
+        syncStatus.setVisibility(syncing || syncFailed || syncedCount >= 0 ? View.VISIBLE : View.GONE);
+        syncStatus.setClickable(syncFailed);
+        syncStatus.setFocusable(syncFailed);
+        syncStatus.setTextColor(syncFailed ? WRONG : SOFT);
+        syncStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        syncStatus.setText(syncing ? "Sincronizando tu lista…" : syncFailed ? "No se pudo sincronizar. Toca para reintentar."
+                : syncedCount == 0 ? "Sin pendientes. Añade una película desde Inicio."
+                : "Pendientes sincronizados" + " · " + syncedCount);
     }
 
     // ---------- 2: genres ----------
@@ -474,7 +592,7 @@ public class WelcomeActivity extends Welcome {
     View done() {
         Pass p = new Pass(this);
         String user = Store.s(this, "user");
-        p.brand = "LUMA CINE";
+        p.brand = "MOVIE FILMS";
         p.kind = "FUNCIÓN PRIVADA";
         p.name = user.isEmpty() ? "Cinéfilo" : user;
         p.code = csv(genres);
@@ -495,7 +613,7 @@ public class WelcomeActivity extends Welcome {
         android.appwidget.AppWidgetManager m = getSystemService(android.appwidget.AppWidgetManager.class);
         android.content.ComponentName w = new android.content.ComponentName(this, CineWidget.class);
         boolean pin = m.isRequestPinAppWidgetSupported() && m.getAppWidgetIds(w).length == 0;
-        return finale("Tu entrada está lista", "Muévela para verla brillar y tira del talón para entrar", p, "Entrar a mi cine", () -> sharePass(p, "Luma Cine"), pin ? () -> m.requestPinAppWidget(w, null, null) : null, "Poner el widget");
+        return finale("Tu entrada está lista", "Muévela para verla brillar y tira del talón para entrar", p, "Entrar a mi cine", () -> sharePass(p, "MOVIE FILMS"), pin ? () -> m.requestPinAppWidget(w, null, null) : null, "Poner el widget");
     }
 
     void end() {
@@ -507,10 +625,7 @@ public class WelcomeActivity extends Welcome {
 
     /** Well-known posters drifting behind, tilted. */
     static final class Wall extends Backdrop {
-        static final String[] P = {"gEU2QniE6E77NI6lCU6MxlNBvIx", "gGEsBPAijhVUFoiNpgZXqRVWJt2", "d5iIlFn5s0ImszYzBPb8JPIfbXD", "39wmItIWsg5sZMyRUHLkWBcuVCM", "1pdfLvkbY9ohJlCjQH2CZjjYVvJ",
-                "7IiTTgloJzvGI1TAYymCfbfl3vT", "ztkUQFLlC19CCMYHW9o1zWhJRNq", "uDO8zWDhfWwoFdKS4fzkUJt0Rf0", "3bhkrj58Vtu7enYsRolD1fZdja1", "49WJfeN0moxb9IPfGn8AIqMGskD",
-                "f89U3ADr1oiB1s9GkdPOEpXUk5H", "arw2vcBveWOVZr6pxd9XTd1TdQa", "6oom5QYQ2yQTMJIbnvbkBL9cHo6", "udDclJoHjfjb8Ekgsd4FDteOkCU", "oYuLEt3zVCKq57qu2F8dT7NIa6f",
-                "1XS1oqL89opfnbLl8WnZY1O1uJx", "ty8TGRuvJLPUmAR1H1nRIsgwvim", "qJ2tW6WMUDux911r6m7haRef0WH", "hlLXt2tOPT6RRnjiUmoxyG1LTFi", "pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK"};
+        static final String[] P = GuestCatalog.ART;
         final Bitmap[] pics = new Bitmap[P.length];
         final float[] fade = new float[P.length];
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), g = new Paint();

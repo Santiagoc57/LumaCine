@@ -95,7 +95,7 @@ public class ListsActivity extends Base {
         f.setLayoutParams(lp);
         android.animation.ObjectAnimator an = Ui.pulse(img);
         work.submit(() -> {
-            java.io.File ai = new java.io.File(getFilesDir(), "cover_" + id + ".png");
+            java.io.File ai = new java.io.File(Profiles.files(this), "cover_" + id + ".png");
             Bitmap b = null;
             if (ai.exists()) { android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options(); o.inSampleSize = 4; b = android.graphics.BitmapFactory.decodeFile(ai.getPath(), o); }
             if (b == null) for (JSONObject x : Smart.is(id) ? Smart.items(this, Smart.get(this, id), false) : Tmdb.listItems(this, id, 1)) if (!x.optString("backdrop").isEmpty()) { b = Img.get(this, x.optString("backdrop"), "w780", 720); break; }

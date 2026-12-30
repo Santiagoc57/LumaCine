@@ -22,6 +22,7 @@ final class Taste {
     final Set<Integer> fav = new HashSet<>();
 
     private static Taste last;
+    static synchronized void reset() { last = null; }
     private static String stamp = "";
 
     /** How far from your average a genre is; with few titles it stays near zero. */
@@ -32,7 +33,7 @@ final class Taste {
 
     static synchronized Taste of(Context c) {
         java.io.File f = Tmdb.ratedFile(c);
-        String now = f.length() + "_" + Store.s(c, "diary").length() + "_" + Store.s(c, "fav_genres");
+        String now = Profiles.scope(c) + "_" + f.length() + "_" + Store.s(c, "diary").length() + "_" + Store.s(c, "fav_genres");
         if (last != null && now.equals(stamp)) return last;
         Taste t = new Taste();
         List<JSONObject> l = Smart.saved(f);
@@ -101,5 +102,5 @@ final class Taste {
     // ---------- «esta no» ----------
     static Set<String> no(Context c) { Set<String> s = new LinkedHashSet<>(Arrays.asList(Store.s(c, "today_no").split(","))); s.remove(""); return s; }
 
-    static void refuse(Context c, JSONObject it) { Set<String> s = no(c); s.add(Store.key(it)); Store.put(c, "today_no", String.join(",", s)); }
+    static void refuse(Context c, JSONObject it) { Set<String> s = no(c); s.add(Store.key(it)); Store.put(c, "home_built", ""); Store.put(c, "today_no", String.join(",", s)); }
 }

@@ -63,7 +63,7 @@ public class DiaryActivity extends Base {
     /** Your scores with the day you gave them, when it's known. */
     static List<JSONObject> dated(android.content.Context c, List<JSONObject> l, boolean ask) {
         JSONObject at;
-        try { at = ask ? V4.ratedDates(c) : new JSONObject(Store.read(new java.io.File(c.getFilesDir(), "rated_at.json"))); } catch (Exception e) { at = new JSONObject(); }
+        try { at = ask ? V4.ratedDates(c) : new JSONObject(Store.read(new java.io.File(Profiles.files(c), "rated_at.json"))); } catch (Exception e) { at = new JSONObject(); }
         List<JSONObject> out = new ArrayList<>();
         for (JSONObject x : l) try { out.add(new JSONObject(x.toString()).put("key", Store.key(x)).put("score", x.optDouble("mine", 0)).put("date", at.optString(Store.key(x)))); } catch (Exception ignored) { }
         return out;

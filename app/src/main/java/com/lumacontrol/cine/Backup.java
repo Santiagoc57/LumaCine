@@ -12,13 +12,57 @@ final class Backup {
     static final long WEEK = 7 * 86400_000L;
     static final int KEEP = 4;
     /** What stays on this phone: keys, sessions and the folder's own data. */
-    static final Set<String> SECRET = new HashSet<>(Arrays.asList("theme_told", "tmdb", "openai", "gemini", "omdb", "rapid", "tmdb4", "v4access", "v4req", "session", "account", "req_token",
+    static final Set<String> SECRET = new HashSet<>(Arrays.asList("backupProfile", "user", "theme_told", "tmdb", "openai", "gemini", "omdb", "rapid", "tmdb4", "v4access", "v4req", "session", "account", "req_token",
             "home_none", "auto_dir", "auto_last", "auto_files", "auto_err", "tmdb_bad", "v4_bad", "omdb_bad", "openai_bad", "gemini_bad", "rapid_bad", "welcome"));
 
     static byte[] make(Context c) throws Exception {
         JSONObject out = new JSONObject().put("app", "luma-cine").put("version", BuildConfig.VERSION_NAME);
-        for (Map.Entry<String, ?> e : Store.p(c).getAll().entrySet()) if (!SECRET.contains(e.getKey()) && e.getValue() instanceof String) out.put(e.getKey(), e.getValue());
+        String account = Store.s(c, "account");
+        if (account.matches("[0-9]+")) out.put("backupProfile", "tmdb-" + account);
+        for (Map.Entry<String, ?> e : Store.p(c).getAll().entrySet()) if (portable(e.getKey()) && e.getValue() instanceof String) out.put(e.getKey(), e.getValue());
         return out.toString().getBytes("UTF-8");
+    }
+
+    // This marker prevents accidental cross-account imports. It does not authenticate a file.
+    static boolean accepts(JSONObject file, String account) {
+        return "luma-cine".equals(file.optString("app")) && account.matches("[0-9]+")
+                && (!file.has("backupProfile") || ("tmdb-" + account).equals(file.optString("backupProfile")));
+    }
+
+    static boolean portable(String name) {
+        return !SECRET.contains(name) && !"app".equals(name) && !"version".equals(name)
+                && !name.startsWith("cache_") && !name.startsWith("undo_seen_") && !"synced".equals(name)
+                && !"home_built".equals(name) && !"fa_err".equals(name);
+    }
+
+    static JSONObject inspect(Context c, Uri uri) throws Exception {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.InputStream in = c.getContentResolver().openInputStream(uri)) {
+            byte[] block = new byte[16384];
+            for (int n; (n = in.read(block)) > 0;) {
+                if (bytes.size() + n > 16 * 1024 * 1024) throw new java.io.IOException();
+                bytes.write(block, 0, n);
+            }
+        }
+        JSONObject file = new JSONObject(bytes.toString("UTF-8"));
+        if (!"luma-cine".equals(file.optString("app"))) throw new java.io.IOException();
+        org.json.JSONArray diary = new org.json.JSONArray(file.optString("diary", "[]"));
+        for (int i = 0; i < diary.length(); i++) {
+            JSONObject item = diary.getJSONObject(i);
+            java.time.LocalDate.parse(item.getString("date"));
+            if (item.optInt("id") <= 0 || !Store.key(item).equals(item.optString("key"))) throw new java.io.IOException();
+        }
+        return file;
+    }
+
+    static boolean restore(Context c, JSONObject file) {
+        if (!Profiles.current(c) || !Tmdb.connected(c) || !accepts(file, Store.s(c, "account"))) return false;
+        android.content.SharedPreferences.Editor edit = Store.p(c).edit();
+        for (Iterator<String> it = file.keys(); it.hasNext();) {
+            String key = it.next();
+            if (portable(key) && file.opt(key) instanceof String) edit.putString(key, file.optString(key));
+        }
+        return edit.putString("home_built", "").commit();
     }
 
     // for the copy in Drive (see Cloud)

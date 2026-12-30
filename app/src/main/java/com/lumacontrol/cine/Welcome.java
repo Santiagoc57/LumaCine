@@ -88,7 +88,12 @@ public abstract class Welcome extends Base {
         skip.setGravity(Gravity.CENTER);
         skip.setMinHeight(dp(48));
         skip.setMinWidth(dp(56));
-        skip.setOnClickListener(v -> show(step + 1));
+        skip.setFocusable(true);
+        skip.setOnClickListener(v -> {
+            if (step != 0) { show(step + 1); return; }
+            if (Tmdb.connected(this)) Session.relang(this);
+            L.set(this, L.en ? "es" : "en");
+        });
         top.addView(skip);
         col.addView(top);
         stage = new FrameLayout(this);
@@ -138,7 +143,9 @@ public abstract class Welcome extends Base {
         back.setVisibility(mid ? View.VISIBLE : View.INVISIBLE);
         strip.animate().alpha(mid ? 1 : 0).setDuration(250);
         strip.to(step);
-        skip.setVisibility(mid && skippable(step) ? View.VISIBLE : View.INVISIBLE);
+        skip.setText(step == 0 ? (L.en ? "Español" : "English") : "Saltar");
+        skip.setTextColor(step == 0 ? FG : SOFT);
+        skip.setVisibility(step == 0 || mid && skippable(step) ? View.VISIBLE : View.INVISIBLE);
         wall.page(step, last);
     }
 
@@ -169,12 +176,11 @@ public abstract class Welcome extends Base {
         in.setGravity(Gravity.BOTTOM);
         in.setPadding(dp(24), 0, dp(24), dp(12));
         in.setTag("in");
-        in.addView(bold("Hola, esto es", 17, accent()));
-        TextView n = text(name, 52, FG);
-        n.setTypeface(heavy());
-        n.setLetterSpacing(-0.04f);
-        n.setLineSpacing(0, 0.95f);
-        in.addView(n);
+        in.setClipChildren(false);
+        LinearLayout.LayoutParams brand = new LinearLayout.LayoutParams(-1, dp(54));
+        brand.bottomMargin = dp(12);
+        in.addView(new MovieLogo(this), brand);
+        in.addView(bold("Te damos la bienvenida a" + " " + name, 19, FG));
         for (String[] w : what) {
             LinearLayout r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
@@ -188,7 +194,10 @@ public abstract class Welcome extends Base {
         TextView f = text(foot, 13, DIM);
         f.setPadding(0, dp(16), 0, 0);
         in.addView(f);
-        return in;
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(in, -1, -2);
+        return scroll;
     }
 
     /** A page with its title and explanation; out[0] is what to return. */

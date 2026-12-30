@@ -37,7 +37,7 @@ final class Smart {
         JSONArray a = all(c), out = new JSONArray();
         for (int i = 0; i < a.length(); i++) if (!id.equals(a.optJSONObject(i).optString("id"))) out.put(a.optJSONObject(i));
         Store.put(c, "smart_lists", out.toString());
-        new java.io.File(c.getFilesDir(), "smart_" + id + ".json").delete();
+        new java.io.File(Profiles.files(c), "smart_" + id + ".json").delete();
     }
 
     /** Works out if the text is a person; network, call off the main thread. */
@@ -94,7 +94,7 @@ final class Smart {
         return out;
     }
 
-    static java.io.File file(Context c, String id) { return new java.io.File(c.getFilesDir(), "smart_" + id + ".json"); }
+    static java.io.File file(Context c, String id) { return new java.io.File(Profiles.files(c), "smart_" + id + ".json"); }
 
     /** Cached on the phone; people refresh every week by themselves. If asking fails (no connection), what was saved stays. */
     static List<JSONObject> items(Context c, JSONObject s, boolean refresh) {

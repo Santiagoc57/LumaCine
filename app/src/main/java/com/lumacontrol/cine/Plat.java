@@ -35,6 +35,10 @@ final class Plat {
         return l;
     }
 
+    static List<String> where(JSONObject it, String country) {
+        return Tmdb.freshOffers(it, country) ? where(it) : new ArrayList<>();
+    }
+
     static boolean has(JSONObject it, Set<String> mine) { return !mine.isEmpty() && !java.util.Collections.disjoint(where(it), mine); }
 
     /** What you can watch now first, keeping the order otherwise. */

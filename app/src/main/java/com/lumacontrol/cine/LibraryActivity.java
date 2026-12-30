@@ -142,6 +142,7 @@ public class LibraryActivity extends Base {
 
         if (Cartelera.here(this)) l.add(new Opt(R.drawable.ic_film, a, "Cartelera", Cartelera.slug(this).isEmpty() ? "Elige tu Cine Colombia" : "Cine Colombia " + Cartelera.name(this), "cine colombia horarios funciones boletas", true, to(CarteleraActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_calendar, a, "Calendario", "Estrenos y capítulos que vienen", "estrenos capitulos episodios fechas proximos", true, to(CalendarActivity.class, null, null)));
+        l.add(new Opt(R.drawable.ic_cloud, a, "Mi biblioteca", "Google Drive", "google sincronizar recuperar", true, () -> GoogleLibraryActivity.open(this,null,"")));
         l.add(new Opt(R.drawable.ic_check, a, "Diario", "", "historial vistas cuando vi", true, to(DiaryActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_play, a, "Tu " + Wrapped.year() + " en cine", "Míralo y compártelo", "resumen año wrapped compartir", true, to(YearActivity.class, null, null)));
         l.add(new Opt(R.drawable.ic_library, a, "Estadísticas", "", "graficas horas promedio total generos", true, () -> startActivity(new Intent(this, DiaryActivity.class).putExtra("stats", true))));
@@ -191,7 +192,8 @@ public class LibraryActivity extends Base {
         l.add(new Opt(R.drawable.ic_share, y, "Invitar a alguien", "Mándale la app y entra con su cuenta", "compartir apk amigo familia", true, () -> Invite.ask(this)));
         l.add(new Opt(R.drawable.ic_sparkle, y, "Cómo se usa", "Trucos y la bienvenida", "tutorial guia onboarding inicio generos favoritos", true, to(W, "how", null)));
         l.add(new Opt(R.drawable.ic_key, y, "Privacidad y créditos", "Qué se queda en tu teléfono", "datos tmdb justwatch", true, to(W, "privacy", null)));
-        l.add(new Opt(R.drawable.ic_help, y, "Novedades y acerca de", "Versión " + BuildConfig.VERSION_NAME, "ayuda error problema soporte cambios", true, to(W, "help", null)));
+        l.add(new Opt(R.drawable.ic_help, y, "Novedades y rendimiento", "Buscar versión nueva", "ayuda actualizar cambios velocidad", true, to(W, "help", null)));
+        l.add(new Opt(R.drawable.ic_film, y, "Acerca de MOVIE FILMS", "Versión " + AboutActivity.release(), "contacto correo colaboracion soporte error problema reportar licencias creditos", true, to(AboutActivity.class, null, null)));
         return l;
     }
 

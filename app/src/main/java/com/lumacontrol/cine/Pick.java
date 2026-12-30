@@ -146,12 +146,14 @@ final class Pick {
 
     static JSONObject tonight(Context c) {
         JSONObject f = Store.find(c, Store.s(c, "current"));
-        return f != null ? f : next(c);
+        return f != null && !Taste.no(c).contains(Store.key(f)) && !Ui.seen(f) ? f : next(c);
     }
 
     /** Weeknights favour shorter films and series; weekends allow long ones. Recent picks are avoided. */
     static JSONObject next(Context c) {
         List<JSONObject> l = Store.list(c);
+        Set<String> refused = Taste.no(c);
+        l.removeIf(it -> refused.contains(Store.key(it)) || Ui.seen(it));
         if (l.isEmpty()) return null;
         Calendar k = Calendar.getInstance();
         int dow = k.get(Calendar.DAY_OF_WEEK);
@@ -189,7 +191,6 @@ final class Pick {
         // your own taste, what you can watch now, and never what you turned down
         s += Taste.of(c).fit(it);
         if (Plat.has(it, Plat.mine(c))) s += 1.2;
-        if (Taste.no(c).contains(Store.key(it))) s -= 50;
         return s;
     }
 
@@ -206,6 +207,8 @@ final class Pick {
         List<String> recent = Arrays.asList(Store.s(c, "recent").split(","));
         List<double[]> scored = new ArrayList<>();
         List<JSONObject> l = Store.list(c);
+        Set<String> refused = Taste.no(c);
+        l.removeIf(it -> refused.contains(Store.key(it)) || Ui.seen(it));
         for (int i = 0; i < l.size(); i++) {
             scored.add(new double[]{score(c, l.get(i), weekend, r, recent), i});
         }
@@ -298,7 +301,7 @@ final class Pick {
     /** imdb, rt, meta, fa — "—" when unknown. */
     static String[] rates(JSONObject it) {
         JSONObject r = it.optJSONObject("ratings"), fa = it.optJSONObject("fa");
-        return new String[]{or(r, "imdb"), or(r, "rt"), or(r, "meta"), or(fa, "v")};
+        return new String[]{or(r, "imdb"), or(r, "rt"), or(r, "meta"), Ratings.trusted(fa) ? or(fa, "v") : "—"};
     }
 
     private static String or(JSONObject o, String k) { String v = o == null ? "" : o.optString(k); return v.isEmpty() || v.equals("N/A") ? "—" : v.replace(',', '.'); }

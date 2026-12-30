@@ -49,6 +49,7 @@ final class RateSheet {
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setPadding(Ui.dp(a, 4), Ui.dp(a, 2), Ui.dp(a, 4), 0);
         box.addView(t);
+        if (unseen == null && now <= 0) box.addView(Ui.text(a, "Se marcará como vista y saldrá de Watchlist. Se conservan tus colecciones.", 13, Ui.SOFT));
         double[] v = {now};
         TextView ok = button(a, "Calificar", Ui.LIVE);
         Runnable draw = () -> { n.setText(v[0] > 0 ? num(v[0]) : ""); ok.setEnabled(v[0] > 0); ok.setAlpha(v[0] > 0 ? 1f : 0.4f); };
