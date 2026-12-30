@@ -62,3 +62,52 @@ test('no upstream error, secrets or redirects leak to the app',async()=>{
     assert.deepEqual(await res.json(),{})
   }
 })
+
+const movie = {action:'film', id:841, language:'es-ES', region:'CO'}
+const provider = {provider_id:8,provider_name:'Netflix',unused:'drop'}
+const availability = data => handle(req(movie),env,async url=>{
+  assert.equal(url.searchParams.get('append_to_response'),'videos,credits,watch/providers')
+  return Response.json({id:841, runtime:137, 'watch/providers':data})
+}).then(r=>r.json())
+
+test('only this country, no cross-mode merge or arbitrary links',async()=>{
+  const row = await availability({id:841, results:{
+    US:{flatrate:[{provider_id:9,provider_name:'US'}]},
+    CO:{flatrate:[provider,provider],rent:[{provider_id:2,provider_name:'Apple TV'}],
+        free:[provider],ads:[provider],buy:[{provider_id:0,provider_name:'ignore'}],
+        link:'https://example.org/'}
+  }})
+  assert.deepEqual(row.offers,{region:'CO',flatrate:[{id:8,name:'Netflix'}],free:[{id:8,name:'Netflix'}],
+    ads:[{id:8,name:'Netflix'}],rent:[{id:2,name:'Apple TV'}],buy:[]})
+  assert.equal(row.runtime,137)
+})
+test('missing or mismatched provider info does not break a film, empty country has no offers',async()=>{
+  for(const bad of [null,{}, {id:99,results:{CO:{flatrate:[provider]}}},{results:{CO:{rent:42}}}]) {
+    const card=await availability(bad)
+    assert.equal(card.offers,null)
+    assert.equal(card.id,841)
+  }
+  const card=await availability({id:841,results:{ES:{flatrate:[provider]}}})
+  assert.deepEqual(card.offers,{region:'CO',flatrate:[],rent:[],buy:[],ads:[],free:[]})
+})
+test('regional subscription search only accepts bounded IDs, country, page and time',async()=>{
+  const services={action:'services',region:'CO',language:'es-ES'}
+  const discover={...services,action:'discover',providers:[8,2,8],maxMinutes:90,page:1}
+  const response=await handle(req(services),env,async url=>{
+    assert.equal(url.pathname,'/3/watch/providers/movie')
+    assert.equal(url.searchParams.get('watch_region'),'CO')
+    return Response.json({results:[provider,provider,null]})
+  })
+  assert.deepEqual(await response.json(),{region:'CO',services:[{id:8,name:'Netflix'}]})
+  const url=requestURL(discover)
+  assert.equal(url.pathname,'/3/discover/movie')
+  assert.equal(url.searchParams.get('with_watch_monetization_types'),'flatrate')
+  assert.equal(url.searchParams.get('watch_region'),'CO')
+  assert.equal(url.searchParams.get('with_watch_providers'),'8|2')
+  assert.equal(url.searchParams.get('with_runtime.lte'),'90')
+  for(const input of [{...movie,region:'ZZ'},{...movie,region:'CO&foo=2'},{...services,region:'co'},
+      {...services,account:'123'},...[{providers:[]},{providers:[1,'2']},{page:6},{maxMinutes:-1},{providers:Array(17).fill(2)},
+      {providers:[-1]},{providers:['8&region=US']},{session:'fake'}].map(v=>({...discover,...v}))]) {
+    assert.equal(requestURL(input),null)
+  }
+})

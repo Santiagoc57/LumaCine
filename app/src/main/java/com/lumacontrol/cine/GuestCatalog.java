@@ -81,9 +81,17 @@ final class GuestCatalog {
         return new JSONObject().put("action", action).put("language", L.en ? "en-US" : "es-ES");
     }
 
+    // A 429 from the shared catalog also stops the rest of the current detail batches.
+    private static volatile long retryAfter;
+    static boolean limited() { return android.os.SystemClock.elapsedRealtime()<retryAfter; }
+
     static JSONObject request(JSONObject data) throws Exception {
-        if (BuildConfig.GUEST_ORIGIN.isEmpty()) throw new java.io.IOException();
-        return new JSONObject(Net.post(BuildConfig.GUEST_ORIGIN + "/movies", data.toString()));
+        if (BuildConfig.GUEST_ORIGIN.isEmpty() || limited()) throw new java.io.IOException();
+        try { return new JSONObject(Net.post(BuildConfig.GUEST_ORIGIN + "/movies", data.toString())); }
+        catch (java.io.IOException e) {
+            if ("HTTP 429".equals(e.getMessage())) retryAfter=android.os.SystemClock.elapsedRealtime()+30_000;
+            throw e;
+        }
     }
 
     static JSONObject searchBody(Suggest.Query q, int page) throws org.json.JSONException {
@@ -131,11 +139,12 @@ final class GuestCatalog {
                 Math.max(1, Math.min(500, response.optInt("total_pages", 1))));
     }
 
-    static JSONObject details(Context c, JSONObject item) throws Exception {
+    private static JSONObject details(Context c, JSONObject item, String region) throws Exception {
         if (!BuildConfig.GUEST_ORIGIN.isEmpty()) {
             int id = item.getInt("id");
-            JSONObject detail = request(action("film").put("id", id));
+            JSONObject detail = request(action("film").put("id",id).put("region",region));
             if (id != detail.optInt("id")) throw new java.io.IOException();
+            if (detail.optJSONObject("offers")!=null) detail.put("offersAt",System.currentTimeMillis());
             return detail;
         }
         JSONObject copy = new JSONObject(item.toString());
@@ -143,13 +152,14 @@ final class GuestCatalog {
         return copy.getJSONObject("details");
     }
 
-    static void enrich(Context c, JSONObject item) throws Exception {
+    static void enrich(Context c, JSONObject item, String region) throws Exception {
+        if (GuestOffers.current(item,region)!=null) return;
         if (item.optInt("duration")>0) {
             item.put("details", new JSONObject().put("runtime",item.getInt("duration")).put("director",item.optString("director")));
             return;
         }
         if (!available(c)) return;
-        JSONObject detail = details(c,item);
+        JSONObject detail = details(c,item,region);
         if (detail.has("id")) {
             JSONObject card = Tmdb.item("movie",detail);
             for (String k : new String[]{"overview","backdrop","poster","date","year","title","orig","tmdbVote"})

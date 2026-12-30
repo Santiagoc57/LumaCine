@@ -44,6 +44,11 @@ public class TodayActivity extends Base {
     TextView status, clock, services, source, genre, refine;
     String origin, owner, empty = "", request = "";
     boolean guest, opened;
+    private String region;
+    private TextView countryButton;
+    private final Map<String,String> serviceNames = new LinkedHashMap<>();
+    // Only used by the serial chooser. Forget detail responses with this screen.
+    private final Map<String,JSONObject> verified = new LinkedHashMap<>();
     final Runnable local = () -> go("");
 
     static void start(android.app.Activity a, boolean catalog) {
@@ -102,7 +107,17 @@ public class TodayActivity extends Base {
         if (time < 0 || time >= MIN.length) time = 3;
         origin = Store.s(this, pref("today_from"), "both");
         if (guest && owner.isEmpty()) origin = "new";
-        if (!guest) {
+        if (guest) {
+            region=GuestOffers.country(this);
+            plat.addAll(GuestOffers.selected(this,region));
+            countryButton=button("",false,() -> GuestOffers.chooseCountry(this,this::regionChanged));
+            countryButton.setTextSize(Ui.sp(16));
+            countryButton.setTextColor(Ui.LIVE);
+            countryButton.setBackground(null);
+            countryButton.setMaxWidth(dp(142));
+            bar.addView(countryButton);
+        } else {
+            region=Store.country(this);
             plat.addAll(Plat.mine(this));
             if (!Store.s(this, "today_plat").isEmpty()) {
                 Store.put(this, "today_plat_" + Store.country(this), Store.s(this, "today_plat"));
@@ -122,14 +137,13 @@ public class TodayActivity extends Base {
                 Store.put(this,pref("today_time"),String.valueOf(k));
                 refresh();
             }).show());
-        if (!guest) services = part(filters, 1.35f, "", false, this::platforms);
+        services = part(filters, 1.35f, "", false, this::platforms);
         if (!guest || !owner.isEmpty()) source = part(filters, 1.1f, "", false, () ->
             Ui.choose(this, "Buscar en", FROM, origin, k -> {
                 origin = k;
                 Store.put(this,pref("today_from"),k);
                 refresh();
             }));
-        else filters.addView(Ui.text(this,"  Explorar sin cuenta",16,Ui.SOFT),new LinearLayout.LayoutParams(0,-2,1.6f));
         filters.setGravity(Gravity.CENTER_VERTICAL);
         box.addView(filters);
         status = Ui.text(this, "", 15, Ui.SOFT);
@@ -193,9 +207,74 @@ public class TodayActivity extends Base {
                 .setNegativeButton("Cancelar",null).show();
     }
 
+    private void regionChanged() {
+        if (!active()) return;
+        region=GuestOffers.country(this);
+        serviceNames.clear();
+        plat.clear();
+        plat.addAll(GuestOffers.selected(this,region));
+        refresh();
+    }
+
+    private void clearServices() {
+        plat.clear();
+        GuestOffers.save(this,region,plat);
+        refresh();
+    }
+
+    private void catalogServices(String market) {
+        Map<String,String> available=new LinkedHashMap<>();
+        try { available.putAll(GuestOffers.services(market)); } catch (Exception ignored) { }
+        h.post(() -> {
+            if (!active()) return;
+            services.setEnabled(true);
+            if (!region.equals(market)) { labels(); return; }
+            serviceNames.putAll(available);
+            labels();
+            if (available.isEmpty()) {
+                android.app.AlertDialog.Builder dialog=Ui.dialog(this,"Plataformas")
+                        .setMessage("No se pudo leer las plataformas. Revisa tu internet")
+                        .setNegativeButton("Cancelar",null).setPositiveButton("Reintentar",(d,w) -> platforms());
+                if (!plat.isEmpty()) dialog.setNeutralButton("Todas",(d,w) -> clearServices());
+                dialog.show();
+                return;
+            }
+            List<String> ids=new ArrayList<>(available.keySet());
+            ids.sort((x,y) -> Boolean.compare(plat.contains(y),plat.contains(x)));
+            String[] names=new String[ids.size()];
+            boolean[] on=new boolean[ids.size()];
+            for (int i=0; i<ids.size(); i++) {
+                names[i]=available.get(ids.get(i));
+                on[i]=plat.contains(ids.get(i));
+            }
+            Ui.dialog(this,"Solo con suscripción"+" · "+market)
+                    .setMultiChoiceItems(names,on,(d,k,yes) -> {
+                        on[k]=yes;
+                        int count=0;
+                        for (boolean check:on) if (check) count++;
+                        if (count>GuestOffers.MAX_SERVICES) {
+                            on[k]=false;
+                            ((android.app.AlertDialog)d).getListView().setItemChecked(k,false);
+                            Remind.toast(this,"Elige hasta 16 plataformas.");
+                        }
+                    }).setPositiveButton("Aplicar",(d,w) -> {
+                        if (!active() || !market.equals(region)) return;
+                        plat.clear();
+                        for (int i=0;i<ids.size();i++) if (on[i]) plat.add(ids.get(i));
+                        GuestOffers.save(this,region,plat);
+                        refresh();
+                    }).setNeutralButton("Todas",(d,w) -> clearServices()).setNegativeButton("Cancelar",null).show();
+        });
+    }
+
     private void platforms() {
         services.setEnabled(false);
         services.setText("Cargando…");
+        if (guest) {
+            String market=region;
+            work.submit(() -> catalogServices(market));
+            return;
+        }
         work.submit(() -> {
             Set<String> available = new LinkedHashSet<>(Plat.mine(this));
             try { available.addAll(Plat.load(this).keySet()); } catch (Exception ignored) { }
@@ -215,7 +294,19 @@ public class TodayActivity extends Base {
         clock.setText(TIME[time] + "  ▾");
         clock.setContentDescription("Tiempo disponible" + " · " + TIME[time]);
         if (source != null) for (String[] pair : FROM) if (pair[0].equals(origin)) source.setText(pair[1] + "  ▾");
-        if (guest) return;
+        if (guest) {
+            String country=SettingsActivity.countryName(region);
+            countryButton.setText(country+"  ▾");
+            countryButton.setContentDescription("País de las plataformas"+" · "+country);
+            String label=plat.isEmpty() ? "Plataformas" : plat.size()==1
+                    ? serviceNames.getOrDefault(plat.iterator().next(),"1 plataforma") : plat.size()+" "+"plataformas";
+            services.setText(label+"  ▾");
+            services.setTextColor(plat.isEmpty() ? Ui.FG : Ui.LIVE);
+            services.setMaxLines(2);
+            services.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            services.setContentDescription(plat.isEmpty() ? "Plataformas"+" · "+country : "Plataformas"+" · "+country+" · "+label);
+            return;
+        }
         String name = plat.isEmpty() ? "Plataformas" : plat.size() == 1 ? plat.iterator().next()
                 : Plat.mine(this).equals(plat) ? "Mis plataformas" : plat.size()+" "+ "plataformas";
         services.setText(name + "  ▾");
@@ -323,12 +414,12 @@ public class TodayActivity extends Base {
         Set<String> skip = refused();
         skip.addAll(deck.shown);
         skip.addAll(deck.skipped);
-        Tonight rules = new Tonight(origin, MIN[time], Store.country(this), gen, plat, skip);
+        Tonight rules = new Tonight(origin, MIN[time], region, gen, plat, skip,guest);
         pending = requests.submit(() -> choose(id,rules,want));
     }
 
-    // Catalog clients only send movie IDs for details. Google account data stays out
-    // of the legacy profile, its scores, its AI prompts and its preference filters.
+    // Only country, service IDs and time go to Discover. Exclusions and Watchlist
+    // membership stay on this device. Check actual subscription IDs on every result.
     private void choose(int id, Tonight rules, String want) {
         Map<String,String> why = new LinkedHashMap<>();
         Set<String> watch = new LinkedHashSet<>(), seen = new LinkedHashSet<>();
@@ -350,8 +441,16 @@ public class TodayActivity extends Base {
                 if (!rules.from.equals("mine")) {
                     List<JSONObject> more;
                     if (guest) {
-                        try { more = GuestCatalog.online(this,""); }
-                        catch (Exception offline) { more = GuestCatalog.local(""); partial = true; }
+                        try {
+                            if (rules.platforms.isEmpty()) more = GuestCatalog.online(this,"");
+                            else {
+                                JSONObject body=GuestOffers.discoverBody(rules.country,rules.platforms,rules.max,1);
+                                more=GuestCatalog.parse(GuestCatalog.request(body),"").items;
+                            }
+                        } catch (Exception offline) {
+                            more=rules.platforms.isEmpty() ? GuestCatalog.local("") : Collections.emptyList();
+                            partial=true;
+                        }
                     } else {
                         pool.addAll(Smart.saved(Tmdb.recFile(this)));
                         more = Tmdb.section(this,"s"+Integer.toHexString("/trending/movie/week".hashCode()),"/trending/movie/week","movie");
@@ -379,18 +478,25 @@ public class TodayActivity extends Base {
             List<JSONObject> updated = new ArrayList<>();
             for (int start=0; start<pool.size() && good.size()<4; start+=4) {
                 if (id != generation) return;
+                if (guest && (remaining<=0 || GuestCatalog.limited() && !rules.platforms.isEmpty())) { partial=true; break; }
                 List<JSONObject> batch = new ArrayList<>();
                 List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
                 for (int i=start; i<Math.min(start+4,pool.size()); i++) {
                     JSONObject it = new JSONObject(pool.get(i).toString());
-                    boolean fetch = guest || !rules.platforms.isEmpty() && !Tmdb.freshOffers(it,rules.country)
-                            || rules.max > 0 && Pick.runtime(it)<=0;
+                    if (guest) {
+                        JSONObject known=verified.get(rules.country+Store.key(it));
+                        if (known!=null && GuestOffers.current(known,rules.country)!=null) {
+                            batch.add(known);
+                            continue;
+                        }
+                    }
+                    boolean fetch = guest || rules.needsVerification(it);
                     if (fetch) {
                         if (remaining-- <= 0) { partial = true; continue; }
                         jobs.add(work.submit(() -> {
                             if (id != generation) return;
                             try {
-                                if (guest) GuestCatalog.enrich(this,it);
+                                if (guest) GuestCatalog.enrich(this,it,rules.country);
                                 else Tmdb.details(this,it);
                             } catch (Exception ignored) { }
                         }));
@@ -401,7 +507,11 @@ public class TodayActivity extends Base {
                 for (java.util.concurrent.Future<?> job : jobs) job.get();
                 if (id != generation) return;
                 for (JSONObject it : batch) {
-                    if (rules.max>0 && Pick.runtime(it)<=0 || !rules.platforms.isEmpty() && !Tmdb.freshOffers(it,rules.country)) {
+                    if (guest && GuestOffers.current(it,rules.country)!=null) {
+                        if (verified.size()>=36) verified.remove(verified.keySet().iterator().next());
+                        verified.put(rules.country+Store.key(it),it);
+                    }
+                    if (rules.needsVerification(it)) {
                         partial = true;
                         continue;
                     }
@@ -413,7 +523,8 @@ public class TodayActivity extends Base {
             }
             if (id != generation) return;
             if (!guest && Profiles.current(this)) Store.mergeDetails(this, updated);
-            String message = partial ? "No pude comprobar más títulos. Reintenta o ajusta los filtros."
+            String message = guest && GuestCatalog.limited() ? "El catálogo está ocupado. Espera un momento y vuelve a intentarlo."
+                    : partial ? "No pude comprobar más títulos. Reintenta o ajusta los filtros."
                     : rules.from.equals("mine") && mine.isEmpty() ? "Tu Watchlist está vacía. Prueba con Descubrir."
                     : "No encontré más coincidencias. Prueba a cambiar los filtros.";
             show(id,good,why,watch,message);
@@ -467,6 +578,13 @@ public class TodayActivity extends Base {
     private void show(int id, List<JSONObject> good, Map<String,String> why, Set<String> watch, String message) {
         h.post(() -> {
             if (id != generation || !active()) return;
+            if (guest) {
+                for (JSONObject it:good) {
+                    JSONObject offers=GuestOffers.current(it,region);
+                    if (offers!=null) serviceNames.putAll(GuestOffers.providers(offers.optJSONArray("flatrate")));
+                }
+                labels();
+            }
             deck.replace(good);
             saved.clear();
             saved.addAll(watch);
@@ -489,12 +607,15 @@ public class TodayActivity extends Base {
         }
         String who = links.isEmpty() ? empty : deck.chosen ? "Para esta noche"
                 : saved.contains(Store.key(links.get(0))) ? "De tu Watchlist" : "Para descubrir";
+        if (links.isEmpty() && guest && !plat.isEmpty())
+            out.addView(quiet("Quitar filtro de plataformas",this::clearServices));
         status.setText(who + (request.isEmpty() || links.isEmpty() ? "" : "  ·  IA"));
         status.setTextColor(links.isEmpty() ? Ui.SOFT : Ui.LIVE);
         if (!links.isEmpty()) {
             JSONObject it = links.get(0);
             out.addView(hero(it,links));
             if (deck.chosen) {
+                if (guest) attribution();
                 TextView story = Ui.text(this,it.optString("overview"),17,Ui.SOFT);
                 story.setPadding(0,dp(16),0,dp(14));
                 if (story.length()>0) out.addView(story);
@@ -513,6 +634,7 @@ public class TodayActivity extends Base {
             out.addView(label(links.size()==2 ? "Otra opción" : "Dos alternativas"));
             for (int i=1; i<links.size(); i++) out.addView(alternative(links.get(i)));
         }
+        if (guest && !links.isEmpty()) attribution();
         String next = !request.isEmpty() ? "Pedir otras a la IA" : links.isEmpty() ? "Reintentar" : "Dame otras";
         out.addView(quiet(next, () -> {
             if (links.isEmpty()) deck.shown.clear();
@@ -546,6 +668,13 @@ public class TodayActivity extends Base {
         screen.scrollTo(0,0);
     }
 
+    private void attribution() {
+        TextView credit=Ui.text(this,"Datos de JustWatch vía TMDB"+" · "+region,14,Ui.DIM);
+        credit.setGravity(Gravity.CENTER);
+        credit.setPadding(0,dp(10),0,dp(6));
+        out.addView(credit);
+    }
+
     private TextView quiet(String text, Runnable action) {
         TextView v = button(text,false,action);
         v.setBackground(null);
@@ -555,7 +684,7 @@ public class TodayActivity extends Base {
 
     private void open(JSONObject it, List<JSONObject> links, ImageView from) {
         if (guest) {
-            GuestDetails.show(this,it,requests,() -> opened=true);
+            GuestDetails.show(this,it,requests,() -> opened=true,this::regionChanged);
         } else {
             opened = true;
             Ui.lastTap = from;
@@ -568,6 +697,10 @@ public class TodayActivity extends Base {
         List<String> bits = new ArrayList<>();
         if (!it.optString("year").isEmpty()) bits.add(it.optString("year"));
         if (!length(it).isEmpty()) bits.add(length(it));
+        if (guest) {
+            bits.add(GuestOffers.summary(it,region,plat));
+            return String.join("  ·  ",bits);
+        }
         List<String> where = Plat.where(it,Store.country(this));
         if (!plat.isEmpty()) where.retainAll(plat);
         bits.add(where.isEmpty() ? "Suscripción sin confirmar" : where.get(0));

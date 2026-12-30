@@ -1,5 +1,3 @@
-• El logo de Inicio y Explorar tiene el doble de espacio a cada lado de la estrella.
-• Abre «¿Qué veo hoy?» desde los destellos del buscador. Elige la duración y explora hasta tres opciones.
-• «Hoy no» se puede deshacer. Elegir una película mantiene intactos el historial y la Watchlist.
-• Ordena por el orden en que guardaste los títulos de tu Watchlist.
-• Revisa las importaciones y exporta una copia desde Mi biblioteca. Google sigue limitado a cuentas de prueba.
+• Consulta dónde ver cada película por país desde Explorar, sin iniciar sesión.
+• Filtra «¿Qué veo hoy?» por suscripciones. El alquiler y la compra aparecen por separado.
+• Top estrenos se desplaza solo y anima el fondo sin mover el título. Puedes desactivar el movimiento en Personalizar el inicio.

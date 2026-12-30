@@ -31,6 +31,10 @@ final class GuestDetails {
     }
 
     static void show(Activity a, JSONObject item, ExecutorService requests, Runnable leaving) {
+        show(a,item,requests,leaving,() -> {});
+    }
+
+    static void show(Activity a, JSONObject item, ExecutorService requests, Runnable leaving, Runnable regionChanged) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         int p = Ui.dp(a,20);
@@ -41,6 +45,13 @@ final class GuestDetails {
         String year = item.optString("year");
         TextView info = Ui.text(a,year,17,Ui.SOFT);
         box.addView(info);
+        LinearLayout where=new LinearLayout(a);
+        where.setOrientation(LinearLayout.VERTICAL);
+        where.setBackground(Ui.round(Ui.CARD,Ui.dp(a,16)));
+        where.setPadding(Ui.dp(a,14),0,Ui.dp(a,14),Ui.dp(a,12));
+        LinearLayout.LayoutParams whereParams=new LinearLayout.LayoutParams(-1,-2);
+        whereParams.topMargin=Ui.dp(a,12);
+        box.addView(where,whereParams);
         TextView summary = Ui.text(a,item.optString("overview"),18,Ui.FG);
         summary.setPadding(0,Ui.dp(a,12),0,Ui.dp(a,16));
         box.addView(summary);
@@ -78,24 +89,83 @@ final class GuestDetails {
             });
             refresh.run();
         }
-        requests.submit(() -> {
-            try {
-                JSONObject copy = new JSONObject(item.toString());
-                if (!copy.has("details")) GuestCatalog.enrich(a,copy);
-                JSONObject d = copy.optJSONObject("details");
-                if (d == null) return;
-                String video = d.optString("trailer"), director = d.optString("director");
-                int duration = d.optInt("runtime");
-                a.runOnUiThread(() -> {
-                    if (!dialog.isShowing() || a.isDestroyed()) return;
-                    info.setText(year + (duration>0 ? "  ·  "+duration+" min" : "") + (director.isEmpty() ? "" : "\n"+director));
-                    if (summary.length()==0) summary.setText(copy.optString("overview"));
-                    if (video.matches("[a-zA-Z0-9_-]{11}")) {
-                        trailer.setVisibility(View.VISIBLE);
-                        trailer.setOnClickListener(v -> open(a,"https://www.youtube.com/watch?v="+video));
-                    }
+        String originalRegion=GuestOffers.country(a);
+        class Load {
+            int generation;
+            java.util.concurrent.Future<?> job;
+            boolean active() {
+                return dialog.isShowing() && !a.isDestroyed() && !a.isFinishing() && Profiles.current(a)
+                        && owner.equals(GoogleStore.owner(a));
+            }
+            void run() {
+                if (!active()) return;
+                int token=++generation;
+                if (job!=null) job.cancel(true);
+                String country=GuestOffers.country(a);
+                where.removeAllViews();
+                LinearLayout header=new LinearLayout(a);
+                header.setGravity(Gravity.CENTER_VERTICAL);
+                header.addView(Ui.bold(a,"Dónde ver",18),new LinearLayout.LayoutParams(0,-2,1));
+                TextView region=action(a,SettingsActivity.countryName(country)+"  ▾",false,
+                        () -> GuestOffers.chooseCountry(a,this::run));
+                region.setMaxWidth(Ui.dp(a,144));
+                region.setContentDescription("País de las plataformas"+" · "+SettingsActivity.countryName(country));
+                header.addView(region);
+                where.addView(header);
+                TextView availability=Ui.text(a,"Consultando plataformas…",15,Ui.SOFT);
+                availability.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+                where.addView(availability);
+                job=requests.submit(() -> {
+                    JSONObject copy;
+                    try { copy = new JSONObject(item.toString()); GuestCatalog.enrich(a,copy,country); }
+                    catch (Exception e) { copy=item; }
+                    JSONObject result=copy;
+                    a.runOnUiThread(() -> {
+                        if (!active() || token!=generation || !country.equals(GuestOffers.country(a))) return;
+                        JSONObject d=result.optJSONObject("details");
+                        if (d!=null) {
+                            String video = d.optString("trailer"), director = d.optString("director");
+                            int duration = d.optInt("runtime");
+                            info.setText(year + (duration>0 ? "  ·  "+duration+" min" : "") + (director.isEmpty() ? "" : "\n"+director));
+                            if (summary.length()==0) summary.setText(result.optString("overview"));
+                            if (video.matches("[a-zA-Z0-9_-]{11}")) {
+                                trailer.setVisibility(View.VISIBLE);
+                                trailer.setOnClickListener(v -> open(a,"https://www.youtube.com/watch?v="+video));
+                            }
+                        }
+                        JSONObject offers=GuestOffers.current(result,country);
+                        if (offers==null) {
+                            availability.setText("No se pudo comprobar la disponibilidad.");
+                            where.addView(action(a,"Reintentar",false,this::run));
+                            return;
+                        }
+                        where.removeView(availability);
+                        boolean found=false;
+                        for (String mode:GuestOffers.MODES) {
+                            java.util.Collection<String> names=GuestOffers.providers(offers.optJSONArray(mode)).values();
+                            if (names.isEmpty()) continue;
+                            found=true;
+                            TextView kind=Ui.bold(a,GuestOffers.label(mode),15);
+                            kind.setTextColor(mode.equals("flatrate") ? Ui.LIVE : Ui.SOFT);
+                            where.addView(kind);
+                            TextView values=Ui.text(a,String.join("  ·  ",names),16,Ui.FG);
+                            values.setPadding(0,Ui.dp(a,2),0,Ui.dp(a,9));
+                            where.addView(values);
+                        }
+                        if (!found) where.addView(Ui.text(a,"Sin datos en este país",16,Ui.SOFT));
+                        TextView credit=Ui.text(a,"Datos de JustWatch vía TMDB",14,Ui.DIM);
+                        credit.setPadding(0,Ui.dp(a,4),0,0);
+                        where.addView(credit);
+                    });
                 });
-            } catch (Exception ignored) { /* Summary and link remain available offline. */ }
+            }
+        }
+        Load load=new Load();
+        dialog.setOnDismissListener(d -> {
+            if (load.job!=null) load.job.cancel(true);
+            if (!a.isDestroyed() && Profiles.current(a) && owner.equals(GoogleStore.owner(a))
+                    && !originalRegion.equals(GuestOffers.country(a))) regionChanged.run();
         });
+        load.run();
     }
 }

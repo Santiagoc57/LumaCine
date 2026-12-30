@@ -1274,15 +1274,12 @@ Apagada. Toca para elegir dónde	Off. Tap to choose where
 ✓ Cada semana	✓ Every week
 Tu teléfono no tiene una app de archivos	Your phone has no files app
 • MOVIE FILMS estrena letras más pequeñas y espaciadas en Inicio y Explorar.\n	• MOVIE FILMS now has smaller, more widely spaced letters on Home and Explore.\n
-• Desliza para elegir otra película o pulsa la pausa junto a «Ver todo».\n	• Swipe to pick another film or tap pause next to “See all”.\n
 • Para llevar tus listas a otro teléfono, abre Mi biblioteca, entra con Google y pulsa Opciones → Traer mi biblioteca de este teléfono.\n	• To take your lists to another phone, open My library, sign in with Google and select Options → Import my library from this phone.\n
 • Google está en pruebas para cuentas autorizadas.	• Google access is limited to approved test accounts.
 Mejor calificadas	Top rated
 Películas, series o actores	Movies, series or actors
 
 # Inicio, búsqueda y perfiles
-Reanudar estrenos	Resume highlights
-Pausar estrenos	Pause highlights
 Quitar año	Remove year
 Conecta tu cuenta de TMDB	Connect your TMDB account
 Cambiar la clave	Change key
@@ -1483,7 +1480,6 @@ Acerca de MOVIE FILMS	About MOVIE FILMS
 Selección de MOVIE FILMS	MOVIE FILMS picks
 Cómo se usan tus datos	How your data is used
 Tu dirección de Google identifica la cuenta en este teléfono. Guardamos el historial, las fechas, las notas y las listas en el teléfono y en el espacio privado de MOVIE FILMS en tu Drive. Solo usamos esos datos para mostrar y sincronizar tu biblioteca.	Your Google address identifies the account on this phone. We save your history, dates, ratings and lists on the phone and in the private MOVIE FILMS space in your Drive. We use this data only to display and sync your library.
-Tus listas no se envían al catálogo. Al buscar, el servicio recibe el título, año, idioma o identificador para consultar TMDB. Importar un CSV no sube el archivo original.	The catalog does not receive your lists. When you search, it receives the title, year, language or ID to query TMDB. Importing a CSV does not upload the original file.
 Cerrar sesión oculta la copia local. Para eliminarla, borra los datos de la app en Android. Puedes revocar el acceso en tu cuenta de Google y eliminar los datos de la aplicación en los ajustes de Drive. Si los eliminas, un teléfono nuevo no podrá recuperarlos.	Signing out hides the local copy. To remove it, clear the app data in Android. Revoke access in your Google account or delete the app data in Drive settings. Once deleted, a new phone cannot recover it.
 Al elegir Google, tu biblioteca se sincroniza con el espacio privado de MOVIE FILMS en Drive.	If you choose Google, your library syncs with the private MOVIE FILMS space in Drive.
 Entendido	Got it
@@ -1550,3 +1546,22 @@ WidgetSettingsActivity.java|• Elige entre tres opciones como máximo. «Hoy no
 WidgetSettingsActivity.java|• Ordena tu Watchlist por el orden en que guardaste los títulos.\n	• Sort your Watchlist by the order you saved titles in.\n
 WidgetSettingsActivity.java|• Mi biblioteca permite revisar importaciones y exportar una copia.\n	• Review imports and export a backup from My library.\n
 WidgetSettingsActivity.java|• El logo de Inicio y Explorar tiene el doble de espacio a cada lado de la estrella.\n	• The logo in Home and Explore has twice the space on either side of the star.\n
+
+# Guests and regional availability
+Movimiento en Top estrenos	Motion in Top releases
+Consultando plataformas…	Checking availability…
+No se pudo comprobar la disponibilidad.	Couldn’t check availability.
+Datos de JustWatch vía TMDB	Data from JustWatch via TMDB
+Solo con suscripción	Included with subscription
+Elige hasta 16 plataformas.	Choose up to 16 services.
+1 plataforma	1 service
+Quitar filtro de plataformas	Clear service filter
+Sin datos en este país	No listings in this country
+GuestOffers.java|Alquiler	Rent
+GuestOffers.java|Compra	Buy
+GuestOffers.java|Con anuncios	With ads
+El catálogo consulta TMDB por título, año, idioma o identificador. Para buscar dónde ver una película puede recibir el país, las plataformas elegidas y el tiempo disponible. Tus listas y el archivo CSV se quedan fuera del catálogo.	The catalog queries TMDB by title, year, language or ID. Availability searches can include the country, selected services and available time. The catalog does not receive your lists or CSV file.
+WidgetSettingsActivity.java|• En Explorar, abre una película y toca el país en «Dónde ver».\n	• In Explore, open a movie and tap the country under “Where to watch”.\n
+WidgetSettingsActivity.java|• En «¿Qué veo hoy?» puedes elegir tus suscripciones sin iniciar sesión.\n	• Choose subscription services in “What should I watch?” without signing in.\n
+WidgetSettingsActivity.java|• Top estrenos avanza solo. Puedes desactivar el movimiento en Personalizar el inicio.\n	• Top releases advance automatically. Turn motion off in Customize home.\n
+El catálogo está ocupado. Espera un momento y vuelve a intentarlo.	The catalog is busy. Wait a moment and try again.

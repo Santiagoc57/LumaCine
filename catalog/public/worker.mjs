@@ -5,14 +5,60 @@ export const reply = (status, obj = {}) => new Response(JSON.stringify(obj), {st
 const positive = (n, max) => Number.isSafeInteger(n) && n > 0 && n <= max
 const hasOnly = (o, allowed) => Object.keys(o).every(key => allowed.includes(key))
 
+const countries = new Set('CO AR BO BR CL CR EC SV ES US GT HN MX NI PA PY PE DO UY VE'.split(' '))
+const modes = ['flatrate','free','ads','rent','buy']
+const providers = rows => {
+  const ids = new Set(), out = []
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const id = row?.provider_id, name = row?.provider_name
+    if (!positive(id,999999) || ids.has(id) || typeof name !== 'string' ||
+        !name.trim() || name.length > 100 || /[\u0000-\u001f]/.test(name)) continue
+    ids.add(id)
+    out.push({id,name:name.trim()})
+  }
+  return out
+}
+
+// Missing data is distinct from a successful response with no options for the country.
+function offers(raw, region) {
+  const watch = raw['watch/providers']
+  if (!watch || (watch.id != null && watch.id !== raw.id) || !watch.results ||
+      typeof watch.results !== 'object' || Array.isArray(watch.results)) return null
+  const market = watch.results[region]
+  if (market !== undefined && (!market || typeof market !== 'object' || Array.isArray(market))) return null
+  const data = {region}
+  for (const kind of modes) {
+    const rows = market?.[kind]
+    if (rows !== undefined && !Array.isArray(rows)) return null
+    data[kind] = providers(rows)
+  }
+  return data
+}
+
 export function requestURL(o) {
   if (!o || typeof o !== 'object' || !['es-ES','en-US'].includes(o.language)) return null
   const base = 'https://api.themoviedb.org/3'
   let url
-  if (o.action === 'film' && positive(o.id,2147483647) && hasOnly(o, ['action','id','language'])) {
+  if (o.action === 'film' && positive(o.id,2147483647) && hasOnly(o, ['action','id','language','region'])
+      && (o.region === undefined || countries.has(o.region))) {
     url = new URL(base + '/movie/' + o.id)
-    url.searchParams.set('append_to_response','videos,credits')
+    url.searchParams.set('append_to_response',o.region ? 'videos,credits,watch/providers' : 'videos,credits')
     url.searchParams.set('include_video_language','es,en,null')
+  } else if (o.action === 'services' && countries.has(o.region) && hasOnly(o,['action','language','region'])) {
+    url = new URL(base + '/watch/providers/movie')
+    url.searchParams.set('watch_region',o.region)
+  } else if (o.action === 'discover' && countries.has(o.region) && positive(o.page,5) &&
+      hasOnly(o,['action','language','region','providers','maxMinutes','page'])) {
+    if (!Array.isArray(o.providers) || !o.providers.length || o.providers.length > 16 ||
+        o.providers.some(id=>!positive(id,999999)) || !Number.isInteger(o.maxMinutes) ||
+        o.maxMinutes < 0 || o.maxMinutes > 360) return null
+    url = new URL(base + '/discover/movie')
+    url.searchParams.set('include_adult','false')
+    url.searchParams.set('watch_region',o.region)
+    url.searchParams.set('with_watch_monetization_types','flatrate')
+    url.searchParams.set('with_watch_providers',[...new Set(o.providers)].join('|'))
+    if (o.maxMinutes) url.searchParams.set('with_runtime.lte',o.maxMinutes)
+    url.searchParams.set('page',o.page)
   } else if (o.action === 'trending' && positive(o.page,500) && hasOnly(o, ['action','page','language'])) {
     url = new URL(base + '/trending/movie/week')
     url.searchParams.set('page',o.page)
@@ -39,6 +85,10 @@ function card(raw) {
 }
 
 function toClient(input, raw) {
+  if (input.action === 'services') {
+    if (!Array.isArray(raw.results)) return null
+    return {region:input.region,services:providers(raw.results)}
+  }
   if (input.action !== 'film') {
     if (!Array.isArray(raw.results)) return null
     return {page:input.page, total_pages:positive(raw.total_pages,Number.MAX_SAFE_INTEGER) ? Math.min(500,raw.total_pages) : 1,
@@ -46,6 +96,7 @@ function toClient(input, raw) {
   }
   const film=card(raw)
   if (!film || film.id !== input.id) return null
+  if (input.region) film.offers = offers(raw,input.region)
   film.director=(raw.credits?.crew ?? []).filter(person=>person.job==='Director').map(person=>person.name).join(', ')
   const videos=(raw.videos?.results ?? []).filter(video=>video.site==='YouTube' && video.type==='Trailer'
     && typeof video.key==='string' && /^[a-zA-Z0-9_-]{11}$/.test(video.key))

@@ -7,9 +7,15 @@ import org.json.JSONObject;
 /** One snapshot per request, shared by local picks, AI candidates, and replacements. */
 final class Tonight {
     final String from, country;
+    final boolean guest;
     final int max;
     final Set<String> genres, platforms, skipped;
     Tonight(String from, int max, String country, Set<String> genres, Set<String> platforms, Set<String> skipped) {
+        this(from,max,country,genres,platforms,skipped,false);
+    }
+
+    Tonight(String from, int max, String country, Set<String> genres, Set<String> platforms, Set<String> skipped, boolean guest) {
+        this.guest=guest;
         this.from = from;
         this.max = max;
         this.country = country;
@@ -37,9 +43,15 @@ final class Tonight {
                 && (from.equals("both") || from.equals("mine") == mine) && genre(it);
     }
 
+    boolean needsVerification(JSONObject it) {
+        return max>0 && Pick.runtime(it)<=0 || !platforms.isEmpty() && (guest
+                ? GuestOffers.current(it,country)==null : !Tmdb.freshOffers(it,country));
+    }
+
     boolean fits(JSONObject it) {
         if (!TodayActivity.fits(Pick.runtime(it), max)) return false;
         if (platforms.isEmpty()) return true;
+        if (guest) return !GuestOffers.included(it,country,platforms).isEmpty();
         JSONObject d = it.optJSONObject("details");
         return d != null && country.equals(d.optString("cc")) && !Collections.disjoint(Plat.where(it), platforms);
     }

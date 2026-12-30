@@ -143,7 +143,7 @@ public final class GoogleLibraryActivity extends Base {
     private void privacy() {
         Ui.dialog(this, "Cómo se usan tus datos").setMessage(
                 "Tu dirección de Google identifica la cuenta en este teléfono. Guardamos el historial, las fechas, las notas y las listas en el teléfono y en el espacio privado de MOVIE FILMS en tu Drive. Solo usamos esos datos para mostrar y sincronizar tu biblioteca." + "\n\n"
-                + "Tus listas no se envían al catálogo. Al buscar, el servicio recibe el título, año, idioma o identificador para consultar TMDB. Importar un CSV no sube el archivo original." + "\n\n"
+                + "El catálogo consulta TMDB por título, año, idioma o identificador. Para buscar dónde ver una película puede recibir el país, las plataformas elegidas y el tiempo disponible. Tus listas y el archivo CSV se quedan fuera del catálogo." + "\n\n"
                 + "Cerrar sesión oculta la copia local. Para eliminarla, borra los datos de la app en Android. Puedes revocar el acceso en tu cuenta de Google y eliminar los datos de la aplicación en los ajustes de Drive. Si los eliminas, un teléfono nuevo no podrá recuperarlos.")
                 .setPositiveButton("Entendido", null).show();
     }

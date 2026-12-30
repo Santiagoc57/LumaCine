@@ -52,6 +52,15 @@ public class AboutTest {
         }
     }
 
+    @Test public void premiereMovesTheImageWithoutExposingAnEdge() {
+        assertTrue(Premieres.scaleAt(1)-Premieres.scaleAt(0)>.14f);
+        assertTrue(Premieres.panAt(1)-Premieres.panAt(0)>.05f);
+        for (int n=0; n<=100; n++) {
+            float t=n/100f;
+            assertTrue(Math.abs(Premieres.panAt(t))<(Premieres.scaleAt(t)-1f)/2f);
+        }
+    }
+
     @Test public void starGlintsAreShortAndStaggered() {
         for (int i = 0; i < 3; i++) {
             assertEquals(0f, MovieLogo.strength(0, i), .0001f);

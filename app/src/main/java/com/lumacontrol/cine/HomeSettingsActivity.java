@@ -40,6 +40,7 @@ public class HomeSettingsActivity extends Base {
         box.addView(navRow);
         drawNav(navRow);
 
+        Ui.toggle(this, box, "Movimiento en Top estrenos", "premieres_motion", true);
         title(box, "Secciones", "Arrastra ≡ para ordenar y apaga las que no uses");
         rows = new DragRows(this, () -> { order = rows.ids(); Store.put(this, "home_order", android.text.TextUtils.join(",", order)); });
         rows.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 18)));
