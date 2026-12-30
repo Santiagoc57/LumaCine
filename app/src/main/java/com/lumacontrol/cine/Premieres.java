@@ -22,10 +22,11 @@ import org.json.JSONObject;
 
 /** Top estrenos. Keep the artwork, title and badges on separate layers. */
 final class Premieres extends LinearLayout {
-    private static final int HOLD = 7500;
+    static final int HOLD = 5200, ZOOM_MS = 6000;
+    static final float INITIAL_SCALE = 1.05f;
     private final HomeActivity home;
     private final ExecutorService images;
-    private final LinearLayout row, marks;
+    private final LinearLayout row;
     private final HorizontalScrollView rail;
     private final ImageView toggle;
     private final int width, height, step;
@@ -33,10 +34,14 @@ final class Premieres extends LinearLayout {
     private final AccessibilityManager accessibility;
     private boolean paused, touching, running;
     private int current = -1;
-    private final Runnable advance = () -> {
+    private final Runnable advance = this::advanceSlide;
+
+    private void advanceSlide() {
         sync();
-        if (running) move(current + 1);
-    };
+        if (!running) return;
+        move(current + 1);
+        postDelayed(advance, HOLD);
+    }
     private final Runnable snap = () -> move(current);
     private final ViewTreeObserver.OnScrollChangedListener visibility = this::sync;
     private ValueAnimator slide;
@@ -44,7 +49,7 @@ final class Premieres extends LinearLayout {
     static int width(Context c) { return c.getResources().getDisplayMetrics().widthPixels * 87 / 100; }
     static int height(Context c, int w) { return Math.max(w * 9 / 16, Ui.dp(c, 148 + 72 * Math.max(0, c.getResources().getConfiguration().fontScale - 1))); }
 
-    Premieres(HomeActivity a, List<JSONObject> items, ExecutorService images) {
+    Premieres(HomeActivity a, List<JSONObject> items, ExecutorService images, ImageView pause) {
         super(a);
         home = a;
         this.images = images;
@@ -83,26 +88,12 @@ final class Premieres extends LinearLayout {
         row.setPadding(dp(16), 0, right, 0);
         rail.addView(row);
         addView(rail, new LayoutParams(-1, height));
-        LinearLayout controls = new LinearLayout(a);
-        controls.setGravity(Gravity.CENTER_VERTICAL);
-        controls.setPadding(dp(16), 0, dp(8), 0);
-        marks = new LinearLayout(a);
-        marks.setGravity(Gravity.CENTER);
-        controls.addView(marks, new LayoutParams(0, -2, 1));
-        toggle = new ImageView(a);
-        toggle.setPadding(dp(14), dp(14), dp(14), dp(14));
-        toggle.setColorFilter(Ui.SOFT);
+        toggle = pause;
         toggle.setOnClickListener(v -> { paused = !paused; sync(); });
-        controls.addView(toggle, new LayoutParams(dp(48), dp(48)));
-        if (items.size() > 1) addView(controls, new LayoutParams(-1, dp(48)));
         for (JSONObject it : items) {
             LayoutParams lp = new LayoutParams(width, height);
             if (row.getChildCount() > 0) lp.leftMargin = dp(10);
             row.addView(new Card(it), lp);
-            View mark = new View(a);
-            LayoutParams ml = new LayoutParams(0, dp(3), 1);
-            ml.setMargins(dp(2), 0, dp(2), 0);
-            marks.addView(mark, ml);
         }
         rail.setOnScrollChangeListener((v,x,y,old,oy) -> select(Math.round((float) x / step)));
     }
@@ -113,7 +104,13 @@ final class Premieres extends LinearLayout {
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         getViewTreeObserver().addOnScrollChangedListener(visibility);
+        // A newly added rail may not have bounds yet when its first posted callback runs.
         post(this::sync);
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        if (w > 0 && h > 0) post(this::sync);
     }
 
     @Override protected void onDetachedFromWindow() {
@@ -142,18 +139,20 @@ final class Premieres extends LinearLayout {
         boolean active = getWindowVisibility() == VISIBLE && hasWindowFocus() && rail.getGlobalVisibleRect(visible);
         if (active && current < 0) select(0);
         boolean canMove = motion() && row.getChildCount() > 1;
-        toggle.setVisibility(canMove ? VISIBLE : INVISIBLE);
+        toggle.setVisibility(canMove ? VISIBLE : GONE);
         if (!Boolean.valueOf(paused).equals(toggle.getTag())) {
             toggle.setTag(paused);
-            toggle.setImageResource(paused ? R.drawable.ic_play : android.R.drawable.ic_media_pause);
+            toggle.setImageResource(paused ? R.drawable.ic_play : R.drawable.ic_pause_releases);
             toggle.setContentDescription(paused ? "Reanudar estrenos" : "Pausar estrenos");
         }
         boolean play = active && canMove && !paused && !touching && visible.height() >= height / 2;
         if (play == running) return;
         running = play;
         removeCallbacks(advance);
-        if (play) startHold();
-        else {
+        if (play) {
+            postDelayed(advance, HOLD);
+            card(current).drift();
+        } else {
             if (current >= 0) card(current).rest();
             if (!active || !canMove) {
                 stopSlide();
@@ -166,18 +165,10 @@ final class Premieres extends LinearLayout {
         if (index == current || index < 0 || index >= row.getChildCount()) return;
         if (current >= 0) card(current).rest();
         current = index;
-        for (int i = 0; i < marks.getChildCount(); i++)
-            marks.getChildAt(i).setBackground(Ui.round(i == index ? Ui.LIVE : Ui.EDGE, dp(2)));
         card(index).load();
         if (index + 1 < row.getChildCount()) card(index + 1).load();
         if (index > 0) card(index - 1).load();
-        if (running) startHold();
-    }
-
-    private void startHold() {
-        removeCallbacks(advance);
-        postDelayed(advance, HOLD);
-        card(current).drift();
+        if (running) card(index).drift();
     }
 
     private void move(int index) {
@@ -194,7 +185,7 @@ final class Premieres extends LinearLayout {
         } else if (!motion()) rail.scrollTo(target, 0);
         else if (target != rail.getScrollX()) {
             slide = ValueAnimator.ofInt(rail.getScrollX(), target);
-            slide.setDuration(Math.abs(rail.getScrollX() - target) < step / 2 ? 210 : 520);
+            slide.setDuration(Math.abs(rail.getScrollX() - target) < step / 2 ? 210 : 680);
             slide.addUpdateListener(v -> rail.scrollTo((int) v.getAnimatedValue(), 0));
             slide.start();
         }
@@ -213,6 +204,7 @@ final class Premieres extends LinearLayout {
             setClipToOutline(true);
             background = new ImageView(home);
             background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            if (motion()) scaleBackdrop(INITIAL_SCALE);
             addView(background, new FrameLayout.LayoutParams(-1, -1));
             View shade = new View(home);
             shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xF0050506,0x43050506,0x08050506}));
@@ -252,7 +244,11 @@ final class Premieres extends LinearLayout {
             String path = item.optString("backdrop").isEmpty() ? item.optString("poster") : item.optString("backdrop");
             images.submit(() -> {
                 Bitmap b = Img.get(home, path, "w780", width);
-                if (b != null) home.h.post(() -> { if (isAttachedToWindow()) background.setImageBitmap(b); });
+                if (b != null) home.h.post(() -> {
+                    if (!isAttachedToWindow()) return;
+                    background.setImageBitmap(b);
+                    if (running && card(current) == this) drift();
+                });
             });
             images.submit(() -> {
                 JSONObject d = Tmdb.premiere(home, item.optInt("id"));
@@ -277,16 +273,30 @@ final class Premieres extends LinearLayout {
             });
         }
 
+        void scaleBackdrop(float value) {
+            background.setScaleX(value);
+            background.setScaleY(value);
+        }
+
+        // Ease out of a close-up. The film logo, date and ratings stay at their normal size.
         void drift() {
+            if (background.getDrawable() == null) return;
             background.animate().cancel();
-            background.animate().scaleX(1.075f).scaleY(1.075f).translationX(-width * .017f)
-                    .setDuration(HOLD + 550).setInterpolator(new android.view.animation.LinearInterpolator()).start();
+            float remaining = (background.getScaleX() - 1f) / (INITIAL_SCALE - 1f);
+            if (remaining <= 0) return;
+            background.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(Math.round(ZOOM_MS * remaining))
+                    .setInterpolator(new android.view.animation.LinearInterpolator()).start();
         }
 
         void rest() {
             background.animate().cancel();
-            if (running && motion()) background.animate().scaleX(1).scaleY(1).translationX(0).setDuration(400).start();
-            else if (!paused && !touching) { background.setScaleX(1); background.setScaleY(1); background.setTranslationX(0); }
+            if (!motion()) scaleBackdrop(1f);
+            else if (running) {
+                // Reset only as the outgoing card leaves, never on pause or finger down.
+                background.animate().scaleX(INITIAL_SCALE).scaleY(INITIAL_SCALE)
+                        .setDuration(420).start();
+            }
         }
     }
 }

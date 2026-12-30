@@ -25,8 +25,20 @@ final class MovieLogo extends ImageView {
     private final Shader halo = new RadialGradient(0, 0, 1.4f, 0xb075ffb6, 0x0075ffb6, Shader.TileMode.CLAMP);
     private long epoch;
 
-    MovieLogo(Activity a) {
+    // Vertical cuts through the transparent gaps of the supplied SVG, in its 2313-unit viewport.
+    // Keep the star at its exact source location so its glints need no separate alignment.
+    private static final float[] CUTS = {0,287,535,775,839,1040,1360,1559,1623,1790,2048,2313};
+    private static final int STAR = 5;
+    static final float LETTER_SCALE = .9f, TRACKING = 32f;
+    private final boolean header;
+
+    static MovieLogo header(Activity a) { return new MovieLogo(a, true); }
+
+    MovieLogo(Activity a) { this(a, false); }
+
+    private MovieLogo(Activity a, boolean header) {
         super(a);
+        this.header = header;
         setContentDescription("MOVIE ★ FILMS");
         setScaleType(ScaleType.FIT_CENTER);
         glint.moveTo(0, -1);
@@ -62,8 +74,37 @@ final class MovieLogo extends ImageView {
         return (float) (wave * wave);
     }
 
+    // Anchor E and F next to the star, then space the other letters outwards.
+    static float headerX(int glyph, float x) {
+        if (glyph == STAR) return x;
+        boolean left = glyph < STAR;
+        float anchor = left ? 1016f : 1384f;
+        int gaps = glyph - (left ? STAR - 1 : STAR + 1);
+        return anchor + (x - anchor) * LETTER_SCALE + gaps * (TRACKING - 22f * LETTER_SCALE);
+    }
+
+    private void drawHeader(Canvas canvas) {
+        android.graphics.drawable.Drawable art = getDrawable();
+        if (art == null) return;
+        float unit = art.getIntrinsicWidth() / 2313f, middle = art.getIntrinsicHeight() / 2f;
+        canvas.save();
+        canvas.translate(getPaddingLeft(), getPaddingTop());
+        canvas.concat(getImageMatrix());
+        for (int i = 0; i < CUTS.length - 1; i++) {
+            canvas.save();
+            float from = CUTS[i] * unit;
+            canvas.translate(headerX(i, CUTS[i]) * unit - from, 0);
+            if (i != STAR) canvas.scale(LETTER_SCALE, LETTER_SCALE, from, middle);
+            canvas.clipRect(from, 0, CUTS[i + 1] * unit, 2 * middle);
+            art.draw(canvas);
+            canvas.restore();
+        }
+        canvas.restore();
+    }
+
     @Override protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
+        if (header) drawHeader(canvas);
+        else super.onDraw(canvas);
         if (getDrawable() == null || !isShown() || !hasWindowFocus() || !Fx.moves() || !getLocalVisibleRect(visible)) return;
         long now = SystemClock.uptimeMillis();
         if (epoch == 0) epoch = now;

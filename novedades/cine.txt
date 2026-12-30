@@ -1,4 +1,3 @@
-• Luma Cine ahora es MOVIE FILMS. Actualiza sin desinstalar para conservar tu perfil.
-• Explora películas sin iniciar sesión y busca por título original, traducción o año.
-• Descubre los estrenos con sus logotipos y elige entre hasta tres propuestas para esta noche.
-• Recupera tu historial y tus listas en Mi biblioteca. El acceso con Google está en pruebas para cuentas autorizadas.
+• Top estrenos cambia de película automáticamente con un zoom suave en el fondo.
+• Desliza para elegir otra película o pulsa la pausa junto a «Ver todo».
+• Ajustamos las letras de MOVIE FILMS y conservamos la estrella del encabezado.

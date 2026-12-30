@@ -60,4 +60,17 @@ public class AboutTest {
             assertEquals(0f, MovieLogo.strength(8400, i), .0001f);
         }
     }
+
+    @Test public void headerShrinksLettersAndKeepsOriginalStarAndGap() {
+        // Bounds in the original artwork, including the transparent margin.
+        float[] left = {40,298,546,786,850,1064,1384,1570,1634,1801,2059};
+        float[] right = {276,524,764,828,1016,1336,1548,1612,1779,2037,2273};
+        for (int i = 0; i < left.length; i++) {
+            float a = MovieLogo.headerX(i, left[i]), b = MovieLogo.headerX(i, right[i]);
+            assertEquals((right[i] - left[i]) * (i == 5 ? 1f : .9f), b - a, .001f);
+            if (i == 5) assertEquals(left[i], a, .001f);
+            if (i > 0) assertEquals(i == 5 || i == 6 ? 48f : 32f, a - MovieLogo.headerX(i-1, right[i-1]), .001f);
+            assertTrue(a > 0 && b < 2313);
+        }
+    }
 }

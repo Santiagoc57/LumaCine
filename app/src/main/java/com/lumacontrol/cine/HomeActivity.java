@@ -376,7 +376,7 @@ public class HomeActivity extends Base {
     void topBar() {
         FrameLayout masthead = new FrameLayout(this);
         masthead.setBackgroundColor(Ui.light ? 0xff090d0b : Ui.BG);
-        masthead.addView(new MovieLogo(this), new FrameLayout.LayoutParams(
+        masthead.addView(MovieLogo.header(this), new FrameLayout.LayoutParams(
                 Ui.dp(this, Math.max(128, Math.min(242, getResources().getConfiguration().screenWidthDp - 32))), -1, Gravity.CENTER));
         box.addView(masthead, -1, Ui.dp(this, 60));
         LinearLayout bar = new LinearLayout(this);
@@ -430,8 +430,17 @@ public class HomeActivity extends Base {
         for (int i = 0; i < flat.length; i++) flat[i] = String.join("\n", tabs[i]);
         int cw = Premieres.width(this);
         View placeholder = shape(cw, Premieres.height(this, cw));
-        placeholder.setPadding(placeholder.getPaddingLeft(), 0, 0, Ui.dp(this, 48));
         LinearLayout sec = open(name, ListActivity.of(this, name, "section", tabs[0][1], tabs[0][2]).putExtra("tabs", flat).putExtra("modes", modes), placeholder);
+        // Keep the motion control on the title line, with a full touch target and no footer.
+        LinearLayout heading = (LinearLayout) ((Bands.Head) sec.getChildAt(0)).getChildAt(1);
+        heading.setPadding(Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 16), 0);
+        heading.setMinimumHeight(Ui.dp(this, 52));
+        ImageView pause = new ImageView(this);
+        int inset = Ui.dp(this, 14);
+        pause.setPadding(inset, inset, inset, inset);
+        pause.setColorFilter(Ui.SOFT);
+        pause.setVisibility(View.GONE);
+        heading.addView(pause, 1, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         work.submit(() -> {
             List<List<JSONObject>> all = new ArrayList<>();
             for (String[] t : tabs) all.add(Tmdb.section(this, "s" + Integer.toHexString(t[1].hashCode()), t[1], t[2]));
@@ -441,7 +450,7 @@ public class HomeActivity extends Base {
             if (l.isEmpty()) { h.post(() -> fill(sec, name, null, false)); return; }
             List<JSONObject> top = new ArrayList<>(l.subList(0, Math.min(16, l.size())));
             h.post(() -> {
-                if (!isDestroyed() && sec.getParent() == box) fill(sec, name, new Premieres(this, top, imgs), true);
+                if (!isDestroyed() && sec.getParent() == box) fill(sec, name, new Premieres(this, top, imgs, pause), true);
             });
         });
     }

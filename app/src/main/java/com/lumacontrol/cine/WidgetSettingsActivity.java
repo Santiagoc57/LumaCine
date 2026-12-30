@@ -180,8 +180,8 @@ public class WidgetSettingsActivity extends Base {
         c.addView(Ui.text(this, "Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. Dónde ver cada título: datos de JustWatch.", 14, Ui.SOFT));
     }
 
-    static final String NEWS = "• Luma Cine ahora es MOVIE FILMS. Tu perfil sigue en este teléfono.\n"
-            + "• Busca por título y año o prueba las propuestas de «¿Qué veo hoy?».\n"
+    static final String NEWS = "• Top estrenos cambia de película automáticamente con un zoom suave en el fondo.\n"
+            + "• Desliza para elegir otra película o pulsa la pausa junto a «Ver todo».\n"
             + "• Para llevar tus listas a otro teléfono, abre Mi biblioteca, entra con Google y pulsa Opciones → Traer mi biblioteca de este teléfono.\n"
             + "• Google está en pruebas para cuentas autorizadas.";
 

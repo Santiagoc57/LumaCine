@@ -46,7 +46,7 @@ public final class ExploreActivity extends Base {
         page.setPadding(dp(16), 0, dp(16), dp(4));
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.addView(new MovieLogo(this), new LinearLayout.LayoutParams(0, dp(60), 1));
+        bar.addView(MovieLogo.header(this), new LinearLayout.LayoutParams(0, dp(60), 1));
         TextView account = button("Mi biblioteca", false, () -> GoogleLibraryActivity.open(this,null,""));
         account.setPadding(dp(10), 0, 0, 0);
         bar.addView(account, -2, -2);
